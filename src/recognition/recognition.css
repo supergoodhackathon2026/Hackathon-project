@@ -48,3 +48,8 @@
 .nsr-assignments small{grid-column:1/-1;color:#b8ccd7;font-family:inherit}
 @media(max-width:540px){.nsr-grid{grid-template-columns:1fr}.nsr-grid li{grid-template-columns:44px minmax(0,1fr);padding:8px}.nsr-notice{margin:6px 7px;gap:6px;grid-template-columns:28px minmax(0,1fr) auto;padding:7px}.nsr-notice button{padding:5px 7px}.nsr-assignments li{font-size:.78rem}}
 @media(prefers-reduced-motion:reduce){.nsr-collection *,.nsr-notice *,.nsr-victory *{animation:none!important;transition:none!important}}
+
+.nsr-settings-heading{font-size:1.12rem;letter-spacing:-.02em;margin:12px 0 8px}
+.nsr-motion-normal,.nsr-motion-reduced{font-weight:650;color:#e1edf1}
+.nsr-motion-reduced{display:none}
+@media(prefers-reduced-motion:reduce){.nsr-motion-normal{display:none}.nsr-motion-reduced{display:inline}}

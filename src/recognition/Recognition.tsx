@@ -46,14 +46,14 @@ export function AchievementCollection({achievements}:{achievements:readonly Achi
 export function useRecognition(campaignId:string|null,achievements:readonly Achievement[],visible:boolean){
  const earned=achievements.filter(a=>a.unlocked).map(a=>a.id).join(",");
  const previous=useRef<RecognitionCursor>({campaignId,seen:earned?earned.split(","):[]});
- const [notice,setNotice]=useState<{campaignId:string|null;ids:string[]}|null>(null);
+ const [notice,setNotice]=useState<{campaignId:string|null;ids:string[];latestIds:string[]}|null>(null);
  const [paused,setPaused]=useState(false);
  useEffect(()=>{
   const changed=previous.current.campaignId!==campaignId;
   const {cursor,fresh}=recognitionDelta(previous.current,campaignId,earned?earned.split(","):[]);
   previous.current=cursor;
   if(changed||!visible){setNotice(null);setPaused(false);return;}
-  if(fresh.length){setNotice(old=>({campaignId,ids:[...new Set([...(old?.campaignId===campaignId?old.ids:[]),...fresh])]}));setPaused(false);}
+  if(fresh.length){setNotice(old=>({campaignId,ids:[...new Set([...(old?.campaignId===campaignId?old.ids:[]),...fresh])],latestIds:fresh}));}
  },[campaignId,earned,visible]);
  useEffect(()=>{
   if(!notice||paused)return;
@@ -61,13 +61,15 @@ export function useRecognition(campaignId:string|null,achievements:readonly Achi
   return ()=>window.clearTimeout(timer);
  },[notice,paused]);
  const items=visible&&notice?.campaignId===campaignId?achievements.filter(a=>notice.ids.includes(a.id)&&a.unlocked):[];
- return {items,dismiss:()=>{setNotice(null);setPaused(false);},setPaused};
+ const announcement=items.filter(a=>notice?.latestIds.includes(a.id));
+ return {items,announcement,dismiss:()=>{setNotice(null);setPaused(false);},setPaused};
 }
 export function RecognitionNotice({items,dismiss,setPaused}:{items:readonly Achievement[];dismiss:()=>void;setPaused:(paused:boolean)=>void}){
+ useEffect(()=>()=>setPaused(false),[setPaused]);
  if(!items.length)return null;
  return <aside className="nsr-notice" aria-label="New career recognition" onFocus={()=>setPaused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setPaused(false);}}>
   <AchievementArtwork achievement={items[0]}/><div><strong>{items.length===1?"Achievement earned":items.length+" achievements earned"}</strong><p>{items.map(a=>a.name).join(" · ")}</p></div>
-  <button type="button" onClick={dismiss} aria-label="Dismiss achievement notification">Dismiss</button>
+  <button type="button" onClick={e=>{const focused=document.activeElement===e.currentTarget;dismiss();if(focused){const toolbar=document.querySelector<HTMLButtonElement>('.wsv-toolbar button[aria-pressed="true"]');const summary=[...document.querySelectorAll<HTMLElement>(".nsr-collection summary")].find(el=>el.getClientRects().length>0);(summary??toolbar)?.focus({preventScroll:true});}}} aria-label="Dismiss achievement notification">Dismiss</button>
  </aside>;
 }
 export function RecognitionAnnouncement({items}:{items:readonly Achievement[]}){

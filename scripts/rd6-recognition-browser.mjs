@@ -109,6 +109,7 @@ try{
  assert.equal(await mute.isChecked(),true);
  await mute.uncheck();await page.getByRole("slider",{name:"Master volume",exact:true}).focus();await page.keyboard.press("ArrowRight");await mute.check();
  await capture("settings",".nsr-settings");assert.equal(await page.evaluate(()=>matchMedia("(prefers-reduced-motion: reduce)").matches),true);
+ await visible(page.getByText("Reduced motion is enabled.",{exact:true}));
  await page.getByText("Workstation sound",{exact:true}).click();
  // Purchase and equip a cosmetic through the wider office.
  await click("Office management");await click("Cosmetic catalogue");await capture("shop",".office-cosmetic-grid");
@@ -117,7 +118,7 @@ try{
  await page.locator(".office-cosmetic").filter({hasText:"Carbon black"}).getByRole("button",{name:"Buy · $550",exact:true}).click();
  await visible(notice());assert.match(await notice().innerText(),/Office Upgrade/);
  await capture("achievement-notice",".nsr-notice:visible");
- await notice().getByRole("button",{name:"Dismiss achievement notification"}).focus();await page.keyboard.press("Enter");await notice().waitFor({state:"detached"});
+ await notice().getByRole("button",{name:"Dismiss achievement notification"}).focus();await page.keyboard.press("Enter");await notice().waitFor({state:"detached"});assert.equal(await page.locator(".wsv-toolbar button[aria-pressed=true]").evaluate(el=>document.activeElement===el),true);
  await click("My office");await capture("upgraded-office",".office-monitor");await click("Return to workstation");assert.equal(await page.locator(".ws-scene").getAttribute("data-desk"),"carbon");
  await balance(450);
  await showCollection();await status("office-upgrade",true);await status("first-assignment",false);
@@ -169,7 +170,7 @@ try{
  const beforeReload=await saved();await page.reload();await click("Continue Game");await heading("Intern dashboard");
  await showCollection();await status("first-assignment",true);await status("office-upgrade",true);await closeCollection();assert.equal(await notice().count(),0);assert.deepEqual(await saved(),beforeReload);
  console.log("PASS paid/precision/paid-hint distinction, automatic dismissal, reload silent and save unchanged");
- await page.getByText("Assistants (0 hired)",{exact:true}).click();await visible(page.getByText("$500 once · 65s per beginner assignment",{exact:true}));await click("Hire Kit Rowan");await click("Confirm hire");await balance(230);await visible(notice());assert.match(await notice().innerText(),/First Hire/);await dismiss();
+ await page.getByText("Assistants (0 hired)",{exact:true}).click();await visible(page.getByText("$500 once · 65s per beginner assignment",{exact:true}));await click("Hire Kit Rowan");await click("Confirm hire");await balance(230);await visible(notice());assert.match(await notice().innerText(),/First Hire/);
  console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
  await open();await app("Network map");await capture("network",".ws-scene");await app("Network map");
  await visible(page.locator(".ns-topology .ns-map"));
@@ -178,7 +179,7 @@ try{
  await app("Firewall console");await choose("Guest access port","Guest VLAN");await choose("Guest → inventory","Deny");
  await choose("Staff → inventory","Deny");await verify();await visible(page.getByText("Needs attention · Staff inventory probe delivered",{exact:true}));
  await app("Firewall console");await choose("Staff → inventory","Allow");await file(420);await heading("Junior dashboard");await balance(650);
- await visible(notice());assert.match(await notice().innerText(),/Junior Analyst/);
+ await visible(notice());assert.match(await notice().innerText(),/Junior Analyst/);const announced=await page.locator(".nsr-sr-only[aria-live=polite]").innerText();assert.match(announced,/Junior Analyst/);assert.doesNotMatch(announced,/First Hire/);
  await showCollection();await status("junior-analyst",true);await status("network-defender",true);await status("independent-analyst",true);
  await status("senior-analyst",false);
  assert.equal(await collection().locator("[data-unlocked=true]").count(),7);

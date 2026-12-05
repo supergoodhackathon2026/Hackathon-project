@@ -71,7 +71,7 @@ function App() {
             : state.career + " / " + money(state.balance)}
         </span>
       </header>
-      <RecognitionAnnouncement items={recognition.items}/>
+      <RecognitionAnnouncement items={recognition.announcement}/>
       <main className={!menu && campaign?.experience && !confirm ? "live-campaign" : undefined}>
         {warning && (
           <p role="status" className="notice">
