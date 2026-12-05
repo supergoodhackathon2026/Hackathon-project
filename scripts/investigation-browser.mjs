@@ -38,7 +38,7 @@ try{
  await click("Pin to report");await visible(record("A3").getByText("· Pinned",{exact:false}));
  await record("F2").click();await click("Pin to report");await visible(page.getByText("Citation limit reached.",{exact:false}));
  await record("S1").click();assert.equal(await button("Pin to report").isDisabled(),true);
- await click("Remove pinned record A3");await button("Pin to report").waitFor();assert.equal(await button("Pin to report").isEnabled(),true);
+ await click("Remove pinned record A3");await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(b=>b.textContent==="Pin to report"&&!b.disabled));assert.equal(await button("Pin to report").isEnabled(),true);
  await search.fill("no matching record xyz");await page.getByRole("button",{name:/^View F2/}).click();assert.equal(await record("F2").getAttribute("aria-pressed"),"true");
  await page.setViewportSize({width:390,height:844});
  assert.ok(await page.locator(".investigation-experience").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
