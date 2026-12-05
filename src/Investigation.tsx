@@ -129,7 +129,7 @@ export function Investigation({ state, job, act }: Props) {
               {state.pins.join(" + ") || "No records pinned"}
             </p>
             <p className="note">
-              Maximum reward {money(job.maxReward)} · Failed report costs up to{" "}
+              Maximum reward {money(state.contracts.accepted?.jobId === job.id ? state.contracts.accepted.maxReward : job.maxReward)} · Failed report costs up to{" "}
               {money(job.maxReward * job.failureRate)}.
             </p>
             <button className="primary" disabled={!ready}>
