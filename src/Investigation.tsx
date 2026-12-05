@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { money, type Action, type State } from "./game";
 import type { InvestigationJob } from "./jobs";
 import { filterEvidence, selectedEvidence, type SortOrder } from "./investigation/evidence";
@@ -10,6 +10,8 @@ type Props = { state: State; job: InvestigationJob; act: (action: Action) => voi
 export function Investigation({ state, job, act }: Props) {
   const [view, setView] = useState("Evidence");
   const [tutorialOpen, setTutorialOpen] = useState(false);
+  const tutorialButton = useRef<HTMLButtonElement>(null);
+  function closeTutorial(){setTutorialOpen(false);tutorialButton.current?.focus();}
   const [source, setSource] = useState("All sources");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortOrder>("oldest");
@@ -29,8 +31,8 @@ export function Investigation({ state, job, act }: Props) {
         <h1>{job.title}</h1>
         <p>{job.briefing}</p>
       </header>
-      <div className="actions"><button onClick={()=>setTutorialOpen(v=>!v)} aria-expanded={tutorialOpen}>Beginner tutorial</button></div>
-      {tutorialOpen && <Tutorial onDismiss={()=>setTutorialOpen(false)} onComplete={()=>setTutorialOpen(false)} />}
+      <div className="actions"><button ref={tutorialButton} onClick={()=>setTutorialOpen(v=>!v)} aria-expanded={tutorialOpen}>Beginner tutorial</button></div>
+      {tutorialOpen && <Tutorial onDismiss={closeTutorial} onComplete={closeTutorial} />}
       <nav className="tabs" aria-label="Investigation views">
         {["Evidence", "Report", "Hints", "Reference"].map((t) => (
           <button key={t} aria-pressed={view === t} onClick={() => setView(t)}>
