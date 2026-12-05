@@ -139,7 +139,7 @@ try{
    for(const id of ids){const title=data.records.find(r=>r.id===id).title;await page.locator(".ir-records button").filter({hasText:title}).click();await click("Collect evidence");await click("Preserve snapshot");}
    await app("Response console");for(const id of ids)await click("Append "+id);
  };
- await open();await archive("breach-case.json",["I3","D2"]);await choose("Remote export workstation","Isolated");await choose("Session HV-29","Revoked");await file(800);console.log("PASS 4 breach: preserved records, chronological reconstruction and containment");
+ await open();await archive("breach-case.json",["I3","D2"]);await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Remote export workstation"}).click();await choose("Remote export workstation","Isolated");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Session HV-29"}).click();await choose("Session HV-29","Revoked");await file(800);console.log("PASS 4 breach: preserved records, chronological reconstruction and containment");
  await open();await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await heading("Exceptional");await visible(page.getByText("100/100 · $950 settlement",{exact:true}));await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
  await open();await app("Network map");await click("Inspect Lab administration console");await click("Isolate console");
  await visible(page.locator(".ns-node[data-isolated=true]"));
@@ -152,7 +152,7 @@ try{
  const unavailableLines=page.locator(".ns-lines .ns-line-unavailable");assert.ok(await unavailableLines.count()>0);
  assert.equal(await unavailableLines.evaluateAll(lines=>lines.every(line=>{const style=getComputedStyle(line),svg=line.ownerSVGElement,rect=svg.getBoundingClientRect();return line.getTotalLength()>0&&rect.width>0&&rect.height>0&&style.display!=="none"&&style.visibility==="visible"&&Number.parseFloat(style.strokeWidth)>0&&style.stroke!=="none"&&style.strokeDasharray!=="none"&&Number(style.opacity)>0;})),true);await page.screenshot({path:dir+"/network-job6-stopped-service.png"});
  await click("Start exam service");await visible(page.locator(".ns-probe-result").getByText("Permitted",{exact:true}));
- await archive("university-case.json",["U03","U06","U08"]);await choose("Session C-77","Revoked");
+ await archive("university-case.json",["U03","U06","U08"]);await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Session C-77"}).click();await choose("Session C-77","Revoked");
  await choose("Research share → external transfer","Deny");await choose("Research share → institutional backup","Deny");
  await click("Test Archive from Research share");await visible(page.getByRole("heading",{name:"Archive · Blocked",exact:true}));
  await choose("Research share → institutional backup","Allow");await visible(page.getByRole("heading",{name:"Archive · Permitted",exact:true}));

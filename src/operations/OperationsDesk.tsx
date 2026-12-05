@@ -1,9 +1,9 @@
-import {useState} from "react";
+import {useState,useRef,useEffect} from "react";
 import type {State,Action} from "../game";
 import {money,findJob} from "../game";
 import {IdentityDesk} from "../simulations/identity/IdentityDesk";
 import {FirstJobGuide,ApplicationAccessPanel} from "../simulations/identity/IdentityExperience";
-import {EvidenceWorkstation} from "../simulations/incident-response/EvidenceWorkstation";
+import {EvidenceWorkstation,IncidentTimeline,IncidentContainment,IncidentSummary,planTimelineReorder} from "../simulations/incident-response";
 import {NetworkTopologyView} from "../simulations/network/NetworkTopologyView";
 import {NetworkAdministration,NetworkInterfaceControls} from "../simulations/network/NetworkAdministration";
 import {isNetworkJob,effectiveZone,isolated,statusFor,probesFor} from "../simulations/network/connectivity";
@@ -17,25 +17,52 @@ import {clientBriefings,applicationDescriptions} from "./clientBriefings";
 import {policyFor,priceOfHint} from "../economy/policy";
 import {filingPreview} from "./orientation";
 
-export function OperationsDesk({state,act,activeApplicationId,onApplicationChange}:{state:State;act:(a:Action)=>Promise<boolean>;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
+export function OperationsDesk({state,act,readCurrent,activeApplicationId,onApplicationChange}:{state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
   const session=state.operations!, id=session.jobId, c=scenarios[id], job=findJob(id)!;
   const app=activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
   const [pending,setPending]=useState(false);
+  const operationLock=useRef(false),routeEpoch=useRef(0);
+  useEffect(()=>{return ()=>{routeEpoch.current++;};},[app,id,state.attempt]);
   const s=session.state, verification=objectiveVerification(session);
   const scope={jobId:id,revision:session.revision,attempt:state.attempt,moduleId:"operations" as const,schemaVersion:1 as const};
   async function edit(payload:Operation) {
-    setPending(true);
+    if(operationLock.current)return false;
+    operationLock.current=true;setPending(true);
     try {
     const accepted=await act({type:"operate",...scope,payload});
     say(accepted?"":payload.tool==="verify"?"Checks still current.":"No change applied. Check the selected item and its prerequisites.");
     return accepted;
-    } finally {setPending(false); }
+    } finally {operationLock.current=false;setPending(false); }
   }
   async function commitAction(action:Action,rejected:string){
-    setPending(true);
-    try {say(await act(action)?"":rejected);} finally {setPending(false);}
+    if(operationLock.current)return;
+    operationLock.current=true;setPending(true);
+    try {say(await act(action)?"":rejected);} finally {operationLock.current=false;setPending(false);}
   }
+  async function reorder(desired:readonly string[]){
+    if(operationLock.current)return;
+    const start=readCurrent(),epoch=routeEpoch.current;
+    if(!start||start.state.operations?.revision!==session.revision||start.state.attempt!==state.attempt||start.state.operations.jobId!==id)return;
+    operationLock.current=true;setPending(true);
+    let expectedRevision=start.state.operations.revision,expected=[...start.state.operations.state.timeline];
+    const fail=()=>say("Timeline reorder stopped. Review the current chronology and retry.");
+    try{
+      const plan=planTimelineReorder(expected,desired);
+      for(const payload of plan){
+        const fresh=readCurrent(),current=fresh?.state.operations;
+        if(routeEpoch.current!==epoch||!fresh||fresh.campaignId!==start.campaignId||fresh.state.status!=="active"||fresh.state.attempt!==state.attempt||!current||current.jobId!==id||current.revision!==expectedRevision||JSON.stringify(current.state.timeline)!==JSON.stringify(expected)){fail();return;}
+        const accepted=await act({type:"operate",jobId:id,attempt:fresh.state.attempt,revision:current.revision,moduleId:"operations",schemaVersion:1,payload});
+        if(!accepted){fail();return;}
+        const next=readCurrent(),committed=next?.state.operations;
+        expected=payload.add?[...expected,payload.record]:expected.filter(record=>record!==payload.record);
+        if(routeEpoch.current!==epoch||!next||next.campaignId!==start.campaignId||next.state.status!=="active"||next.state.attempt!==state.attempt||!committed||committed.jobId!==id||committed.revision<=expectedRevision||JSON.stringify(committed.state.timeline)!==JSON.stringify(expected)){fail();return;}
+        expectedRevision=committed.revision;
+      }
+      say("Timeline reordered. Run current verification before filing.");
+    }catch{fail();}finally{operationLock.current=false;setPending(false);}
+  }
+  const incident=id==="breach-047"||id==="university-061";
   const records=evidenceFor(id);
   const networkId=isNetworkJob(id)?id:null;
   const topology=networkId?topologyFor(networkId):null;
@@ -66,7 +93,8 @@ export function OperationsDesk({state,act,activeApplicationId,onApplicationChang
     {app==="Process manager"&&<SystemAdminWorkspace catalog={automationCatalog} state={s.system} onAction={action=>void edit({tool:"Process manager",action})}/>}
     {app==="Policy console"&&id==="ai-073"&&<AutomationPolicyConsole catalog={automationCatalog} system={s.system} settings={s.settings} records={records} disabled={pending} onAction={action=>void edit({tool:"settings",...action})}/>}
     {app==="Application grants"&&id==="personal-033"&&<ApplicationAccessPanel fields={c.settings} settings={s.settings} feedback={s.message} disabled={pending} onChange={(key,value)=>edit({tool:"settings",key,value})}/>}
-    {app && c.tools.includes(app)&&!["Identity desk","Network map","Process manager","Evidence vault","Application grants"].includes(app)&&!(app==="Policy console"&&id==="ai-073")&&<section>
+    {app==="Response console"&&incident&&<><IncidentContainment fields={networkId?{session:c.settings.session}:c.settings} settings={s.settings} records={records} evidence={s.evidence} pending={pending} onAction={op=>void edit(op)}/><IncidentTimeline records={records} evidence={s.evidence} timeline={s.timeline} pending={pending} onAction={op=>void edit(op)} onReorder={desired=>void reorder(desired)}/></>}
+    {app && c.tools.includes(app)&&!(app==="Response console"&&incident)&&!["Identity desk","Network map","Process manager","Evidence vault","Application grants"].includes(app)&&!(app==="Policy console"&&id==="ai-073")&&<section>
       {Object.entries(c.settings).filter(([key])=>!networkId||key==="session").map(([key,field])=><div className="review" key={key}><label>{field.label} <select aria-label={field.label} value={s.settings[key]} onChange={e=>void edit({tool:"settings",key,value:e.target.value})}>{field.options.map(o=><option key={o}>{o}</option>)}</select></label><p>{field.description}</p></div>)}
       {c.timeline.length>0&&<section><h3>Incident timeline</h3><p>Collect and preserve relevant records in the evidence vault. Add them here in event order.</p>
         {s.evidence.preserved.filter(r=>!s.timeline.includes(r.id)).map(r=><button key={r.id} onClick={()=>void edit({tool:"timeline",record:r.id,add:true})}>Append {r.id}</button>)}
@@ -75,6 +103,7 @@ export function OperationsDesk({state,act,activeApplicationId,onApplicationChang
     {app==="Client records"&&records.map(r=><details key={r.id}><summary>{r.time} · {r.title}</summary><p>{r.detail}</p></details>)}
     {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
       {checkList}
+      {incident&&<IncidentSummary records={records} evidence={s.evidence} timeline={s.timeline} fields={c.settings} settings={s.settings} verification={verification} finalVerified={s.verified}/>}
       {preview?<><p>{preview.score}/100 report score · {preview.tier}. {preview.delta<0?"Filing now deducts "+money(-preview.delta)+".":"Filing now pays "+money(preview.delta)+"."} {preview.endsCampaign?"This would end your campaign.":preview.delta<0?"Correct the unresolved checks before filing if possible.":"All required checks passed."}</p>
       <button onClick={()=>void commitAction({type:"submit",...scope},"Report not filed. Review the current assignment and run verification again.")}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
     {app==="Supervisor hints"&&<>{hints.slice(0,state.hints).map((h,i)=><p key={h}>Hint {i+1} · {h}</p>)}

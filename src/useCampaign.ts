@@ -88,5 +88,6 @@ export function useCampaign(playing: boolean) {
     state,
     update,
     warning,
+    readCurrent:()=>current.current?{campaignId:current.current.id,state:restore(current.current)}:null,
   };
 }
