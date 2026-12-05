@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { chromium } from "playwright";
+import { pathToFileURL } from "node:url";
+const { chromium } = await import(process.env.OFFICE_PLAYWRIGHT_MODULE ? pathToFileURL(process.env.OFFICE_PLAYWRIGHT_MODULE).href : "playwright");
 import { readFile } from "node:fs/promises";
 
 const origin = "http://127.0.0.1:4173";
@@ -29,7 +30,7 @@ try {
   },{type,id});
   async function solve(data) {
     for(const id of data.citations){
-      await page.locator(".record").filter({has:page.locator("code").getByText(id,{exact:true})}).click();
+      await page.locator(".record").filter({has:page.locator("code").filter({hasText:new RegExp("^"+id+"$")})}).click();
       await click("Pin to report");
     }
     await click("Report");
@@ -55,7 +56,7 @@ try {
   assert.equal(await page.locator(".office-desk").evaluate(el=>getComputedStyle(el).backgroundColor),"rgb(48, 59, 66)");
   await click("Dashboard");
   await click("Open job");
-  await page.locator(".record").filter({has:page.locator("code").getByText("A3",{exact:true})}).click();
+  await page.locator(".record").filter({has:page.locator("code").filter({hasText:/^A3$/})}).click();
   await click("Pin to report");
   await click("Report");
   await page.getByLabel(northline.questions[0].label,{exact:true}).selectOption(northline.questions[0].answer);
@@ -69,7 +70,7 @@ try {
   assert.equal(await page.getByLabel(northline.questions[0].label,{exact:true}).inputValue(),northline.questions[0].answer);
   await visible(page.getByText("Evidence (1/2)",{exact:false}));
   await click("Evidence");
-  await page.locator(".record").filter({has:page.locator("code").getByText("A3",{exact:true})}).click();
+  await page.locator(".record").filter({has:page.locator("code").filter({hasText:/^A3$/})}).click();
   await click("Unpin record");
   await solve(northline);
   await expectBalance("$1,280");
