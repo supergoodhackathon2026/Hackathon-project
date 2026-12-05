@@ -41,3 +41,18 @@ describe('workstation desktop controlled interface', () => {
     expect(html).toContain('Report ready');
   });
 });
+
+describe('operations verification statuses',()=>{
+  it('renders all four states and counts only current confirmations without changing legacy callers',()=>{
+    const html=renderToStaticMarkup(<WorkstationDesktop applications={apps} activeApplicationId="logs" onApplicationChange={()=>{}} job={{
+      title:'Verification fixture',status:'active',objectives:[
+        {id:'a',title:'Retained',achieved:true,verificationStatus:'verified'},
+        {id:'b',title:'Unchecked',achieved:false,verificationStatus:'unverified'},
+        {id:'c',title:'Failed',achieved:false,verificationStatus:'attention'},
+        {id:'d',title:'Changed',achieved:true,verificationStatus:'invalidated'},
+      ]}}/>);
+    expect(html).toContain('1 / 4 objectives verified');
+    for(const label of ['Verified successfully','Not yet verified','Needs attention','Previously verified — recheck required'])expect(html).toContain(label);
+    for(const status of ['verified','unverified','attention','invalidated'])expect(html).toContain('data-verification="'+status+'"');
+  });
+});
