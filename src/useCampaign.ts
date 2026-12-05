@@ -27,18 +27,18 @@ export function useCampaign(playing: boolean) {
   }, []);
   async function update(action: Action | "reset") {
     const expectedId = campaign?.id;
-    function apply() {
+    function apply(): boolean {
       const stored = readCampaign();
       const previous = volatile.current ? current.current : stored.campaign;
       if (previous?.id !== expectedId) {
         show(previous);
         warn("Campaign changed in another tab. Review the current state.");
-        return;
+        return false;
       }
       let next: Campaign;
       if (action === "reset") next = newCampaign();
       else {
-        if (!previous) return;
+        if (!previous) return false;
         const state = restore(previous);
         // Two visible windows can propose partially overlapping play time.
         const event = action.type === "work" && action.from < state.workTime
@@ -46,7 +46,7 @@ export function useCampaign(playing: boolean) {
         next = recordAction(previous, state, event);
         if (next === previous) {
           show(previous);
-          return;
+          return false;
         }
 
       }
@@ -59,9 +59,9 @@ export function useCampaign(playing: boolean) {
         warn("Storage unavailable. Your campaign will last for this tab only.");
       }
       show(next);
+      return true;
     }
-    if (navigator.locks) await navigator.locks.request(key, apply);
-    else apply();
+    return navigator.locks ? await navigator.locks.request(key, apply) : apply();
   }
   const state = campaign ? restore(campaign) : null;
   const running = playing && !!state && state.balance > 0 && state.assistants.some(worker => worker.task);

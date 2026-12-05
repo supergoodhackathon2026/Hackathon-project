@@ -1,7 +1,7 @@
 import { careerRank, jobs, type Career, type JobDefinition } from "../jobs";
 
 // Use only shared campaign fields; never hold another wallet or job completion list.
-export type ContractJob = Pick<JobDefinition, "id" | "title" | "company" | "career" | "prerequisites" | "maxReward" | "partialRate" | "failureRate" | "tiers">;
+export type ContractJob = Pick<JobDefinition, "id" | "title" | "company" | "briefing" | "career" | "prerequisites" | "maxReward" | "partialRate" | "failureRate" | "tiers">;
 export type ContractContext = {
   career: Career; reputation: number; balance: number; completed: readonly string[];
   status: "available" | "active" | "result"; result: { tier: string } | null;

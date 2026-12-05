@@ -1,4 +1,4 @@
-import { listOffers, type ContractAction, type ContractContext, type ContractJob, type ContractState, type Company, companies } from "./contracts";
+import { listOffers, type ContractAction, type ContractContext, type ContractJob, type ContractState, type Company, type AcceptedContract, companies } from "./contracts";
 import { jobs } from "../jobs";
 import "./contracts.css";
 
@@ -10,6 +10,15 @@ export type ContractBoardProps = {
   catalog?: readonly ContractJob[];
   config?: readonly Company[];
 };
+
+export function ContractTerms({contract, job, settled=false}: {contract: AcceptedContract | null; job: ContractJob; settled?: boolean}) {
+  if (!contract || contract.jobId !== job.id) return null;
+  return <aside className="contract-accepted" aria-label="Agreed contract terms">
+    <p className="contract-kicker">{settled ? "Report contract" : "Accepted contract · terms locked"}</p>
+    <strong>{contract.companyName} · {money(contract.maxReward)} maximum reward</strong>
+    <p>Reputation at acceptance: {contract.reputationAtAcceptance}/100. Actual settlement follows this job’s scoring and penalty rules.</p>
+  </aside>;
+}
 
 export function ContractBoard({context, contracts, onAction, catalog=jobs, config=companies}: ContractBoardProps) {
   const offers = listOffers(context, contracts, catalog, config);
@@ -36,6 +45,7 @@ export function ContractBoard({context, contracts, onAction, catalog=jobs, confi
         <div className="contract-group" key={job.id}>
           <h3>{job.title}</h3>
           <p className="contract-muted">{job.company} · {job.career} · Base maximum {money(job.maxReward)}</p>
+          <p>{job.briefing}</p>
           <div className="contract-grid">
             {offers.filter(o => o.jobId === job.id).map(offer => (
               <article className={"contract-offer" + (!offer.eligible ? " contract-locked" : "")} key={offer.id}>
@@ -51,7 +61,7 @@ export function ContractBoard({context, contracts, onAction, catalog=jobs, confi
                 {!offer.eligible && <p className="contract-muted">{offer.reason}</p>}
                 <div className="contract-actions">
                   <button disabled={!offer.eligible} onClick={() => onAction({type:"acceptContract",jobId:offer.jobId,offerId:offer.id,quotedMaxReward:offer.maxReward})}>
-                    {offer.direct ? "Start original assignment" : "Accept offer"}
+                    {offer.direct ? "Open job" : "Accept offer"}
                   </button>
                   {!offer.direct && <button disabled={!offer.eligible} onClick={() => onAction({type:"declineContract",jobId:offer.jobId,offerId:offer.id})}>Decline offer</button>}
                 </div>
