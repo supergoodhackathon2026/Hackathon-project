@@ -4,6 +4,8 @@ import {money,findJob} from "../game";
 import {IdentityDesk} from "../simulations/identity/IdentityDesk";
 import {EvidenceWorkstation} from "../simulations/incident-response/EvidenceWorkstation";
 import {NetworkTopologyView} from "../simulations/network/NetworkTopologyView";
+import {NetworkAdministration,NetworkInterfaceControls} from "../simulations/network/NetworkAdministration";
+import {isNetworkJob,effectiveZone,isolated,statusFor} from "../simulations/network/connectivity";
 import {SystemAdminWorkspace} from "../simulations/system-admin/SystemAdminWorkspace";
 import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
 import {ClientCommunications} from "../workstation/presentation/Presentation";
@@ -26,6 +28,10 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
     } finally {setPending(false); }
   }
   const records=evidenceFor(id);
+  const networkId=isNetworkJob(id)?id:null;
+  const topology=networkId?topologyFor(networkId):null;
+  const map=topology?.id==="campus"?{...topology,devices:topology.devices.map(d=>d.id==="backup"?{...d,x:85,y:29}:d.id==="business-switch"?{...d,x:72,y:54}:d.id==="staff-pc"?{...d,x:53,y:79}:d.id==="inventory"?{...d,x:85,y:79}:d)}:topology;
+  const changeSetting=(key:string,value:string)=>void edit({tool:"settings",key,value});
   const statusText={unverified:"Not yet verified",verified:"Verified successfully",attention:"Needs attention",invalidated:"Previously verified — recheck required"} as const;
   const checkList=<ul className="operation-verification" aria-label="Objective verification results">{verification.map(o=><li key={o.id} data-verification={o.status}>{statusText[o.status]} · {o.title}</li>)}</ul>;
   const policy=policyFor(state.economyVersion??1),prices=pricesFor(policy,id);
@@ -40,11 +46,16 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
     <fieldset className="operation-controls" disabled={pending}>
     {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id)} state={s.identity} feedback={s.message} onAction={action=>void edit({tool:"Identity desk",action})}/>}
     {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
-    {app==="Network map"&&<NetworkTopologyView topology={topologyFor(id)} state={s.network}
-      deviceStatus={id==="network-021"?{"guest-ap":s.settings.vlan,inventory:s.settings.guest==="Deny"&&s.settings.vlan==="Guest VLAN"?"Guest blocked":"Guest reachable"}:{"staff-pc":s.settings.endpoint,"guest-laptop":s.settings.exam,backup:s.settings.backup}} onAction={action=>void edit({tool:"Network map",action})}/>}
+    {app==="Network map"&&networkId&&map&&<NetworkTopologyView topology={map} state={s.network}
+      deviceStatus={statusFor(networkId,map,s.settings)}
+      effectiveZones={Object.fromEntries(map.devices.map(d=>[d.id,effectiveZone(networkId,s.settings,d.id,d.zoneId)]))}
+      isolatedDevices={map.devices.filter(d=>isolated(networkId,s.settings,d.id)).map(d=>d.id)}
+      inspectorActions={deviceId=><NetworkInterfaceControls jobId={networkId} deviceId={deviceId} settings={s.settings} onChange={changeSetting}/>}
+      onAction={action=>void edit({tool:"Network map",action})}/>}
+    {networkId&&topology&&(app==="Firewall console"||app==="Response console")&&<NetworkAdministration jobId={networkId} topology={topology} settings={s.settings} onChange={changeSetting}/>}
     {app==="Process manager"&&<SystemAdminWorkspace catalog={automationCatalog} state={s.system} onAction={action=>void edit({tool:"Process manager",action})}/>}
     {app && c.tools.includes(app)&&!["Identity desk","Network map","Process manager","Evidence vault"].includes(app)&&<section>
-      {Object.entries(c.settings).map(([key,field])=><div className="review" key={key}><label>{field.label} <select aria-label={field.label} value={s.settings[key]} onChange={e=>void edit({tool:"settings",key,value:e.target.value})}>{field.options.map(o=><option key={o}>{o}</option>)}</select></label><p>{field.description}</p></div>)}
+      {Object.entries(c.settings).filter(([key])=>!networkId||key==="session").map(([key,field])=><div className="review" key={key}><label>{field.label} <select aria-label={field.label} value={s.settings[key]} onChange={e=>void edit({tool:"settings",key,value:e.target.value})}>{field.options.map(o=><option key={o}>{o}</option>)}</select></label><p>{field.description}</p></div>)}
       {c.timeline.length>0&&<section><h3>Incident timeline</h3><p>Collect and preserve relevant records in the evidence vault. Add them here in event order.</p>
         {s.evidence.preserved.filter(r=>!s.timeline.includes(r.id)).map(r=><button key={r.id} onClick={()=>void edit({tool:"timeline",record:r.id,add:true})}>Append {r.id}</button>)}
         <ol>{s.timeline.map(r=><li key={r}>{r} · {records.find(x=>x.id===r)?.title} <button onClick={()=>void edit({tool:"timeline",record:r,add:false})}>Remove {r}</button></li>)}</ol></section>}
