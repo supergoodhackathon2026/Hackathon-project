@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
-import { job, money } from "./game";
+import { job as northline, money, findJob, eligibleJobs, campaignComplete } from "./game";
+import { careers } from "./jobs";
 import { useCampaign } from "./useCampaign";
 import { Investigation } from "./Investigation";
 import "./style.css";
@@ -10,6 +11,7 @@ function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case">("menu");
   const [confirm, setConfirm] = useState(false);
   const menu = screen === "menu" || !state;
+  const job = findJob(state?.activeJobId ?? null) ?? northline;
   function fresh() {
     void update("reset").then(() => {
       setConfirm(false);
@@ -92,8 +94,8 @@ function App() {
                   <i key={i} style={{ height: n + "%" }} />
                 ))}
               </div>
-              <p className="eyebrow">{job.company}</p>
-              <h2>{job.title}</h2>
+              <p className="eyebrow">{northline.company}</p>
+              <h2>{northline.title}</h2>
               <small>Authentication &amp; file activity</small>
             </aside>
           </div>
@@ -112,7 +114,7 @@ function App() {
               <section className="panel">
                 <p className="eyebrow">Career ended</p>
                 <h1>Bankruptcy</h1>
-                <p>Your balance reached $0. Your internship has ended.</p>
+                <p>Your balance reached $0. Your cybersecurity career has ended.</p>
                 {state.result && (
                   <p>
                     Last report: {state.result.tier} · {state.result.score}/100
@@ -122,10 +124,11 @@ function App() {
                 <button onClick={restart}>Restart campaign</button>
               </section>
             ) : screen === "case" && state.status === "active" ? (
-              <Investigation key={campaign!.id} state={state} act={update} />
+              <Investigation key={campaign!.id + "/" + job.id} state={state} job={job}
+                act={(action) => { void update({ ...action, jobId: job.id }); }} />
             ) : screen === "case" && state.result ? (
               <section className="panel">
-                <p className="eyebrow">Report review / ND–014</p>
+                <p className="eyebrow">Report review / {job.id.toUpperCase()}</p>
                 <h1>{state.result.tier}</h1>
                 <p className="intro">
                   {state.result.score}/100 · {money(state.result.delta)}{" "}
@@ -146,13 +149,13 @@ function App() {
                 <p>
                   Supporting records ·{" "}
                   {state.pins.filter((id) => job.citations.includes(id)).length}
-                  /2 directly linked the sign-in to the export.
+                  /{job.citations.length} directly supported the findings.
                 </p>
                 <div className="actions">
                   {state.result.tier === "Failed" && (
                     <button
                       className="primary"
-                      onClick={() => update({ type: "retry" })}
+                      onClick={() => update({ type: "retry", jobId: job.id })}
                     >
                       Revise report
                     </button>
@@ -166,7 +169,7 @@ function App() {
               <>
                 <header className="pagehead">
                   <p className="eyebrow">Career workstation</p>
-                  <h1>Intern dashboard</h1>
+                  <h1>{state.career} dashboard</h1>
                 </header>
                 <dl className="stats">
                   {[
@@ -181,38 +184,47 @@ function App() {
                     </div>
                   ))}
                 </dl>
+                {state.activeJobId && (
+                  <section className="panel">
+                    <p className="eyebrow">{state.status === "active" ? "Active job" : "Latest filed report"}</p>
+                    <h2>{job.title}</h2>
+                    <small>{job.company} · {job.difficulty}</small>
+                    <p>{job.briefing}</p>
+                    <button className="primary" onClick={() => setScreen("case")}>
+                      {state.status === "active" ? "Resume investigation" : "View results"}
+                    </button>
+                  </section>
+                )}
+                {state.status !== "active" && state.result?.tier !== "Failed" && (
+                  <section className="panel">
+                    <p className="eyebrow">Available jobs</p>
+                    {eligibleJobs(state).map((available) => (
+                      <article className="review" key={available.id}>
+                        <h2>{available.title}</h2>
+                        <small>{available.company} · {available.career} · {available.difficulty}</small>
+                        <p>{available.briefing}</p>
+                        <p>Maximum reward {money(available.maxReward)}</p>
+                        <button className="primary" onClick={async () => {
+                          await update({ type: "start", jobId: available.id });
+                          setScreen("case");
+                        }}>Open job</button>
+                      </article>
+                    ))}
+                    {campaignComplete(state) ? (
+                      <p role="status">Prototype campaign complete. All current jobs are finished.</p>
+                    ) : eligibleJobs(state).length === 0 ? (
+                      <p>No jobs available at your current career position.</p>
+                    ) : null}
+                  </section>
+                )}
                 <section className="panel">
-                  <p className="eyebrow">
-                    {state.status === "available"
-                      ? "Available jobs"
-                      : state.status === "active"
-                        ? "Active job"
-                        : "Filed reports"}
-                  </p>
-                  <h2>{job.title}</h2>
-                  <small>
-                    {job.company} · {job.difficulty}
-                  </small>
-                  <p>{job.briefing}</p>
-                  <button
-                    className="primary"
-                    onClick={() => {
-                      if (state.status === "available")
-                        void update({ type: "start" });
-                      setScreen("case");
-                    }}
-                  >
-                    {state.status === "available"
-                      ? "Open job"
-                      : state.status === "active"
-                        ? "Resume investigation"
-                        : "View results"}
-                  </button>
-                  {state.completed.length > 0 && (
-                    <p>
-                      Prototype complete. You have finished the available job.
-                    </p>
-                  )}
+                  <p className="eyebrow">Career progression</p>
+                  <h2>{state.career}</h2>
+                  {state.career === "Intern" && <p>{state.completed.length} / {careers[0].completedRequired} Intern jobs completed toward Junior promotion.</p>}
+                  {state.career === "Junior" && <p role="status">Promoted to Junior.</p>}
+                  {state.completed.map(id => (
+                    <p key={id}>{findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100</p>
+                  ))}
                 </section>
                 <details className="panel">
                   <summary>

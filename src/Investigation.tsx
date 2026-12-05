@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { job, money, type Action, type State } from "./game";
+import { money, type Action, type State } from "./game";
+import type { JobDefinition } from "./jobs";
 
-type Props = { state: State; act: (action: Action) => void };
-export function Investigation({ state, act }: Props) {
+type Props = { state: State; job: JobDefinition; act: (action: Action) => void };
+export function Investigation({ state, job, act }: Props) {
   const [view, setView] = useState("Evidence");
   const [source, setSource] = useState("All sources");
-  const [selected, select] = useState("S1");
+  const [selected, select] = useState(job.records[0].id);
   const [confirmHint, setConfirmHint] = useState(false);
   const records = job.records.filter(
     (r) => source === "All sources" || r.source === source,
@@ -14,11 +15,11 @@ export function Investigation({ state, act }: Props) {
   const pinned = state.pins.includes(record.id);
   const hint = job.hints[state.hints];
   const ready =
-    state.pins.length === 2 && job.questions.every((q) => state.answers[q.id]);
+    state.pins.length === job.citations.length && job.questions.every((q) => state.answers[q.id]);
   return (
     <>
       <header className="pagehead">
-        <p className="eyebrow">Case ND–014 / {job.company}</p>
+        <p className="eyebrow">Case {job.id.toUpperCase()} / {job.company}</p>
         <h1>{job.title}</h1>
         <p>{job.briefing}</p>
       </header>
@@ -74,7 +75,7 @@ export function Investigation({ state, act }: Props) {
               <small>{record.time} UTC</small>
               <p className="preserve">{record.detail}</p>
               <button
-                disabled={!pinned && state.pins.length === 2}
+                disabled={!pinned && state.pins.length === job.citations.length}
                 onClick={() =>
                   act({ type: "pin", id: record.id, pinned: !pinned })
                 }
@@ -84,7 +85,7 @@ export function Investigation({ state, act }: Props) {
             </article>
           </div>
           <p className="note">
-            Report citations ({state.pins.length}/2) ·{" "}
+            Report citations ({state.pins.length}/{job.citations.length}) ·{" "}
             {state.pins.join(" + ") || "No records pinned"}
           </p>
         </section>
@@ -93,8 +94,7 @@ export function Investigation({ state, act }: Props) {
         <section className="panel">
           <h2>Incident report</h2>
           <p>
-            Identify the session and its impact. Pin two supporting records at
-            the evidence desk.
+            {job.reportInstructions}
           </p>
           <form
             onSubmit={(e) => {
@@ -125,7 +125,7 @@ export function Investigation({ state, act }: Props) {
               ))}
             </div>
             <p>
-              Evidence ({state.pins.length}/2) ·{" "}
+              Evidence ({state.pins.length}/{job.citations.length}) ·{" "}
               {state.pins.join(" + ") || "No records pinned"}
             </p>
             <p className="note">
