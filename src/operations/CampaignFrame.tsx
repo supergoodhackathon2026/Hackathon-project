@@ -8,7 +8,7 @@ import {WorkstationPowerGate} from "../workstation/presentation/Presentation";
 import {Office} from "../OfficeView";
 import type {Action,State} from "../game";
 
-export function CampaignFrame({enabled,paused=false,preferences,onPreferencesChange,state,act,children}:{enabled:boolean;paused?:boolean;preferences:Preferences;onPreferencesChange:(p:Preferences)=>void;state:State;act:(a:Action)=>void;children:ReactNode}) {
+export function CampaignFrame({enabled,paused=false,preferences,onPreferencesChange,state,act,children,recognition}:{recognition?:ReactNode;enabled:boolean;paused?:boolean;preferences:Preferences;onPreferencesChange:(p:Preferences)=>void;state:State;act:(a:Action)=>void;children:ReactNode}) {
   const [view,setView]=useState<WorkstationView>(preferences.defaultView);
   const [phase,setPhase]=useState<"starting"|"ready">("starting");
   const settings=preferences.audio;
@@ -33,11 +33,11 @@ export function CampaignFrame({enabled,paused=false,preferences,onPreferencesCha
     audio.current.setSettings(value);
     if(!value.muted)void audio.current.unlock().then(ready=>{if(ready)audio.current?.play("application");});
   }
-  if(!enabled||state.balance<=0)return <>{children}</>;
+  if(!enabled||state.balance<=0)return <>{recognition}{children}</>;
   return <WorkstationViews view={view} onViewChange={setView} appearance={mapWorkstationAppearance(state.office)}
-    officeContent={<Office balance={state.balance} office={state.office} act={act} economyVersion={state.economyVersion}/>}>
+    officeContent={<>{view==="office"&&recognition}<Office balance={state.balance} office={state.office} act={act} economyVersion={state.economyVersion}/></>}>
     <WorkstationPowerGate phase={phase} reduceMotion={preferences.reducedMotion} autoAdvanceMs={650} onContinue={()=>setPhase("ready")}>
-      <div className="live-monitor">{children}
+      <div className="live-monitor">{view!=="office"&&recognition}{children}
         <details className="panel"><summary>Workstation sound</summary><AudioControls settings={settings} onChange={changeAudio}/></details>
       </div>
     </WorkstationPowerGate>

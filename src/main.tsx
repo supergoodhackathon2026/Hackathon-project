@@ -1,6 +1,9 @@
 import { createRoot } from "react-dom/client";
 import { useState,useEffect } from "react";
 import {usePreferences} from "./preferences";
+import {PracticeCenter} from "./practice/PracticeCenter";
+import {deriveAchievements} from "./recognition/achievements";
+import {AchievementCollection,RecognitionNotice,RecognitionAnnouncement,useRecognition,RecognitionSummary} from "./recognition/Recognition";
 import {PlayerSettings} from "./PlayerSettings";
 import { job as northline, money, findJob, campaignComplete } from "./game";
 import { jobs } from "./jobs";
@@ -26,9 +29,10 @@ import "./style.css";
 function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
   const [settingsOpen,setSettingsOpen]=useState(false);
+  const [practiceOpen,setPracticeOpen]=useState(false);
   const [importEpoch,setImportEpoch]=useState(0);
   const {preferences,change:changePreferences,warning:preferencesWarning}=usePreferences();
-  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&!settingsOpen);
+  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&!settingsOpen&&!practiceOpen);
   useEffect(()=>{document.documentElement.dataset.reducedMotion=String(preferences.reducedMotion);return()=>{delete document.documentElement.dataset.reducedMotion;};},[preferences.reducedMotion]);
   const [confirm, setConfirm] = useState(false);
   const [contractNotice, setContractNotice] = useState("");
@@ -37,6 +41,9 @@ function App() {
   const routeScope=campaign?.id+"/"+state?.attempt;
   const selectedApplication=applicationRoute.scope===routeScope?applicationRoute.id:null;
   const menu = !state || (screen === "menu" && state.balance > 0);
+  const achievements=state?deriveAchievements(state):[];
+  const recognition=useRecognition(campaign?campaign.id+"/"+importEpoch:null,achievements,!menu&&!confirm&&!settingsOpen&&!practiceOpen);
+  const recognitionNotice=<RecognitionNotice {...recognition}/>;
   const economy=economyAdapter(policyFor(state?.economyVersion??1));
   const job = economy.findJob(state?.activeJobId ?? null) ?? economy.findJob(northline.id)!;
   const offersCatalogue=economy.jobs.map(j=>campaign?.experience && clientBriefings[j.id]?{...j,briefing:clientBriefings[j.id].briefing}:j);
@@ -59,6 +66,7 @@ function App() {
   }
   return (
     <>
+      <RecognitionAnnouncement items={recognition.items}/>
       <header className="mast">
         <span className="brand">
           <b className="mark" aria-hidden="true">
@@ -71,16 +79,17 @@ function App() {
             ? "Investigation workstation"
             : state.career + " / " + money(state.balance)}
         </span>
-        {!settingsOpen&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
+        {!settingsOpen&&!practiceOpen&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
       </header>
-      <main className={!menu && campaign?.experience && !confirm && !settingsOpen ? "live-campaign" : undefined}>
+      <main className={!menu && campaign?.experience && !confirm && !settingsOpen && !practiceOpen ? "live-campaign" : undefined}>
         {warning && (
           <p role="status" className="notice">
             {warning}
           </p>
         )}
         {settingsOpen&&<PlayerSettings preferences={preferences} onChange={changePreferences} warning={preferencesWarning} hasCampaign={!!campaign} exportSave={exportSave} backupToken={backupToken} importSave={importSave} onClose={()=>setSettingsOpen(false)} onImported={()=>{setImportEpoch(i=>i+1);setApplicationRoute({scope:"",id:null});setConfirm(false);setContractNotice("");setScreen("menu");setSettingsOpen(false);}}/>}
-        <div hidden={settingsOpen} className="campaign-screen">
+        {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} onExit={()=>setPracticeOpen(false)}/>}
+        <div hidden={settingsOpen||practiceOpen} inert={settingsOpen||practiceOpen} className="campaign-screen">
         {confirm ? (
           <section className="panel confirm">
             <h1>Restart campaign?</h1>
@@ -138,7 +147,7 @@ function App() {
             </aside>
           </div>
         ) : (
-          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
+          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen} recognition={recognitionNotice} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
             {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
               {screen !== "dashboard" && (
@@ -148,6 +157,7 @@ function App() {
               )}
               {screen !== "office" && state.balance > 0 && <button onClick={() => setScreen("office")}>Office</button>}
               {screen === "office" && state.status === "active" && state.balance > 0 && <button onClick={() => setScreen("case")}>{job.kind === "investigation" ? "Resume investigation" : "Resume job"}</button>}
+              <button onClick={()=>setPracticeOpen(true)}>Practice &amp; statistics</button>
               <button onClick={restart}>Restart</button>
             </nav>}
             {state.balance <= 0 ? (
@@ -201,6 +211,7 @@ function App() {
                     </div>
                   ))}
                 </dl>
+                <AchievementCollection achievements={achievements}/>
                 <section className="panel" aria-label="Promotion progress">
                   <p className="eyebrow">Career progression</p>
                   {state.career === "Intern" && <p>{promotionProgress(state).completed} / {promotionProgress(state).required} Intern jobs completed toward Junior promotion.</p>}
@@ -226,7 +237,7 @@ function App() {
                   <>
                     {contractNotice && <p role="status">{contractNotice}</p>}
                     {campaignComplete(state) ? (
-                      <><CampaignVictory career={state.career} balance={state.balance} reputation={state.reputation} completedJobs={state.completed.length} earnedPlaques={state.office.plaques.map(p=>p.title)} assistantCount={state.assistants.length} onReturnToOffice={()=>setScreen("office")} onRestart={restart} /></>
+                      <><CampaignVictory career={state.career} balance={state.balance} reputation={state.reputation} completedJobs={state.completed.length} earnedPlaques={state.office.plaques.map(p=>p.title)} assistantCount={state.assistants.length} onReturnToOffice={()=>setScreen("office")} onRestart={restart} recognition={<RecognitionSummary achievements={achievements}/>} /></>
                     ) : <ContractBoard context={state} contracts={state.contracts} catalog={offersCatalogue} config={economy.companies} onAction={action => void selectContract(action)} />}
                   </>
                 )}

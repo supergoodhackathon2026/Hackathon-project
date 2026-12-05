@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { Career } from "./jobs";
 import "./campaign-victory.css";
 
@@ -10,6 +11,7 @@ export type CampaignVictoryProps = {
   assistantCount: number;
   onReturnToOffice: () => void;
   onRestart: () => void;
+  recognition?: ReactNode;
 };
 
 const currency = new Intl.NumberFormat("en-US", {
@@ -18,7 +20,7 @@ const currency = new Intl.NumberFormat("en-US", {
 
 export function CampaignVictory({
   career, balance, reputation, completedJobs, earnedPlaques, assistantCount,
-  onReturnToOffice, onRestart,
+  onReturnToOffice, onRestart, recognition,
 }: CampaignVictoryProps) {
   return (
     <section className="campaign-victory panel" aria-label="Campaign completion">
@@ -43,6 +45,7 @@ export function CampaignVictory({
           {earnedPlaques.map((name, index) => <li key={index}>{name}</li>)}
         </ul>
       ) : <p>No plaques earned.</p>}
+      {recognition}
       <div className="actions">
         <button type="button" className="primary" onClick={onReturnToOffice}>Return to office</button>
         <button type="button" onClick={onRestart}>Restart campaign</button>
