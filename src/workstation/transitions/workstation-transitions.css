@@ -45,3 +45,11 @@
   .ws-views .wsv-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
   .ws-views .wsv-toolbar button{min-width:0;font-size:12px;white-space:normal;}
 }
+
+/* The integrated Office component is the room. Do not render the second preview room beside it. */
+.ws-views .wsv-office:has(.office-app){display:block;overflow:auto;background:#17252d}
+.ws-views .wsv-office:has(.office-app) .wsv-office-decor{display:none}
+.ws-views .wsv-office:has(.office-app) .wsv-office-content{padding:clamp(10px,2vw,24px);max-width:1340px;margin-inline:auto}
+.ws-views .wsv-office:has(.office-app) .office-app{margin:0}
+.ws-views .wsv-toolbar{background:#283b46;border-bottom-color:#607581}
+.ws-views .wsv-toolbar button{border-radius:3px;background:#263a47}.ws-views .wsv-toolbar button[aria-pressed=true]{background:#405d70;border-color:#a0c7d8}

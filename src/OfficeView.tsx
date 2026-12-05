@@ -1,7 +1,8 @@
+import {policyFor,type EconomyVersion} from "./economy/policy";
+import {cosmeticCatalogue} from "./economy/adapter";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import {
   clampWallPosition,
-  COSMETIC_CATALOGUE,
   getCosmetic,
   type CompletionPlaque,
   type OfficeItem,
@@ -16,7 +17,7 @@ const ITEM_LABELS: Record<OfficeItem, string> = {
 };
 const ITEM_ORDER: OfficeItem[] = ["desk", "computer", "monitor", "chair", "wall", "decoration"];
 
-export function Office({ balance, office, act }: { balance: number; office: OfficeState; act: (action: OfficeAction) => void }) {
+export function Office({ balance, office, act, economyVersion=1 }: { balance: number; office: OfficeState; act: (action: OfficeAction) => void; economyVersion?:EconomyVersion }) {
   const [tab, setTab] = useState<"room" | "catalogue" | "plaques">("room");
   const [item, setItem] = useState<OfficeItem>("desk");
   const { ownedCosmeticIds: owned, equipped, plaques } = office;
@@ -26,11 +27,12 @@ export function Office({ balance, office, act }: { balance: number; office: Offi
   const wallRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: string; pointerId: number; offsetX: number; offsetY: number } | null>(null);
   const selected = plaques.find((plaque) => plaque.id === selectedPlaque);
-  const cosmetics = useMemo(() => COSMETIC_CATALOGUE.filter((cosmetic) => cosmetic.item === item), [item]);
+  const catalogue=useMemo(()=>cosmeticCatalogue(policyFor(economyVersion)),[economyVersion]);
+  const cosmetics = useMemo(() => catalogue.filter((cosmetic) => cosmetic.item === item), [item,catalogue]);
   const style = Object.fromEntries(ITEM_ORDER.map((key) => [key, getCosmetic(key, equipped[key]).swatch])) as Record<OfficeItem, string>;
 
   function purchaseOrEquip(id: string) {
-    const cosmetic = COSMETIC_CATALOGUE.find((entry) => entry.id === id);
+    const cosmetic = catalogue.find((entry) => entry.id === id);
     if (!cosmetic) return;
     if (owned.includes(id)) {
       act({ type: "equipCosmetic", cosmeticId: id });
@@ -108,10 +110,9 @@ export function Office({ balance, office, act }: { balance: number; office: Offi
       </nav>
       {tab === "room" && (
         <div className="office-layout">
-          <div className="office-scene">
+          <div className="office-scene" data-desk={equipped.desk} data-monitor={equipped.monitor} data-computer={equipped.computer} data-chair={equipped.chair} data-wall={equipped.wall} data-decoration={equipped.decoration}>
             <div className="office-wall" ref={wallRef} style={{ backgroundColor: style.wall }}>
               <div className="office-wall-light" />
-              <span className="office-wall-label">CAREER MILESTONES · DRAG TO ARRANGE</span>
               {plaques.filter((plaque) => plaque.placed).map((plaque) => (
                 <button key={plaque.id} className={"office-plaque" + (selectedPlaque === plaque.id ? " is-selected" : "")}
                   style={{ left: (preview?.id === plaque.id ? preview.position.x : plaque.x) + "%", top: (preview?.id === plaque.id ? preview.position.y : plaque.y) + "%" }} onClick={() => setSelectedPlaque(plaque.id)}
@@ -123,8 +124,8 @@ export function Office({ balance, office, act }: { balance: number; office: Offi
                     act({ type: "placePlaque", plaqueId: plaque.id, x: plaque.x + delta.x, y: plaque.y + delta.y });
                   }}
                   onPointerDown={(event) => startDrag(event, plaque)} onPointerMove={moveDrag} onPointerUp={endDrag}
-                  onPointerCancel={endDrag} onLostPointerCapture={endDrag} aria-label={plaque.title + " plaque, drag or use arrow keys to move"}>
-                  <span>✦</span><small>LEVEL {plaque.level}</small><strong>{plaque.title}</strong>
+                  onPointerCancel={endDrag} onLostPointerCapture={endDrag} title={plaque.title} aria-label={plaque.title + " plaque, drag or use arrow keys to move"}>
+                  <span className="office-medallion" aria-hidden="true" /><small>LEVEL {plaque.level}</small><strong>{plaque.title}</strong>
                 </button>
               ))}
               <div className="office-shelf"><i /><i /><i /></div>
@@ -133,13 +134,13 @@ export function Office({ balance, office, act }: { balance: number; office: Offi
               <div className="office-desk" style={{ backgroundColor: style.desk }}>
                 <div className="office-monitor" style={{ backgroundColor: style.monitor }}><div /><span /></div>
                 <div className="office-computer" style={{ backgroundColor: style.computer }}><i /><i /><i /></div>
-                <div className="office-decor" style={{ color: style.decoration }}>{equipped.decoration === "decor-lamp" ? "⌁" : equipped.decoration === "decor-books" ? "▤" : "♣"}</div>
+                <div className="office-decor" aria-hidden="true" /><div className="office-keyboard" aria-hidden="true" /><div className="office-mouse" aria-hidden="true" />
                 <div className="office-desk-leg left" /><div className="office-desk-leg right" />
               </div>
               <div className="office-chair" style={{ backgroundColor: style.chair }}><i /></div>
               <div className="office-rug" />
             </div>
-            <div className="office-scene-caption"><span>YOUR WORKSPACE</span><span>ALL UPGRADES ARE COSMETIC</span></div>
+            <div className="office-scene-caption"><span>DRAG PLAQUES TO ARRANGE</span><span>ALL UPGRADES ARE COSMETIC</span></div>
           </div>
           <aside className="office-sidepanel">
             <p className="office-kicker">Currently equipped</p><h3>Room details</h3>

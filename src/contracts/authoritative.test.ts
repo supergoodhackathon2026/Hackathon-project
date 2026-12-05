@@ -94,7 +94,7 @@ describe("authoritative contract integration",()=>{
     log.reject(accept(bid));
     log.reload();
     expect(log.state.reports[job.id].contract?.maxReward).toBe(420);
-    expect(restore(newCampaign()).contracts).toEqual({accepted:null,declined:[]});
+    expect(restore(newCampaign(1)).contracts).toEqual({accepted:null,declined:[]});
   });
   it("declines optional offers without touching the job and retains direct access at reputation zero",()=>{
     const log=journal();

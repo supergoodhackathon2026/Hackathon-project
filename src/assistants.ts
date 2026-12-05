@@ -1,3 +1,5 @@
+import {policyFor} from "./economy/policy";
+import {assignmentTerms} from "./economy/adapter";
 import { careerRank, jobs, findJob, type JobDefinition } from "./jobs";
 import type { State } from "./game";
 import { applyTransaction } from "./game";
@@ -13,14 +15,13 @@ export type Assistant = { id: string; completedTasks: number; task: Assignment |
 export type WorkTime = { type: "work"; from: number; to: number };
 export const maxClockStep = 60;
 export const rewardFraction = 0.10;
-const difficultyFactors: Record<string, number> = { Beginner: 1, Developing: 1.25 };
 export const employeeById = (id: string) => employees.find(employee => employee.id === id);
 
 export function hire(state: State, id: string, rankCap = Infinity): State {
   const employee = employeeById(id);
   if (!employee || state.assistants.some(worker => worker.id === id)) return state;
   const next = applyTransaction(state, {
-    id: "assistant/hire/" + id, label: "Hire · " + employee.name, amount: -employee.cost,
+    id: "assistant/hire/" + id, label: "Hire · " + employee.name, amount: -policyFor(state.economyVersion??1).employees[employee.id].cost,
   });
   return next === state ? state : assignIdle({
     ...next, assistants: [...next.assistants, { id, completedTasks: 0, task: null }],
@@ -38,8 +39,7 @@ function assign(state: State, worker: Assistant, at: number, rankCap: number): A
   if (!options.length) return worker;
   const job = options[worker.completedTasks % options.length];
   return { ...worker, task: { jobId: job.id, startedAt: at,
-    duration: Math.ceil(employee.seconds * (1 + careerRank(job.career)) * (difficultyFactors[job.difficulty] ?? 1)),
-    reward: Math.round(job.maxReward * rewardFraction) } };
+    ...assignmentTerms(policyFor(state.economyVersion??1),employee.id,job) } };
 }
 
 export function assignIdle(state: State, rankCap = Infinity): State {

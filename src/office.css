@@ -2,3 +2,80 @@
 
 /* The authoritative wall coordinates use the exact 14% × 18% footprint. */
 .office-plaque{box-sizing:border-box;min-width:0;min-height:0;overflow:hidden;padding:2px;gap:1px}.office-plaque span{font-size:clamp(9px,1.3vw,18px)}.office-plaque small{font-size:clamp(6px,.7vw,8px)}.office-plaque strong{overflow-wrap:anywhere}
+
+/* RD6 integrated office: a single composed room, with a separate interactive plaque plane.
+   The monitor is fully inside the furniture scene rather than extending above an overflow clip. */
+.office-app{margin-top:18px;padding:clamp(12px,2vw,24px);border-radius:5px;border-color:#40545e;background:#1a272f;color:#ecf1f3}
+.office-heading{border-bottom:1px solid #40545e;padding-bottom:12px}.office-kicker{color:#a6c9d4;font-family:system-ui,sans-serif;font-size:.72rem;letter-spacing:.09em}.office-balance strong{color:#b5dfc4}
+.office-tabs,.office-item-tabs{margin:14px 0 12px;gap:6px}.office-tabs button,.office-item-tabs button{border-radius:3px}.office-tabs button[aria-pressed=true],.office-item-tabs button[aria-pressed=true]{background:#3a5667;border-color:#a0c0d0}
+.office-layout{grid-template-columns:minmax(0,2.4fr) minmax(220px,.8fr);gap:14px;align-items:start}
+.office-scene{position:relative;isolation:isolate;overflow:hidden;border:1px solid #657379;border-radius:4px;background:#28383e;--room-tint:transparent;--desk-material:url('./workstation/scene/assets/overhaul/oak-material.png');--desk-top:#bc996f;--desk-edge:#75553e;--desk-support:#394448;--monitor-art:url('./workstation/scene/assets/overhaul/monitor-studio.svg');--tower-art:url('./workstation/scene/assets/overhaul/tower-classic.svg');--chair-art:url('./workstation/scene/assets/overhaul/chair-mesh.svg');--decor-art:url('./workstation/scene/assets/overhaul/plant.svg')}
+.office-scene::before{content:"";position:absolute;z-index:-1;inset:0 0 29px;background:linear-gradient(var(--room-tint),var(--room-tint)),url('./workstation/scene/assets/overhaul/room-architecture.svg') center / 100% 100% no-repeat;pointer-events:none}
+.office-scene[data-wall="wall-sage"]{--room-tint:#849b6530}.office-scene[data-wall="wall-midnight"]{--room-tint:#203f5963}
+.office-scene[data-desk="desk-carbon"]{--desk-material:url('./workstation/scene/assets/overhaul/carbon-material.png');--desk-top:#36454a;--desk-edge:#19272c;--desk-support:#1b282f}
+.office-scene[data-desk="desk-white"]{--desk-material:none;--desk-top:#d6ddd8;--desk-edge:#a8b1ad;--desk-support:#c6cfcc}
+.office-scene[data-monitor="monitor-ultrawide"]{--monitor-art:url('./workstation/scene/assets/overhaul/monitor-ultrawide.svg')}
+.office-scene[data-monitor="monitor-amber"]{--monitor-art:url('./workstation/scene/assets/overhaul/monitor-amber.svg')}
+.office-scene[data-computer="computer-neon"]{--tower-art:url('./workstation/scene/assets/overhaul/tower-mesh.svg')}
+.office-scene[data-computer="computer-retro"]{--tower-art:url('./workstation/scene/assets/overhaul/tower-retro.svg')}
+.office-scene[data-chair="chair-leather"]{--chair-art:url('./workstation/scene/assets/overhaul/chair-leather.svg')}
+.office-scene[data-chair="chair-violet"]{--chair-art:url('./workstation/scene/assets/overhaul/chair-violet.svg')}
+.office-scene[data-decoration="decor-lamp"]{--decor-art:url('./workstation/scene/assets/overhaul/lamp.svg')}
+.office-scene[data-decoration="decor-books"]{--decor-art:url('./workstation/scene/assets/overhaul/books.svg')}
+.office-scene .office-wall{height:clamp(155px,18vw,245px);background-color:transparent!important;background-image:none;border:0;border-radius:0;overflow:hidden;position:relative;isolation:isolate}
+.office-wall-light{inset:0;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at 17% 18%,#e9dfba33,transparent 60%);filter:none;opacity:1;pointer-events:none}
+.office-wall-label{left:12px;top:10px;padding:4px 6px;background:#1b2b31bb;color:#e0e8e8;font:600 10px system-ui,sans-serif;letter-spacing:.06em;border-radius:2px;pointer-events:none}
+.office-scene .office-shelf{right:9%;bottom:8%;width:18%;height:7px;background:linear-gradient(#b6a080,#735b46);box-shadow:2px 6px 8px #18232375;pointer-events:none}
+.office-scene .office-shelf i{display:none}.office-scene .office-shelf::before{content:"";position:absolute;right:0;bottom:5px;width:100%;height:50px;background:url('./workstation/scene/assets/overhaul/books.svg') center bottom / contain no-repeat}
+.office-scene .office-floor{height:clamp(225px,30vw,365px);position:relative;overflow:visible;perspective:none;border-radius:0;background:transparent;isolation:isolate}
+.office-scene .office-desk{left:12%;width:76%;top:56%;height:clamp(24px,3vw,39px);z-index:3;border-radius:2px;box-shadow:0 9px 13px #16222588;isolation:auto;background-image:linear-gradient(170deg,#ffffff38,transparent 40%,#0003),var(--desk-material);background-size:auto,256px 80px;transition:none}
+.office-scene .office-desk::before{content:"";position:absolute;inset:-20px -1% 35%;z-index:-1;background:linear-gradient(165deg,#ffffff25,transparent 65%,#0002),var(--desk-material),var(--desk-top);background-size:auto,256px 128px,auto;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%);pointer-events:none}
+.office-scene .office-desk::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(180deg,#ffffff28,var(--desk-edge) 20%,var(--desk-edge) 76%,#14222788);border-radius:0 0 3px 3px;pointer-events:none}
+.office-scene .office-desk-leg{top:75%;height:clamp(61px,9vw,110px);width:clamp(9px,1.2vw,16px);background:linear-gradient(90deg,#1c292b,var(--desk-support) 34%,#647072 57%,var(--desk-support));box-shadow:3px 3px 4px #121c2080;z-index:-2}
+.office-scene[data-desk="desk-white"] .office-desk-leg{width:9%;background:linear-gradient(90deg,#9aa7a6,#dce2dd 60%,#9ea8a7)}
+.office-scene[data-desk="desk-carbon"] .office-desk-leg{width:12px;background:linear-gradient(90deg,#172429,#536367,#1c2c31)}
+.office-scene .office-monitor{left:50%;width:min(58%,300px);height:auto;aspect-ratio:540/340;bottom:100%;transform:translateX(-50%);border:0;border-radius:0;background-color:transparent!important;background-image:var(--monitor-art);background-size:contain;background-position:center bottom;background-repeat:no-repeat;box-shadow:none;z-index:4;pointer-events:none}
+.office-scene .office-monitor>div,.office-scene .office-monitor>span{display:none}
+.office-scene .office-computer{right:1%;width:min(23%,116px);height:auto;aspect-ratio:180/290;bottom:90%;background-color:transparent!important;background-image:var(--tower-art);background-position:center bottom;background-size:contain;background-repeat:no-repeat;border:0;box-shadow:none;z-index:3}
+.office-scene .office-computer i{display:none}
+.office-scene .office-decor{left:0;width:min(22%,111px);height:auto;aspect-ratio:180/290;bottom:90%;background:var(--decor-art) center bottom / contain no-repeat;z-index:2;pointer-events:none}
+.office-scene[data-decoration="decor-books"] .office-decor{aspect-ratio:190/145}
+.office-keyboard{position:absolute;left:33%;width:33%;height:70%;bottom:27%;background:url('./workstation/scene/assets/keyboard-perspective.svg') center / contain no-repeat;z-index:5;pointer-events:none}
+.office-mouse{position:absolute;left:68%;width:6%;height:78%;bottom:23%;background:url('./workstation/scene/assets/mouse-perspective.svg') center / contain no-repeat;z-index:5;pointer-events:none}
+.office-scene .office-chair{left:50%;bottom:0;transform:translateX(-50%);width:clamp(72px,13vw,155px);height:auto;aspect-ratio:250/330;background-color:transparent!important;background-image:var(--chair-art);background-size:contain;background-repeat:no-repeat;border-radius:0;z-index:6;pointer-events:none}
+.office-scene .office-chair::before,.office-scene .office-chair i{display:none}
+.office-scene .office-rug{z-index:1;bottom:0;left:20%;width:60%;height:23%;border-radius:50%;opacity:.55;background:radial-gradient(ellipse,#1d2d32 0 46%,#435354 48%,#23343a 73%,transparent 75%);pointer-events:none}
+.office-scene-caption{position:relative;z-index:7;padding:8px 9px;background:#24343d;color:#c3d1d7;font:600 9px system-ui,sans-serif;letter-spacing:.07em}
+.office-plaque{z-index:3;border:3px ridge #bda16b;background:linear-gradient(140deg,#685b40,#302e28);box-shadow:2px 5px 8px #1b272b99,inset 0 0 0 1px #d0b37766;color:#f7e6be;border-radius:2px;overflow:hidden;min-width:0;min-height:0;width:14%;height:18%}
+.office-medallion{width:clamp(9px,1.3vw,18px);aspect-ratio:1;border-radius:50%;border:1px solid #9c793e;background:radial-gradient(circle at 32% 24%,#f9e3a6,#b88d43 60%,#826130);box-shadow:0 1px 2px #0009;flex:none}
+.office-plaque strong{font-size:clamp(7px,.75vw,10px);letter-spacing:0}.office-plaque.is-selected{outline-color:#acd7e6;outline-offset:1px}
+.office-sidepanel,.office-cosmetic,.office-library-row{background:#22333d;border-color:#455a66;border-radius:4px}.office-sidepanel{padding:12px}.office-equipped-row,.office-selection,.office-disclaimer{border-color:#435762}.office-equipped-row strong{color:#e1e9ec}.office-cosmetic small,.office-library-row small{color:#b9d9c7}
+.office-swatch{border-radius:3px}
+@media(max-width:850px){.office-layout{grid-template-columns:1fr}.office-scene .office-wall{height:clamp(150px,23vw,210px)}.office-scene .office-floor{height:clamp(218px,37vw,330px)}}
+@media(max-width:420px){.office-scene .office-wall{height:145px}.office-scene .office-floor{height:218px}.office-scene .office-monitor{width:58%}.office-scene .office-desk{top:56%}.office-scene .office-chair{width:77px}.office-scene .office-shelf::before{height:35px}.office-wall-label{font-size:8px;top:5px;left:5px}.office-plaque{border-width:2px}.office-plaque small{font-size:6px}.office-plaque strong{font-size:7px}}
+
+/* Generated room plate, verified local bytes; no furniture or interactive content baked in. */
+.office-scene{--room-art:url('./workstation/scene/assets/overhaul/room-photographic.webp');--room-h:clamp(310px,calc(100svh - 300px),580px)}
+.office-scene::before{background-image:linear-gradient(var(--room-tint),var(--room-tint)),var(--room-art),url('./workstation/scene/assets/overhaul/room-architecture.svg');background-position:center;background-size:100% 100%;background-repeat:no-repeat}
+.office-scene[data-wall="wall-sage"]{--room-tint:#8bba7842}.office-scene[data-wall="wall-midnight"]{--room-tint:#20486566}
+.office-scene .office-wall{height:calc(var(--room-h) * .38)}
+.office-scene .office-floor{height:calc(var(--room-h) * .62)}
+.office-scene .office-monitor{width:min(58%,300px,calc(var(--room-h) * .53))}
+.office-scene .office-chair{width:min(clamp(72px,13vw,155px),calc(var(--room-h) * .23))}
+.office-scene .office-computer{width:min(23%,116px,calc(var(--room-h) * .19))}
+.office-scene .office-decor{width:min(22%,111px,calc(var(--room-h) * .19))}
+.office-scene .office-desk-leg{height:calc(var(--room-h) * .20)}
+.office-scene .office-wall-label{background:#1a292fb0}
+.office-scene .office-floor .office-rug{background:radial-gradient(ellipse,#18242980 0 46%,#27363b55 50%,transparent 75%);opacity:.7}
+.office-scene .office-desk{box-shadow:0 8px 11px #10171999}
+.office-scene .office-shelf{bottom:7%;right:9%}
+@media(max-width:850px){.office-scene{--room-h:clamp(320px,55svh,470px)}}
+@media(max-width:420px){.office-scene{--room-h:355px}.office-scene .office-chair{width:72px}}
+
+/* Plaque footprint is unchanged. Keep the title legible rather than stacking a
+   medal, level and title into a short responsive frame. Level remains in details. */
+.office-scene .office-plaque{display:grid;grid-template-columns:minmax(0,22%) minmax(0,1fr);gap:2px;padding:1px 2px;align-items:center;justify-items:center;border-width:2px}
+.office-scene .office-plaque small{display:none}
+.office-scene .office-plaque .office-medallion{width:min(100%,12px);aspect-ratio:1;margin:0}
+.office-scene .office-plaque strong{display:block;min-width:0;max-width:100%;font-size:clamp(6px,.70vw,10px);line-height:1.08;overflow-wrap:anywhere;text-align:center}
+@media(max-width:540px){.office-scene .office-plaque{grid-template-columns:minmax(0,1fr);padding:1px;border-width:1px}.office-scene .office-plaque .office-medallion{display:none}.office-scene .office-plaque strong{font-size:6px;line-height:1.08}}

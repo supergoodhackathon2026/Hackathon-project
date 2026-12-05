@@ -66,7 +66,7 @@ describe("Northline investigation", () => {
   it("pays a perfect report once, even after save replay", () => {
     const events: Action[] = [...draft(true), { type: "submit", attempt: 1 }];
     const result = restore(
-      JSON.parse(JSON.stringify({ ...newCampaign(), events })),
+      JSON.parse(JSON.stringify({ ...newCampaign(1), events })),
     );
     expect(result).toMatchObject({
       balance: 1400,
@@ -103,7 +103,7 @@ describe("Northline investigation", () => {
       expect(after.balance).toBe(before.balance - h.price);
       expect(transition(after, purchase)).toBe(after);
     }
-    expect(restore({ ...newCampaign(), events })).toMatchObject({
+    expect(restore({ ...newCampaign(1), events })).toMatchObject({
       hints: 4,
       status: "active",
       balance: 770,
@@ -125,7 +125,7 @@ describe("Northline investigation", () => {
       if (attempt > 1) events.push({ type: "retry" });
       events.push({ type: "submit", attempt });
     }
-    const terminal = restore({ ...newCampaign(), events });
+    const terminal = restore({ ...newCampaign(1), events });
     expect(terminal).toMatchObject({
       balance: 0,
       completed: [],
@@ -133,7 +133,7 @@ describe("Northline investigation", () => {
     });
     expect(terminal.ledger.reduce((sum, e) => sum + e.amount, 0)).toBe(0);
     expect(transition(terminal, { type: "retry" })).toBe(terminal);
-    expect(restore(newCampaign())).toEqual(initial());
+    expect(restore(newCampaign(1))).toEqual(initial());
   });
   it("keeps failed retries distinct and rejects stale submission events", () => {
     const failed = submit(play(draft(false)));
@@ -143,7 +143,7 @@ describe("Northline investigation", () => {
     expect(submit(retry).balance).toBe(760);
   });
   it("rejects unknown versions, corrupted saves and duplicate saved transactions", () => {
-    const campaign = newCampaign();
+    const campaign = newCampaign(1);
     expect(() =>
       restore({ ...campaign, version: 99 } as unknown as typeof campaign),
     ).toThrow();

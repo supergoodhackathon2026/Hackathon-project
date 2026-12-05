@@ -133,7 +133,7 @@ describe("authoritative office",()=>{
     const oldState=restore(old);
     expect(oldState.office.plaques.map(p=>p.id)).toEqual([plaqueId]);
     expect(oldState.assistants[0].task).not.toBeNull();
-    let campaign={...newCampaign(),events:[] as Action[]};
+    let campaign={...newCampaign(1),events:[] as Action[]};
     let state=initial();
     const events:Action[]=[buy,...promotion,hire,{type:"work",from:0,to:20},place(22,33),equip,{type:"work",from:20,to:60},remove,place(45,55)];
     for(const a of events){
@@ -147,6 +147,6 @@ describe("authoritative office",()=>{
     expect(new Set(state.ledger.map(t=>t.id)).size).toBe(state.ledger.length);
     expect(state.ledger.reduce((sum,t)=>sum+t.amount,0)).toBe(state.balance);
     expect(()=>restore({...campaign,events:[...campaign.events,buy]})).toThrow();
-    expect(restore(newCampaign())).toEqual(initial());
+    expect(restore(newCampaign(1))).toEqual(initial());
   });
 });

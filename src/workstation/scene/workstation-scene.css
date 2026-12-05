@@ -215,3 +215,39 @@
   .ws-scene :is(.ws-desk-pad,.ws-keyboard,.ws-mouse,.ws-monitor-stand){visibility:hidden;}
 }
 .ws-scene[data-expanded="true"] .ws-monitor{inset:0 0 34px;border-radius:0;padding:3px;}
+
+/* RD6 shared artwork: local raster materials and original layered equipment rendering. */
+.ws-scene{--ws-desk-material:url('./assets/overhaul/oak-material.png');--ws-wall-material:url('./assets/overhaul/plaster-material.png');--ws-tower-art:url('./assets/overhaul/tower-classic.svg');--ws-room-art:url('./assets/overhaul/room-architecture.svg')}
+.ws-scene .ws-wall{z-index:0;inset:0 0 15%;background:linear-gradient(110deg,#a5b6b31a,transparent 65%,#172a3255),var(--ws-room-art) center 20% / 100% 115% no-repeat;box-shadow:inset 0 -18px 40px #101c2155;pointer-events:none}
+.ws-scene[data-wall="sage"] .ws-wall{background:linear-gradient(110deg,#a2b98a55,#607c5a33 55%,#263d3255),var(--ws-room-art) center 20% / 100% 115% no-repeat}
+.ws-scene[data-wall="midnight"] .ws-wall{background:linear-gradient(110deg,#46617b44,#192b4255 65%,#14233188),var(--ws-room-art) center 20% / 100% 115% no-repeat}
+.ws-scene .ws-wall::before,.ws-scene .ws-wall::after{display:none}.ws-scene .ws-wall-panel{inset:0;border:0;box-shadow:none}
+.ws-scene .ws-desk{z-index:1;inset:81% 0 0;background:linear-gradient(180deg,#17252d45,transparent 30%,#fff2 58%,#2c1d1b55),var(--ws-desk-material) repeat,var(--desk-base);background-size:auto,512px 148px,auto;border-top:1px solid #d5c4a28c;box-shadow:inset 0 -12px 0 var(--desk-dark),0 -3px 18px #0c151b55}
+.ws-scene[data-desk="carbon"] .ws-desk{background:linear-gradient(180deg,#0a151b55,transparent 26%,#ffffff0b 60%,#08131966),url('./assets/overhaul/carbon-material.png') repeat,#34434a;background-size:auto,256px 128px,auto}
+.ws-scene[data-desk="white"] .ws-desk{background:linear-gradient(175deg,#abb9b75e,#eef1e8 22%,#c6d0cb 75%,#9baaa8);border-top-color:#e6ece5}
+.ws-scene .ws-monitor{z-index:10;isolation:isolate;box-shadow:0 16px 24px #10151999,0 0 2px #0b1215,inset 0 1px 1px #ffffff46;overflow:visible}
+.ws-scene .ws-screen{position:relative;z-index:1;overscroll-behavior:contain}
+.ws-scene .ws-monitor-chin{z-index:2}.ws-scene .ws-expand{z-index:12}
+.ws-scene .ws-monitor-stand{z-index:3;top:82%;bottom:5.5%;left:43%;right:43%}
+.ws-scene[data-computer="neon"]{--ws-tower-art:url('./assets/overhaul/tower-mesh.svg')}.ws-scene[data-computer="retro"]{--ws-tower-art:url('./assets/overhaul/tower-retro.svg')}
+.ws-scene .ws-computer{z-index:4;left:.15%;width:6%;height:29%;bottom:13%;background:var(--ws-tower-art) center bottom / contain no-repeat;border:0;border-radius:0;box-shadow:none;padding:0}
+.ws-scene .ws-computer i,.ws-scene .ws-computer::after{display:none}
+.ws-scene .ws-plant,.ws-scene .ws-lamp,.ws-scene .ws-reference-stack{z-index:4;right:.1%;width:6%;height:24%;bottom:13%;background-position:center bottom;background-repeat:no-repeat;background-size:contain;pointer-events:none}
+.ws-scene .ws-plant{background-image:url('./assets/overhaul/plant.svg')}.ws-scene .ws-lamp{background-image:url('./assets/overhaul/lamp.svg')}.ws-scene .ws-reference-stack{background-image:url('./assets/overhaul/books.svg');height:13%}
+.ws-scene .ws-plant :is(i,b),.ws-scene .ws-lamp :is(i,b,em),.ws-scene .ws-reference-stack i{display:none}
+.ws-scene .ws-keyboard,.ws-scene .ws-mouse{z-index:6}.ws-scene .ws-desk-pad{z-index:5}.ws-scene .ws-chair-edge{z-index:5}
+.ws-scene .ws-plaque{background:linear-gradient(145deg,#d9c291,#a88956 65%,#9d8051);border:3px ridge #bd9e61;box-shadow:2px 5px 6px #172327aa,inset 0 0 0 1px #694f33}
+.ws-scene .ws-shelf{background:transparent;border:0;box-shadow:none;left:.3%;width:5%;height:12%;background:url('./assets/overhaul/books.svg') center bottom / contain no-repeat}.ws-scene .ws-shelf i{display:none}
+@media(min-width:1000px){.ws-scene:not([data-expanded="true"]) .ws-monitor{left:6%;right:6%;top:1.5%;bottom:12%}}
+@media(max-width:800px){.ws-scene :is(.ws-computer,.ws-plant,.ws-lamp,.ws-reference-stack,.ws-shelf){display:none}}
+@media(max-width:540px){.ws-scene .ws-desk{inset:90% 0 0}.ws-scene:not([data-expanded="true"]) .ws-monitor{left:1.5%;right:1.5%;top:1%;bottom:9%}}
+.ws-scene[data-expanded="true"] .ws-monitor{inset:0 0 34px;padding:3px;border-radius:0;z-index:10}
+
+/* Match the actual office photo plate, while retaining the procedural scene fallback. */
+.ws-scene{--ws-room-art:url('./assets/overhaul/room-photographic.webp')}
+.ws-scene .ws-wall,.ws-scene[data-wall="sage"] .ws-wall,.ws-scene[data-wall="midnight"] .ws-wall{background-size:100% 100%,100% 115%;background-position:center,center 15%}
+.ws-scene .ws-wall{background-image:linear-gradient(110deg,#d6d3b716,transparent 55%,#10252d55),var(--ws-room-art),url('./assets/overhaul/room-architecture.svg')}
+.ws-scene[data-wall="sage"] .ws-wall{background-image:linear-gradient(110deg,#a5bc8e40,#61825930 55%,#263e3255),var(--ws-room-art),url('./assets/overhaul/room-architecture.svg')}
+.ws-scene[data-wall="midnight"] .ws-wall{background-image:linear-gradient(110deg,#46617b44,#192b4255 65%,#14233188),var(--ws-room-art),url('./assets/overhaul/room-architecture.svg')}
+.ws-scene .ws-wall{background-size:100% 100%,100% 115%,100% 115%;background-position:center,center 15%,center 15%;background-repeat:no-repeat}
+.ws-scene[data-decoration="lamp"] .ws-desk{box-shadow:inset -45px 6px 65px #ffcc7a30,inset 0 -12px 0 var(--desk-dark),0 -3px 18px #0c151b55}

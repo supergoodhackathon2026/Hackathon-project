@@ -30,9 +30,12 @@ try{
  const heading=name=>visible(page.getByRole("heading",{name,exact:true}).first());
  const open=async()=>click("Open job");
  const verify=async()=>{await app("Verify & file");await click("Verify configuration");};
- const file=async()=>{await verify();await click("File service report");await heading("Exceptional");await click("Return to dashboard");};
+ const assertStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll(".wsd-objectives li")).some(el=>el.textContent.includes(title)&&el.getAttribute("data-verification")===status),{title,status});
+ const panelStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll(".operation-verification li")).some(el=>el.textContent.includes(title)&&el.getAttribute("data-verification")===status),{title,status});
+ const file=async reward=>{await verify();await click("File service report");await heading("Exceptional");await visible(page.getByText("100/100 · $"+reward.toLocaleString("en-US")+" settlement",{exact:true}));await click("Return to dashboard");};
+ const balance=async value=>visible(page.locator(".mastRight").filter({hasText:"$"+value.toLocaleString("en-US")}));
  const saved=async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
- await page.clock.install();await page.goto(origin);await click("New Game");await heading("Intern dashboard");
+ await page.clock.install();await page.goto(origin);await click("New Game");await heading("Intern dashboard");await balance(1000);assert.equal((await saved()).version,3);assert.equal((await saved()).economyVersion,2);
  await page.getByText("Workstation sound",{exact:true}).click();
  const mute=page.getByRole("checkbox",{name:"Master mute"});
  assert.equal(await mute.isChecked(),true);
@@ -40,10 +43,16 @@ try{
  await page.getByText("Workstation sound",{exact:true}).click();
  // Purchase and equip a cosmetic through the wider office.
  await click("Office management");await click("Cosmetic catalogue");
- await page.locator(".office-cosmetic").filter({hasText:"Carbon black"}).getByRole("button",{name:"Buy · $120",exact:true}).click();
+ await page.locator(".office-cosmetic").filter({hasText:"Carbon black"}).getByRole("button",{name:"Buy · $550",exact:true}).click();
  await click("Return to workstation");assert.equal(await page.locator(".ws-scene").getAttribute("data-desk"),"carbon");
- await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");
- await open();await app("Identity desk");
+ await balance(450);
+ await open();
+ const inbox=page.getByRole("region",{name:"Client inbox"});
+ const ticket=inbox.locator(".wsi-ticket");
+ const briefing=await ticket.locator(":scope > p").last().innerText();
+ const requirements=await ticket.getByRole("heading",{name:"Business requirements"}).locator("xpath=following-sibling::ul[1]").innerText();
+ assert.notEqual(briefing.trim(),requirements.trim());
+ await app("Identity desk");
  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
    await page.setViewportSize({width,height});await page.locator(".ws-scene").scrollIntoViewIfNeeded();
    await app("Client records");await app("Identity desk");
@@ -53,43 +62,70 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"page overflow at "+width);
  }
  await page.setViewportSize({width:1366,height:768});await click("Expand computer");
- await click("Accounts");await click("Disable account");await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
+ // Confirm a success, work on another objective and retain the visible check.
+ const managed="Verified devices retain access", rotated="Exposed credential rotated", recovery="Owner controls account recovery";
+ await assertStatus(managed,"unverified");
+ await verify();await assertStatus(managed,"verified");await panelStatus(managed,"verified");
+ await app("Identity desk");await click("Accounts");await click("Reset credentials");
+ await assertStatus(managed,"verified");await assertStatus(rotated,"attention");
+ await app("Verify & file");await panelStatus(managed,"verified");assert.equal(await btn("File service report").count(),0);
+ await verify();await assertStatus(rotated,"verified");
+ // An unrelated recovery change must not reset the two confirmations.
+ await app("Identity desk");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
+ await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"attention");
+ await verify();await assertStatus(recovery,"verified");
+ await app("Client records");await assertStatus(rotated,"verified");
+ await click("Office management");await click("Return to workstation");
+ await assertStatus(managed,"verified");await assertStatus(recovery,"verified");
+ await page.reload();await click("Continue Game");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
+ await app("Identity desk");await click("Accounts");await click("Disable account");
+ await assertStatus(managed,"invalidated");await assertStatus(rotated,"verified");await assertStatus(recovery,"invalidated");
+ await app("Verify & file");await panelStatus(managed,"invalidated");assert.equal(await btn("File service report").count(),0);
+ await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
+ console.log("PASS persistent objective confirmations across actions, applications, office, reload and actual invalidation");
  await app("Identity desk");await click("Accounts");await click("Enable account");await click("Reset credentials");
- await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");await click("Sessions");await click("Restore owner access · Managed laptop");
+ await click("Recovery");await assertStatus(recovery,"attention");await click("Sessions");await click("Restore owner access · Managed laptop");
+ await assertStatus(managed,"attention");await verify();await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
+ const historyBeforeRepeat=await saved();await click("Verify configuration");await visible(page.getByText("Checks still current.",{exact:true}));assert.equal((await saved()).events.filter(e=>e.type==="operate").length,historyBeforeRepeat.events.filter(e=>e.type==="operate").length);
  await app("Supervisor hints");await page.getByRole("button",{name:/^Buy hint/}).click();await visible(page.getByText(/^Hint 1 ·/));
  await click("Office management");await click("Return to workstation");await page.reload();await click("Continue Game");
  await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));
- await file();console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
+ await file(300);await balance(730);
+ await page.getByText("Assistants (0 hired)",{exact:true}).click();await visible(page.getByText("$500 once · 65s per beginner assignment",{exact:true}));await click("Hire Kit Rowan");await click("Confirm hire");await balance(230);
+ console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
  await open();await app("Network map");await click("Inspect Guest access point");
  await app("Firewall console");await choose("Guest access port","Guest VLAN");await choose("Guest → inventory","Deny");
  await choose("Staff → inventory","Deny");await verify();await visible(page.getByText("Needs attention · Staff inventory probe delivered",{exact:true}));
- await app("Firewall console");await choose("Staff → inventory","Allow");await file();await heading("Junior dashboard");
+ await app("Firewall console");await choose("Staff → inventory","Allow");await assertStatus("Guest inventory probe blocked","verified");await assertStatus("Staff inventory probe delivered","attention");await file(420);await heading("Junior dashboard");await balance(650);
  await click("Office management");await click("Plaque collection");await click("Place on wall");await click("Return to workstation");
  assert.ok(await page.locator(".ws-plaque").count()>0);console.log("PASS 2 network: corrected firewall, Junior promotion, placed plaque");
  // Use the premium quote when eligible; verify the accepted terms on the result.
- await page.locator(".contract-offer").filter({has:page.getByRole("button",{name:"Accept offer",exact:true,disabled:false})}).first().getByRole("button",{name:"Accept offer",exact:true}).click();
+ const premium=page.locator(".contract-offer").filter({has:page.getByRole("button",{name:"Accept offer",exact:true,disabled:false})}).first();
+ assert.equal(await premium.locator(".contract-terms dd").last().innerText(),"$620");
+ await premium.getByRole("button",{name:"Accept offer",exact:true}).click();
  await app("Identity desk");await click("Sessions");await click("Revoke · Lost tablet");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await app("Application grants");await choose("Mailbox authentication","Passkey");await choose("DocSort Demo","Revoked");
- await page.clock.runFor(61000);await file();console.log("PASS 3 personal: competing contract, corrected grants and concurrent employee time");
+ await page.clock.runFor(66000);await file(620);
+ await page.getByText(/^Financial transactions \(/).click();await visible(page.locator(".entry").filter({hasText:"Kit Rowan · After-hours access"}).filter({hasText:"$33"}).first());console.log("PASS 3 personal: competing contract, corrected grants and concurrent employee time");
  const archive=async (f,ids)=>{
    const data=JSON.parse(await readFile(new URL("../src/"+f,import.meta.url),"utf8"));
    await app("Evidence vault");
    for(const id of ids){const title=data.records.find(r=>r.id===id).title;await page.locator(".ir-records button").filter({hasText:title}).click();await click("Collect evidence");await click("Preserve snapshot");}
    await app("Response console");for(const id of ids)await click("Append "+id);
  };
- await open();await archive("breach-case.json",["I3","D2"]);await choose("Remote export workstation","Isolated");await choose("Session HV-29","Revoked");await file();console.log("PASS 4 breach: preserved records, chronological reconstruction and containment");
- await open();await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await heading("Exceptional");await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
- await open();await app("Network map");await click("Inspect Lab administration console");await archive("university-case.json",["U03","U06","U08"]);await choose("Lab administration console","Isolated");await choose("Session C-77","Revoked");await choose("Research share → external transfer","Deny");await choose("Exam platform service","Running");await file();console.log("PASS 6 campus: isolation, research policy, restored exams");
+ await open();await archive("breach-case.json",["I3","D2"]);await choose("Remote export workstation","Isolated");await choose("Session HV-29","Revoked");await file(800);console.log("PASS 4 breach: preserved records, chronological reconstruction and containment");
+ await open();await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await heading("Exceptional");await visible(page.getByText("100/100 · $950 settlement",{exact:true}));await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
+ await open();await app("Network map");await click("Inspect Lab administration console");await archive("university-case.json",["U03","U06","U08"]);await choose("Lab administration console","Isolated");await choose("Session C-77","Revoked");await choose("Research share → external transfer","Deny");await choose("Exam platform service","Running");await file(1250);console.log("PASS 6 campus: isolation, research policy, restored exams");
  await open();await app("Process manager");await page.locator(".ns-system-processes button").filter({hasText:"Outbound worker"}).click();await click("Suspend process");
- await app("Policy console");await choose("G-41 · external-send","Deny");await choose("External delivery policy","Human review");await choose("Unapproved outbound queue","Quarantined");await file();
+ await app("Policy console");await choose("G-41 · external-send","Deny");await choose("External delivery policy","Human review");await choose("Unapproved outbound queue","Quarantined");await file(1600);
  await heading("Campaign complete");await visible(page.getByText("Senior Analyst completion",{exact:true}).first());
- const history=await saved();assert.ok(history.events.some(e=>e.type==="work"&&e.to>=60));assert.equal(history.events.filter(e=>e.type==="submit").length,6);
+ const history=await saved();assert.ok(history.events.some(e=>e.type==="work"&&e.to>=65));assert.equal(history.events.filter(e=>e.type==="submit").length,6);
  await page.screenshot({path:dir+"/victory.png"});console.log("PASS 7 automation, required policies, victory and assistant work");
  await click("Return to office");await click("Plaque collection");
  for(const title of ["Intern completion","Junior completion","Senior Analyst completion"])await visible(page.getByText(title,{exact:true}).first());
  // Separate fresh campaign through the actual restart path.
  await click("Restart");await click("Restart campaign");await heading("Intern dashboard");await open();
- for(let i=0;i<9;i++){await verify();await click("File service report");if(i<8){await heading("Failed");await click("Retry job");}}
+ for(let i=0;i<12;i++){await verify();await click("File service report");if(i<11){await heading("Failed");await click("Retry job");}}
  await heading("Bankruptcy");await page.reload();await heading("Bankruptcy");await click("Restart campaign");await click("Restart campaign");await heading("Intern dashboard");
  assert.equal((await saved()).events.length,0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log("PASS bankruptcy, terminal reload and restart; no external runtime requests or page errors");

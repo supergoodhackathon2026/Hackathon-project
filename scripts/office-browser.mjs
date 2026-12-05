@@ -167,7 +167,7 @@ try {
   await visible(page.getByRole("heading",{name:"Exceptional",exact:true}));
   await click("Return to dashboard");
   await visible(page.getByText("Promoted to Senior Analyst.",{exact:true}));
-  assert.equal(await page.getByText("Prototype campaign complete. All current jobs are finished.",{exact:true}).count(),0);
+  assert.equal(await page.getByRole("heading",{name:"Campaign complete",exact:true}).count(),0);
   await visible(page.getByText("Earned plaques: Intern completion, Junior completion.",{exact:false}));
   await click("Office");
   await click("Plaque collection");
@@ -204,11 +204,10 @@ try {
     const work=Math.max(...(await stored()).events.filter(a=>a.type==="work").map(a=>a.to));
     await waitWork(work+60);
     await solve(data);
-    if(data.id===university.id)assert.equal(await page.getByText("Prototype campaign complete. All current jobs are finished.",{exact:true}).count(),0);
+    if(data.id===university.id)assert.equal(await page.getByRole("heading",{name:"Campaign complete",exact:true}).count(),0);
   }
-  await visible(page.getByText("Prototype campaign complete. All current jobs are finished.",{exact:true}));
-  await visible(page.getByText("Earned plaques: Intern completion, Junior completion, Senior Analyst completion.",{exact:false}));
   await visible(page.getByRole("heading",{name:"Campaign complete",exact:true}));
+  await visible(page.getByText("Earned plaques: Intern completion, Junior completion, Senior Analyst completion.",{exact:false}));
   await visible(page.getByRole("region",{name:"Campaign completion"}));
   await click("Return to office");
   await click("Plaque collection");
