@@ -45,6 +45,12 @@ try{
      await page.setViewportSize({width,height});
      if(selector)await page.locator(selector).scrollIntoViewIfNeeded();
      else await page.evaluate(()=>window.scrollTo(0,0));
+     const toolSelectors={identity:".identity-desk","personal-identity":".identity-desk",network:".ns-topology","campus-network":".ns-topology","incident-response":".ir-evidence","timeline-breach-case":".ir-timeline","timeline-university-case":".ir-timeline",patching:".ns-patch-console",administration:".ns-system-admin"};
+     if(toolSelectors[name]){
+       const tool=page.locator(toolSelectors[name]).first();
+       await tool.waitFor({state:"visible"});
+       assert.ok(await tool.evaluate(el=>el.getBoundingClientRect().height>100),"Collapsed tool "+name+" at "+width);
+     }
      const data=await page.evaluate(async()=>{
        const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,right:b.right,bottom:b.bottom}};
        const clipping=e=>{const b=e.getBoundingClientRect();let top=b.top,left=b.left,right=b.right,bottom=b.bottom;const ancestors=[];for(let p=e.parentElement;p;p=p.parentElement){const c=getComputedStyle(p),r=p.getBoundingClientRect();if(/hidden|clip|auto|scroll/.test(c.overflowY)){top=Math.max(top,r.top+p.clientTop);bottom=Math.min(bottom,r.top+p.clientTop+p.clientHeight);ancestors.push({className:p.className,overflowY:c.overflowY,top:r.top,bottom:r.bottom});}if(/hidden|clip|auto|scroll/.test(c.overflowX)){left=Math.max(left,r.left+p.clientLeft);right=Math.min(right,r.left+p.clientLeft+p.clientWidth);}}return {visibleFraction:Math.max(0,right-left)*Math.max(0,bottom-top)/(b.width*b.height),ancestors};};

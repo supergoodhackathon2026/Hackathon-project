@@ -20,7 +20,7 @@
 .nwa-result{margin-top:10px;padding:12px;border-left:3px solid #87b9d4;background:#1b303c}.nwa-note{font-size:.78rem}
 .nwa :focus-visible,.nwa-interface :focus-visible{outline:3px solid #ffd88b;outline-offset:2px}
 
-.nwa{container-type:inline-size}
+.nwa{container-type:normal}
 .nwa-table th,.nwa-table td{padding:7px}
 .nwa-table td:first-child small{display:block;margin-top:3px}
 .nwa-table td:first-child button{min-height:34px;padding:5px 9px}
