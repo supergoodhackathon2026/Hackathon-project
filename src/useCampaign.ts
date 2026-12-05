@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { transition, type Action } from "./game";
-import { key, newCampaign, readCampaign, restore, type Campaign } from "./save";
+import { type Action } from "./game";
+import { key, newCampaign, readCampaign, restore, recordAction, type Campaign } from "./save";
 
-export function useCampaign() {
+import { startWorkClock } from "./workClock";
+
+export function useCampaign(playing: boolean) {
   const [loaded] = useState(readCampaign);
   const [campaign, setCampaign] = useState(loaded.campaign);
   const current = useRef(campaign);
@@ -38,11 +40,15 @@ export function useCampaign() {
       else {
         if (!previous) return;
         const state = restore(previous);
-        if (transition(state, action) === state) {
+        // Two visible windows can propose partially overlapping play time.
+        const event = action.type === "work" && action.from < state.workTime
+          ? { ...action, from: state.workTime } : action;
+        next = recordAction(previous, state, event);
+        if (next === previous) {
           show(previous);
           return;
         }
-        next = { ...previous, events: [...previous.events, action] };
+
       }
       try {
         localStorage.setItem(key, JSON.stringify(next));
@@ -57,9 +63,29 @@ export function useCampaign() {
     if (navigator.locks) await navigator.locks.request(key, apply);
     else apply();
   }
+  const state = campaign ? restore(campaign) : null;
+  const running = playing && !!state && state.balance > 0 && state.assistants.some(worker => worker.task);
+  const dispatch = useRef(update);
+  useEffect(() => { dispatch.current = update; });
+  useEffect(() => {
+    if (!running) return;
+    let stop: (() => void) | undefined;
+    function visibility() {
+      stop?.();
+      if (document.visibilityState !== "visible" || !current.current) return;
+      const start = restore(current.current).workTime;
+      stop = startWorkClock(start, (from, to) => {
+        if (document.visibilityState === "visible")
+          void dispatch.current({ type: "work", from, to });
+      });
+    }
+    visibility();
+    document.addEventListener("visibilitychange", visibility);
+    return () => { stop?.(); document.removeEventListener("visibilitychange", visibility); };
+  }, [running, campaign?.id]);
   return {
     campaign,
-    state: campaign ? restore(campaign) : null,
+    state,
     update,
     warning,
   };

@@ -13,6 +13,7 @@ export type Assistant = { id: string; completedTasks: number; task: Assignment |
 export type WorkTime = { type: "work"; from: number; to: number };
 export const maxClockStep = 60;
 export const rewardFraction = 0.10;
+const difficultyFactors: Record<string, number> = { Beginner: 1, Developing: 1.25 };
 export const employeeById = (id: string) => employees.find(employee => employee.id === id);
 
 export function hire(state: State, id: string): State {
@@ -37,7 +38,7 @@ function assign(state: State, worker: Assistant, at: number): Assistant {
   if (!options.length) return worker;
   const job = options[worker.completedTasks % options.length];
   return { ...worker, task: { jobId: job.id, startedAt: at,
-    duration: employee.seconds * (1 + careerRank(job.career)),
+    duration: Math.ceil(employee.seconds * (1 + careerRank(job.career)) * (difficultyFactors[job.difficulty] ?? 1)),
     reward: Math.round(job.maxReward * rewardFraction) } };
 }
 

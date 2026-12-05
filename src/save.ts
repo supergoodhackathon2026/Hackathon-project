@@ -1,3 +1,4 @@
+import { maxClockStep } from "./assistants";
 import { initial, job, transition, type Action } from "./game";
 // Keep the storage slot so existing installations can resume their v1 campaign.
 // The envelope, not the historical key suffix, defines the actual schema.
@@ -39,4 +40,17 @@ export function readCampaign(): { campaign: Campaign | null; warning: string } {
     return { campaign: null, warning:
       "Local save unavailable or unreadable. Start a new campaign to continue." };
   }
+}
+
+// Retain purchase and settlement boundaries. Replace the trailing progress
+// window between them so journal growth follows completed jobs, not UI ticks.
+export function recordAction(campaign: Campaign, state: ReturnType<typeof initial>, action: Action): Campaign {
+  const next = transition(state, action);
+  if (next === state) return campaign;
+  const last = campaign.events.at(-1);
+  if (action.type === "work" && last?.type === "work" && last.to === action.from &&
+      action.to - last.from <= maxClockStep && next.ledger === state.ledger) {
+    return { ...campaign, events: [...campaign.events.slice(0, -1), { ...action, from: last.from }] };
+  }
+  return { ...campaign, events: [...campaign.events, action] };
 }
