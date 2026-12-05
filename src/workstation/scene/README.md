@@ -22,3 +22,6 @@ Optional replacement assets for #67, if local asset authoring is available:
 Keep local optimized WebP or SVG, use no baked-in interactive content, document source and rights, and retain CSS fallbacks.
 
 Do not modify Description.md, shared state files, main, frozen playtest branches or other developers' branches.
+
+## Extended scene checkpoint
+Original 512×256 procedural SVG desk grain (assets/desk-grain.svg) is bundled locally, used only on the desk. No external source or license dependency. Material refinements add tower vents, key markings, contact shading and consistent upper-left light. Normal monitor frame is now 90% × 86.5% (~77.85% authored rectangle, not measured); the interactive screen remains planar. The scene is still procedural, not photorealistic. Existing optional replacement asset list remains applicable; viewport screenshots and actual build evidence remain pending.
