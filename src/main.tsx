@@ -10,8 +10,8 @@ import { Office } from "./Office";
 import "./style.css";
 
 function App() {
-  const { state, campaign, update, warning } = useCampaign(screen !== "menu");
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
+  const { state, campaign, update, warning } = useCampaign(screen !== "menu");
   const [confirm, setConfirm] = useState(false);
   const menu = screen === "menu" || !state;
   const job = findJob(state?.activeJobId ?? null) ?? northline;
