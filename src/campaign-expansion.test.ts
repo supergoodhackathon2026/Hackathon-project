@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { campaignComplete, evaluate, initial, transition, type Action, type State } from "./game";
-import { careers, careerFor, eligibleJobs, findJob, jobs, validateJobs, type JobDefinition } from "./jobs";
+import { careers, careerFor, eligibleJobs, findJob, jobs, validateJobs, type InvestigationJob } from "./jobs";
 import { migrate, restore } from "./save";
 
-const northline = findJob("nd-014")!;
-const network = findJob("network-021")!;
-const personal = findJob("personal-033")!;
-const breach = findJob("breach-047")!;
+const northline = findJob("nd-014") as InvestigationJob;
+const network = findJob("network-021") as InvestigationJob;
+const personal = findJob("personal-033") as InvestigationJob;
+const breach = findJob("breach-047") as InvestigationJob;
+const investigations = jobs.filter((j): j is InvestigationJob => j.kind==="investigation");
 const juniorJobs = [personal, breach];
 const ids = (state: State) => eligibleJobs(state).map(j => j.id);
 const play = (events: Action[], state = initial()) => events.reduce(transition, state);
@@ -17,10 +18,10 @@ const solutions = {
   "personal-033": { answers: { "weak-auth": "Personal mail has MFA disabled", "unsafe-app": "DocSort Demo", "auth-fix": "Enable a passkey for personal mail", "permission-fix": "Revoke DocSort Demo access" }, pins: ["A1", "P1"] },
   "breach-047": { answers: { account: "l.mercer", "session-time": "02:11", dataset: "customer-contacts.csv", scope: "240 customer contact records delivered", containment: "Suspend l.mercer, revoke sessions, preserve logs and escalate" }, pins: ["I3", "D2"] },
 } satisfies Record<string, { answers: Record<string, string>; pins: string[] }>;
-function solution(job: JobDefinition) {
+function solution(job: InvestigationJob) {
   return solutions[job.id as keyof typeof solutions];
 }
-function solve(job: JobDefinition, attempt: number): Action[] {
+function solve(job: InvestigationJob, attempt: number): Action[] {
   const jobId = job.id;
   const { answers, pins } = solution(job);
   return [
@@ -35,11 +36,11 @@ const thirdEvents = solve(personal, 3);
 const fourthEvents = solve(breach, 4);
 const juniorStart = () => play(internEvents);
 const breachStart = () => play(thirdEvents, juniorStart());
-const beforeJob = (job: JobDefinition) => job.id === personal.id ? juniorStart() : breachStart();
+const beforeJob = (job: InvestigationJob) => job.id === personal.id ? juniorStart() : breachStart();
 
 describe("expanded four-job campaign", () => {
   it("keeps the original job identifiers, preserves the two-job promotion, and sequences both Junior jobs", () => {
-    expect(jobs.map(j => j.id)).toEqual(["nd-014","network-021","personal-033","breach-047"]);
+    expect(investigations.map(j => j.id)).toEqual(["nd-014","network-021","personal-033","breach-047"]);
     expect(careers[0].completedRequired).toBe(2);
     const fresh = initial();
     expect(ids(fresh)).toEqual([northline.id]);
@@ -55,11 +56,11 @@ describe("expanded four-job campaign", () => {
     expect(ids(next)).toEqual([breach.id]);
     expect(campaignComplete(next)).toBe(false);
     const done = play(fourthEvents, next);
-    expect(done).toMatchObject({ career: "Junior", balance: 3850, reputation: 32, attempt: 4, completed: jobs.map(j=>j.id) });
+    expect(done).toMatchObject({ career: "Junior", balance: 3850, reputation: 32, attempt: 4, completed: investigations.map(j=>j.id) });
     expect(careerFor(done.completed)).toBe("Junior");
-    expect(ids(done)).toEqual([]);
-    expect(campaignComplete(done)).toBe(true);
-    for (const j of jobs) expect(done.reports[j.id]).toMatchObject({ score: 100, tier: "Exceptional", delta: j.maxReward });
+    expect(ids(done)).toEqual(["patching-052"]);
+    expect(campaignComplete(done)).toBe(false);
+    for (const j of investigations) expect(done.reports[j.id]).toMatchObject({ score: 100, tier: "Exceptional", delta: j.maxReward });
     expect(done.ledger.reduce((sum,t)=>sum+t.amount,0)).toBe(done.balance);
     expect(new Set(done.ledger.map(t=>t.id)).size).toBe(done.ledger.length);
   });
@@ -88,15 +89,15 @@ describe("expanded four-job campaign", () => {
     expect(validateJobs(jobs)).toEqual(jobs);
     expect(juniorJobs.map(j=>j.career)).toEqual(["Junior","Junior"]);
     expect(juniorJobs.map(j=>j.difficulty)).toEqual(["Intermediate","Advanced"]);
-    expect(jobs.map(j=>j.maxReward)).toEqual([400,550,800,1100]);
-    for (const [index,j] of jobs.entries()) {
+    expect(investigations.map(j=>j.maxReward)).toEqual([400,550,800,1100]);
+    for (const [index,j] of investigations.entries()) {
       const { answers, pins } = solution(j);
       expect(Object.keys(answers)).toEqual(j.questions.map(q=>q.id));
       expect(pins).toEqual(j.citations);
       expect(j.hints.length).toBeGreaterThanOrEqual(3);
       expect(j.hints.length).toBeLessThanOrEqual(5);
       if (index > 0) {
-        expect(j.maxReward).toBeGreaterThan(jobs[index-1].maxReward);
+        expect(j.maxReward).toBeGreaterThan(investigations[index-1].maxReward);
         for (let i=0;i<j.hints.length;i++) expect(j.hints[i].price).toBeGreaterThan(jobs[index-1].hints[i].price);
       }
       for (const [id,value] of Object.entries(answers)) {
@@ -194,7 +195,7 @@ describe("expanded four-job campaign", () => {
     expect(first).toMatchObject({career:"Intern",balance:1400,completed:[northline.id]});
     expect(ids(first)).toEqual([network.id]);
     expect(migrated).toMatchObject({version:2,id:old.id});
-    expect(restore({...migrated,events:[...migrated.events,...solve(network,2),...thirdEvents,...fourthEvents]})).toMatchObject({balance:3850,career:"Junior",completed:jobs.map(j=>j.id)});
+    expect(restore({...migrated,events:[...migrated.events,...solve(network,2),...thirdEvents,...fourthEvents]})).toMatchObject({balance:3850,career:"Junior",completed:investigations.map(j=>j.id)});
   });
 
   it("restores an in-progress Junior job with independent evidence, answers and paid hints", () => {
@@ -207,7 +208,7 @@ describe("expanded four-job campaign", () => {
     expect(restored).toEqual(play(events));
     expect(transition(restored,{type:"hint",jobId:breach.id,index:0})).toBe(restored);
     const finished=play(fourthEvents.slice(2).filter(a=>a.type!=="pin"||a.id!=="I3"),restored);
-    expect(campaignComplete(finished)).toBe(true);
+    expect(campaignComplete(finished)).toBe(false);
     expect(finished.balance).toBe(3780);
   });
 });
