@@ -8,36 +8,124 @@
   "instructions": "Compare shift records with successful sign-ins. Match the session ID to a file event, then pin the two log entries that directly support your finding.",
   "date": "14 October 2026",
   "records": [
-    {"id":"S1","source":"Shift roster","time":"00:00","title":"Approved shifts","detail":"r.ito · 00:00–08:00 (night dispatch)\nm.vale · 08:00–16:00 (route planning)\ns.chen · 09:00–17:00 (billing)\nAll shifts and events use UTC."},
-    {"id":"A1","source":"Authentication","time":"00:03","title":"r.ito · success","detail":"Session NX-18 · dispatch terminal · assigned night shift."},
-    {"id":"A2","source":"Authentication","time":"02:07","title":"s.chen · denied","detail":"Expired session renewal · access denied · no session issued."},
-    {"id":"A3","source":"Authentication","time":"02:14","title":"m.vale · success","detail":"Session NX-41 · unrecognized device · remote sign-in."},
-    {"id":"F1","source":"File access","time":"02:16","title":"dispatch-board.csv","detail":"Session NX-18 · preview · dispatch workspace."},
-    {"id":"F2","source":"File access","time":"02:19","title":"routes-q4.csv","detail":"Session NX-41 · export · route planning archive."},
-    {"id":"A4","source":"Authentication","time":"08:01","title":"m.vale · success","detail":"Session NX-55 · assigned planning terminal · office sign-in."},
-    {"id":"M1","source":"Mail","time":"08:12","title":"Re: night access review","detail":"From: Morgan Vale · To: Night supervisor\nI was off duty until 08:00. I did not sign in remotely or authorize anyone to export a route file overnight."}
+    {
+      "id": "S1",
+      "source": "Shift roster",
+      "time": "00:00",
+      "title": "Approved shifts",
+      "detail": "r.ito · 00:00–08:00 (night dispatch)\nm.vale · 08:00–16:00 (route planning)\ns.chen · 09:00–17:00 (billing)\nAll shifts and events use UTC."
+    },
+    {
+      "id": "A1",
+      "source": "Authentication",
+      "time": "00:03",
+      "title": "r.ito · success",
+      "detail": "Session NX-18 · dispatch terminal · assigned night shift."
+    },
+    {
+      "id": "A2",
+      "source": "Authentication",
+      "time": "02:07",
+      "title": "s.chen · denied",
+      "detail": "Expired session renewal · access denied · no session issued."
+    },
+    {
+      "id": "A3",
+      "source": "Authentication",
+      "time": "02:14",
+      "title": "m.vale · success",
+      "detail": "Session NX-41 · unrecognized device · remote sign-in."
+    },
+    {
+      "id": "F1",
+      "source": "File access",
+      "time": "02:16",
+      "title": "dispatch-board.csv",
+      "detail": "Session NX-18 · preview · dispatch workspace."
+    },
+    {
+      "id": "F2",
+      "source": "File access",
+      "time": "02:19",
+      "title": "routes-q4.csv",
+      "detail": "Session NX-41 · export · route planning archive."
+    },
+    {
+      "id": "A4",
+      "source": "Authentication",
+      "time": "08:01",
+      "title": "m.vale · success",
+      "detail": "Session NX-55 · assigned planning terminal · office sign-in."
+    },
+    {
+      "id": "M1",
+      "source": "Mail",
+      "time": "08:12",
+      "title": "Re: night access review",
+      "detail": "From: Morgan Vale · To: Night supervisor\nI was off duty until 08:00. I did not sign in remotely or authorize anyone to export a route file overnight."
+    }
   ],
   "questions": [
-    {"id":"account","label":"Compromised account","options":["r.ito","s.chen","m.vale"],"answer":"m.vale","points":25,"reason":"Vale denied the overnight sign-in and the shift roster places it outside their working hours."},
-    {"id":"time","label":"Unauthorized sign-in (UTC)","options":["00:03","02:07","02:14","08:01"],"answer":"02:14","points":25,"reason":"A3 issued session NX-41 at 02:14. A2 was a denial."},
-    {"id":"action","label":"Suspicious file action","options":["Preview","Export","Delete"],"answer":"Export","points":10,"reason":"F2 records an export by the same NX-41 session."},
-    {"id":"file","label":"Affected file","options":["dispatch-board.csv","routes-q4.csv"],"answer":"routes-q4.csv","points":10,"reason":"The route planning archive lists routes-q4.csv on F2."}
+    {
+      "id": "account",
+      "label": "Compromised account",
+      "options": ["r.ito", "s.chen", "m.vale"],
+      "answer": "m.vale",
+      "points": 25,
+      "reason": "Vale denied the overnight sign-in and the shift roster places it outside their working hours."
+    },
+    {
+      "id": "time",
+      "label": "Unauthorized sign-in (UTC)",
+      "options": ["00:03", "02:07", "02:14", "08:01"],
+      "answer": "02:14",
+      "points": 25,
+      "reason": "A3 issued session NX-41 at 02:14. A2 was a denial."
+    },
+    {
+      "id": "action",
+      "label": "Suspicious file action",
+      "options": ["Preview", "Export", "Delete"],
+      "answer": "Export",
+      "points": 10,
+      "reason": "F2 records an export by the same NX-41 session."
+    },
+    {
+      "id": "file",
+      "label": "Affected file",
+      "options": ["dispatch-board.csv", "routes-q4.csv"],
+      "answer": "routes-q4.csv",
+      "points": 10,
+      "reason": "The route planning archive lists routes-q4.csv on F2."
+    }
   ],
-  "citations":["A3","F2"],
-  "citationPoints":15,
-  "hints":[
-    {"price":25,"text":"Start with the roster and the employee message. An odd time alone does not prove an account was misused."},
-    {"price":40,"text":"A denied sign-in cannot explain a file export. Compare the successful overnight sessions with the approved shifts."},
-    {"price":65,"text":"Trace session NX-41 across the authentication and file-access records. The sign-in time and export time are different."},
-    {"price":100,"text":"Submit m.vale, 02:14 UTC, Export, routes-q4.csv. Pin A3 and F2 as the two linked records."}
+  "citations": ["A3", "F2"],
+  "citationPoints": 15,
+  "hints": [
+    {
+      "price": 25,
+      "text": "Start with the roster and the employee message. An odd time alone does not prove an account was misused."
+    },
+    {
+      "price": 40,
+      "text": "A denied sign-in cannot explain a file export. Compare the successful overnight sessions with the approved shifts."
+    },
+    {
+      "price": 65,
+      "text": "Trace session NX-41 across the authentication and file-access records. The sign-in time and export time are different."
+    },
+    {
+      "price": 100,
+      "text": "Submit m.vale, 02:14 UTC, Export, routes-q4.csv. Pin A3 and F2 as the two linked records."
+    }
   ],
-  "maxReward":400,
-  "partialRate":0.35,
-  "failureRate":0.30,
-  "tiers":[
-    {"name":"Exceptional","minimum":95,"reputation":8},
-    {"name":"Successful","minimum":80,"reputation":5},
-    {"name":"Partial","minimum":60,"reputation":1},
-    {"name":"Failed","minimum":0,"reputation":-4}
+  "maxReward": 400,
+  "partialRate": 0.35,
+  "failureRate": 0.3,
+  "tiers": [
+    { "name": "Exceptional", "minimum": 95, "reputation": 8 },
+    { "name": "Successful", "minimum": 80, "reputation": 5 },
+    { "name": "Partial", "minimum": 60, "reputation": 1 },
+    { "name": "Failed", "minimum": 0, "reputation": -4 }
   ]
 }
