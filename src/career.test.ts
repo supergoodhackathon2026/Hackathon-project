@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import { applyTransaction, campaignComplete, evaluate, initial, job, jobs, transition, type Action, type State } from "./game";
-import { careerFor, eligibleJobs, validateJobs, type JobDefinition } from "./jobs";
+import { careerFor, eligibleJobs, validateJobs, type JobDefinition, type InvestigationJob } from "./jobs";
 import { key, migrate, newCampaign, readCampaign, restore } from "./save";
 
-const second = jobs[1];
-function solve(definition: JobDefinition, attempt: number): Action[] {
+const second = jobs[1] as InvestigationJob;
+function solve(definition: InvestigationJob, attempt: number): Action[] {
   const jobId = definition.id;
   return [
     { type: "start", jobId },
@@ -114,6 +114,7 @@ describe("career campaign", () => {
     expect(() => validateJobs([{ ...job, citationPoints: 100 }])).toThrow();
     expect(() => validateJobs([{ ...job, hints: [{ price: -1, text: "Invalid" }, ...job.hints] }])).toThrow();
     for (const definition of jobs) {
+      if(definition.kind!=="investigation")continue;
       const final = definition.hints.at(-1)!.text.toLowerCase();
       for (const value of [...definition.questions.map(q => q.answer), ...definition.citations])
         expect(final).toContain(value.toLowerCase());

@@ -2,12 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { employees, eligibleWork } from "./assistants";
 import { initial, job, jobs, transition, type Action } from "./game";
 import { newCampaign, recordAction, restore } from "./save";
+import type { InvestigationJob } from "./jobs";
 import { startWorkClock } from "./workClock";
 
 const kit: Action = { type: "hire", employeeId: "kit" };
 const dev: Action = { type: "hire", employeeId: "dev" };
 const windowOf = (from: number, to: number): Action => ({ type: "work", from, to });
-const promotion = jobs.filter(j => j.career === "Intern").flatMap((j, index): Action[] => [
+const promotion = jobs.filter((j): j is InvestigationJob => j.kind === "investigation" && j.career === "Intern").flatMap((j, index): Action[] => [
   { type: "start", jobId: j.id },
   ...j.questions.map(q => ({ type: "answer" as const, jobId: j.id, id: q.id, value: q.answer })),
   ...j.citations.map(id => ({ type: "pin" as const, jobId: j.id, id, pinned: true })),
@@ -36,6 +37,7 @@ describe("assistant employment and work", () => {
   });
   it("settles independent deadlines once and rotates assignments without changing the player's report", () => {
     const junior = jobs.find(j => j.id === "personal-033")!;
+    if (junior.kind !== "investigation") throw Error("Expected investigation");
     const start = transition(staffed,{type:"start", jobId:junior.id});
     const finding = junior.questions[0];
     const active = transition(start,{type:"answer", jobId:junior.id, id:finding.id, value:finding.answer});
