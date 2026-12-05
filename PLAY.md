@@ -57,3 +57,6 @@ Bankruptcy uses the authoritative zero-balance terminal state. The cutscene can 
 
 ## Company contracts
 Compare deterministic company offers for unlocked jobs. Accepting locks terms, no upfront payment; original assignments remain available, failed reports retain accepted terms and base penalties, successful settlement uses one authoritative ledger entry. See src/contracts/INTEGRATION.md.
+
+## Campaign victory
+Completing all seven primary jobs shows the campaign summary with final position, balance, reputation, plaques and employee count. Return to office or restart with confirmation. Bankruptcy takes precedence over victory.

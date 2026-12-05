@@ -9,7 +9,7 @@ permissions:
 jobs:
   test-build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: npx vite build --config src/contracts/preview.vite.config.ts
 
       - name: Install browser verification tooling
         if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'

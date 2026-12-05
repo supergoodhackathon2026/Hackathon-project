@@ -11,6 +11,7 @@ import { Office } from "./Office";
 import { ContractBoard, ContractTerms } from "./contracts/ContractBoard";
 import type { ContractAction } from "./contracts/contracts";
 import { BankruptcyCutscene } from "./BankruptcyCutscene";
+import { CampaignVictory } from "./CampaignVictory";
 import "./style.css";
 
 function App() {
@@ -194,7 +195,7 @@ function App() {
                   <>
                     {contractNotice && <p role="status">{contractNotice}</p>}
                     {campaignComplete(state) ? (
-                      <section className="panel"><p role="status">Prototype campaign complete. All current jobs are finished.</p></section>
+                      <><p role="status">Prototype campaign complete. All current jobs are finished.</p><CampaignVictory career={state.career} balance={state.balance} reputation={state.reputation} completedJobs={state.completed.length} earnedPlaques={state.office.plaques.map(p=>p.title)} assistantCount={state.assistants.length} onReturnToOffice={()=>setScreen("office")} onRestart={restart} /></>
                     ) : <ContractBoard context={state} contracts={state.contracts} onAction={action => void selectContract(action)} />}
                   </>
                 )}
