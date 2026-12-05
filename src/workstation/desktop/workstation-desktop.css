@@ -82,3 +82,9 @@
   .ws-desktop .wsd-app-icon{flex-basis:19px;}
   .ws-desktop .wsd-lock{padding-left:26px;}
 }
+
+/* Optional operations verification states; retain legacy layout and palette. */
+.ws-desktop .wsd-attention{color:#ffc28e;font-weight:bold;}
+.ws-desktop .operation-verification li{margin:6px 0;}
+.ws-desktop .operation-verification li[data-verification="verified"]{color:#8be3bd;}
+.ws-desktop .operation-verification li[data-verification="attention"],.ws-desktop .operation-verification li[data-verification="invalidated"]{color:#ffc28e;}
