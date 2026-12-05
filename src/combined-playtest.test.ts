@@ -7,7 +7,7 @@ import type { Action as PatchAction } from "./simulations/patching/model";
 describe("combined seven-job playtest", () => {
   it("replays all jobs with concurrent assistants, cosmetics, three plaques and one ledger", () => {
     let state = initial();
-    let campaign = newCampaign();
+    let campaign = newCampaign(1);
     function step(a:Action) {
       const next=transition(state,a);
       expect(next).not.toBe(state);

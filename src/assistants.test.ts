@@ -66,7 +66,7 @@ describe("assistant employment and work", () => {
   });
   it("restores compact mid-task progress and starts a fresh clock after closed time", () => {
     vi.useFakeTimers();
-    let campaign = {...newCampaign(), events:[...promotion,kit,dev]};
+    let campaign = {...newCampaign(1), events:[...promotion,kit,dev]};
     let state = restore(campaign);
     function tick(from:number,to:number) {
       const event = windowOf(from,to);

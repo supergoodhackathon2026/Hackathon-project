@@ -31,7 +31,7 @@ export function CampaignFrame({enabled,state,act,children}:{enabled:boolean;stat
   }
   if(!enabled||state.balance<=0)return <>{children}</>;
   return <WorkstationViews view={view} onViewChange={setView} appearance={mapWorkstationAppearance(state.office)}
-    officeContent={<Office balance={state.balance} office={state.office} act={act}/>}>
+    officeContent={<Office balance={state.balance} office={state.office} act={act} economyVersion={state.economyVersion}/>}>
     <WorkstationPowerGate phase={phase} autoAdvanceMs={650} onContinue={()=>setPhase("ready")}>
       <div className="live-monitor">{children}
         <details className="panel"><summary>Workstation sound</summary><AudioControls settings={settings} onChange={changeAudio}/></details>

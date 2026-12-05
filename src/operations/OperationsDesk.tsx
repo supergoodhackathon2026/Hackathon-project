@@ -10,6 +10,7 @@ import {ClientCommunications} from "../workstation/presentation/Presentation";
 import {automationCatalog,evidenceFor,identityConfig,scenarios,topologyFor} from "./scenarios";
 import {inspect,type Operation} from "./runtime";
 import {clientBriefings,applicationDescriptions} from "./clientBriefings";
+import {policyFor,pricesFor,priceOfHint} from "../economy/policy";
 
 export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<boolean>}) {
   const session=state.operations!, id=session.jobId, c=scenarios[id], job=findJob(id)!;
@@ -26,7 +27,8 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
   }
   const records=evidenceFor(id);
   const checkList=<ul>{checks.objectives.map(o=><li key={o.id}>{o.achieved?"Pass":"Needs attention"} · {o.feedback}</li>)}</ul>;
-  const hints=c.hints,price=job.hints[state.hints]?.price;
+  const policy=policyFor(state.economyVersion??1),prices=pricesFor(policy,id);
+  const hints=c.hints,price=state.hints<hints.length?priceOfHint(policy,id,state.hints,true):0;
   const context=clientBriefings[id];
   const apps=[...c.tools,"Client records","Verify & file","Supervisor hints"].map(title=>({id:title,title,available:true,description:applicationDescriptions[title]}));
   const ticket={id,organization:job.company,contact:"Client liaison",title:job.title,summary:context.briefing,priority:"elevated" as const,requirements:context.requirements,constraints:context.constraints,objectives:context.objectives};
@@ -48,7 +50,7 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
       <p role="status">{s.message}</p></section>}
     {app==="Client records"&&records.map(r=><details key={r.id}><summary>{r.time} · {r.title}</summary><p>{r.detail}</p></details>)}
     {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
-      {s.verified&&<>{checkList}<p>{checks.score}/100 checks by weight. {checks.score<100?"A failed mandatory check caps the report at 59. An incomplete report costs up to "+money(job.maxReward*job.failureRate)+".":"All required checks passed."}</p>
+      {s.verified&&<>{checkList}<p>{checks.score}/100 checks by weight. {checks.score<100?"A failed mandatory check caps the report at 59. An incomplete report costs up to "+money(prices.reward*prices.failureRate)+".":"All required checks passed."}</p>
       <button onClick={()=>void act({type:"submit",...scope})}>File service report</button></>}</>}
     {app==="Supervisor hints"&&<>{hints.slice(0,state.hints).map((h,i)=><p key={h}>Hint {i+1} · {h}</p>)}
       {state.hints<hints.length&&<button disabled={state.balance<price} onClick={()=>{if(window.confirm("Purchase the next hint for "+money(price)+"?"+(price===state.balance?" This ends your campaign.":"")))void act({type:"hint",index:state.hints,...scope})}}>Buy hint · {money(price)}</button>}</>}

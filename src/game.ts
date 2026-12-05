@@ -1,3 +1,5 @@
+import {policyFor,priceOfHint,type EconomyVersion} from "./economy/policy";
+import {jobCatalogue,companyCatalogue} from "./economy/adapter";
 import type { AutomaticReport } from "./simulations/contract";
 import { begin, perform, inspect, automaticReport, type Session, type Operation } from "./operations/runtime";
 import { scenarios } from "./operations/scenarios";
@@ -29,6 +31,8 @@ export type Action = (
 export type Transaction = { id: string; label: string; amount: number };
 export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract; serviceReport?:AutomaticReport };
 export type State = {
+  /** Missing denotes the immutable historical economy. */
+  economyVersion?: EconomyVersion;
   operations?: Session;
   contracts: ContractState;
   office: OfficeState;
@@ -51,11 +55,13 @@ export type State = {
   simulation?: Progress;
   simulationStep?: number;
 };
-export function initial(): State {
+export function initial(economyVersion:EconomyVersion=1): State {
+  const policy=policyFor(economyVersion);
   return {
-    contracts: initialContracts(), office: initialOffice(), assistants: [], workTime: 0, career: "Intern", balance: 1000, reputation: 0, completed: [],
+    ...(economyVersion===2?{economyVersion}:{}),
+    contracts: initialContracts(), office: initialOffice(), assistants: [], workTime: 0, career: "Intern", balance: policy.startingBalance, reputation: 0, completed: [],
     activeJobId: null, status: "available", attempt: 0, hints: 0,
-    answers: {}, pins: [], ledger: [{ id: "opening", label: "Starting balance", amount: 1000 }],
+    answers: {}, pins: [], ledger: [{ id: "opening", label: "Starting balance", amount: policy.startingBalance }],
     result: null, reports: {},
   };
 }
@@ -92,8 +98,10 @@ export function transitionHistorical(s: State, a: Action): State {
 }
 function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
   if (!a || typeof a !== "object" || s.balance <= 0) return s;
+  const policy=policyFor(s.economyVersion??1);
+  const catalog=policy.version===1?jobs:jobCatalogue(policy);
   if (a.type === "acceptContract" || a.type === "declineContract") {
-    const contracts = transitionContracts(s.contracts, s, a);
+    const contracts = transitionContracts(s.contracts, s, a, catalog, companyCatalogue(policy));
     if (contracts === s.contracts) return s;
     if (a.type === "declineContract") return { ...s, contracts };
     const started = transitionWithRankCap(s, { type: "start", jobId: a.jobId, experience:a.experience }, rankCap);
@@ -106,13 +114,13 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
   if (a.type === "buyCosmetic" || a.type === "equipCosmetic" || a.type === "placePlaque" || a.type === "removePlaque")
     return transitionOffice(s, a, applyTransaction);
   const id = a.jobId === undefined ? job.id : a.jobId;
-  const definition = findJob(id);
+  const definition = catalog.find(j=>j.id===id);
   if (!definition) return s;
   if (a.type === "start") {
     if (s.contracts.accepted || s.status === "active" || (s.status === "result" && s.result?.tier === "Failed") ||
-        !eligibleJobs(s).some(j => j.id === id)) return s;
+        !eligibleJobs(s,catalog).some(j => j.id === id)) return s;
     return { ...s, activeJobId: id, status: "active", attempt: s.attempt + 1,
-      operations:a.experience==="operations-v1" && scenarios[id]?begin(id,s.attempt+1):undefined, answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
+      operations:(a.experience==="operations-v1" || policy.version===2) && scenarios[id]?begin(id,s.attempt+1):undefined, answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
   }
   if (s.activeJobId !== id || s.completed.includes(id)) return s;
   if (a.type === "retry" && s.status === "result" && s.result?.tier === "Failed")
@@ -183,9 +191,11 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
     }
     case "hint": {
       const hint = definition.hints[a.index];
-      if (s.hints !== a.index || !hint || hint.price > s.balance) return s;
+      if (s.hints !== a.index || !hint || !Number.isInteger(a.index) || a.index<0) return s;
+      const price=priceOfHint(policy,id,a.index,!!s.operations);
+      if(price>s.balance)return s;
       const next = applyTransaction(s, { id: id + "/hint/" + a.index,
-        label: definition.title + " · Hint " + (a.index + 1), amount: -hint.price });
+        label: definition.title + " · Hint " + (a.index + 1), amount: -price });
       return next === s ? s : { ...next, hints: s.hints + 1, ...(definition.kind==="simulation"&&s.simulation?{simulation:patchAct(definition.config,s.simulation,{type:"hint"})}:{}) };
     }
     case "submit": {

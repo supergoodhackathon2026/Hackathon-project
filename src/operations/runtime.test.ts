@@ -26,7 +26,7 @@ describe("live operations contract",()=>{
   });
   it("keeps verification free, invalidates it after changes and settles a verified report once",()=>{
     const events:Action[]=[started,command(0,{tool:"verify"}),command(1,{tool:"Identity desk",action:{type:"resetCredentials",accountId:"owner"}})];
-    let state=restore({...newCampaign(),events});
+    let state=restore({...newCampaign(1),events});
     expect(state.operations?.state.verified).toBe(false);
     expect(state.ledger).toEqual(initial().ledger);
     const actions:Operation[]=[
@@ -39,7 +39,7 @@ describe("live operations contract",()=>{
     const paid=transition(state,submit);
     expect(paid.balance).toBe(1400);expect(paid.completed).toEqual([jobId]);
     expect(transition(paid,submit)).toBe(paid);
-    expect(restore({...newCampaign(),events:[...events,submit]})).toEqual(paid);
+    expect(restore({...newCampaign(1),events:[...events,submit]})).toEqual(paid);
   });
   it("restores active old reports as reports and rejects attempts to buy beyond the procedure",()=>{
     expect(restore({version:2,id:"old",events:[{type:"start",jobId}]}).operations).toBeUndefined();

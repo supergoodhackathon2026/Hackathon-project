@@ -1,7 +1,8 @@
+import {policyFor,type EconomyVersion} from "./economy/policy";
+import {cosmeticCatalogue} from "./economy/adapter";
 import { useMemo, useRef, useState, type PointerEvent } from "react";
 import {
   clampWallPosition,
-  COSMETIC_CATALOGUE,
   getCosmetic,
   type CompletionPlaque,
   type OfficeItem,
@@ -16,7 +17,7 @@ const ITEM_LABELS: Record<OfficeItem, string> = {
 };
 const ITEM_ORDER: OfficeItem[] = ["desk", "computer", "monitor", "chair", "wall", "decoration"];
 
-export function Office({ balance, office, act }: { balance: number; office: OfficeState; act: (action: OfficeAction) => void }) {
+export function Office({ balance, office, act, economyVersion=1 }: { balance: number; office: OfficeState; act: (action: OfficeAction) => void; economyVersion?:EconomyVersion }) {
   const [tab, setTab] = useState<"room" | "catalogue" | "plaques">("room");
   const [item, setItem] = useState<OfficeItem>("desk");
   const { ownedCosmeticIds: owned, equipped, plaques } = office;
@@ -26,11 +27,12 @@ export function Office({ balance, office, act }: { balance: number; office: Offi
   const wallRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: string; pointerId: number; offsetX: number; offsetY: number } | null>(null);
   const selected = plaques.find((plaque) => plaque.id === selectedPlaque);
-  const cosmetics = useMemo(() => COSMETIC_CATALOGUE.filter((cosmetic) => cosmetic.item === item), [item]);
+  const catalogue=useMemo(()=>cosmeticCatalogue(policyFor(economyVersion)),[economyVersion]);
+  const cosmetics = useMemo(() => catalogue.filter((cosmetic) => cosmetic.item === item), [item,catalogue]);
   const style = Object.fromEntries(ITEM_ORDER.map((key) => [key, getCosmetic(key, equipped[key]).swatch])) as Record<OfficeItem, string>;
 
   function purchaseOrEquip(id: string) {
-    const cosmetic = COSMETIC_CATALOGUE.find((entry) => entry.id === id);
+    const cosmetic = catalogue.find((entry) => entry.id === id);
     if (!cosmetic) return;
     if (owned.includes(id)) {
       act({ type: "equipCosmetic", cosmeticId: id });

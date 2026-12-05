@@ -1,3 +1,4 @@
+import {policyFor} from "./economy/policy";
 import { clampWallPosition, COSMETIC_CATALOGUE, DEFAULT_EQUIPPED, type EquippedCosmetics, type CompletionPlaque } from "./office";
 import { careers, jobs, type JobDefinition } from "./jobs";
 import type { State, Transaction } from "./game";
@@ -47,10 +48,11 @@ export function transitionOffice(s: State, a: OfficeAction, transact: (s: State,
     if (!owned || office.equipped[cosmetic.item] === cosmetic.id) return s;
     return { ...s, office: { ...office, equipped: { ...office.equipped, [cosmetic.item]: cosmetic.id } } };
   }
-  if (a.type !== "buyCosmetic" || owned || !Number.isSafeInteger(cosmetic.price) ||
-      cosmetic.price <= 0 || cosmetic.price > s.balance) return s;
+  const price=policyFor(s.economyVersion??1).cosmetics[cosmetic.id];
+  if (a.type !== "buyCosmetic" || owned || !Number.isSafeInteger(price) ||
+      price <= 0 || price > s.balance) return s;
   const next = transact(s, {
-    id: "cosmetic/" + cosmetic.id, label: "Office · " + cosmetic.name, amount: -cosmetic.price,
+    id: "cosmetic/" + cosmetic.id, label: "Office · " + cosmetic.name, amount: -price,
   });
   if (next === s) return s;
   return { ...next, office: { ...office, ownedCosmeticIds: [...office.ownedCosmeticIds, cosmetic.id],

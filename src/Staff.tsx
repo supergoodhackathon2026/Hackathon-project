@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { employees } from "./assistants";
+import {employeeCatalogue} from "./economy/adapter";
+import {policyFor} from "./economy/policy";
 import { findJob, money, type State } from "./game";
 
 export function Staff({ state, hire }: { state: State; hire: (id: string) => void }) {
@@ -7,7 +8,7 @@ export function Staff({ state, hire }: { state: State; hire: (id: string) => voi
   return <details className="panel">
     <summary>Assistants ({state.assistants.length} hired)</summary>
     <p>Employees repeat jobs you have completed at a lower career level. Work starts after promotion and continues while your game is visible.</p>
-    {employees.map(employee => {
+    {employeeCatalogue(policyFor(state.economyVersion??1)).map(employee => {
       const worker = state.assistants.find(item => item.id === employee.id);
       const task = worker?.task;
       const elapsed = task ? state.workTime - task.startedAt : 0;

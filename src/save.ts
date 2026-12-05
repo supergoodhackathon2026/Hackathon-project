@@ -1,18 +1,27 @@
+import { policyForEnvelope, policyFor, type EconomyVersion } from "./economy/policy";
 import { maxClockStep } from "./assistants";
 import { initial, job, transition, transitionHistorical, type Action } from "./game";
 // Keep the storage slot so existing installations can resume their v1 campaign.
 // The envelope, not the historical key suffix, defines the actual schema.
 export const key = "night-shift.campaign.v1";
-export type Campaign = { version: 2; experience?:"operations-v1"; id: string; events: Action[]; legacyWorkThrough?: number };
+type Journal = { experience?:"operations-v1"; id: string; events: Action[]; legacyWorkThrough?: number };
+export type Campaign = Journal & ({version:2;economyVersion?:1}|{version:3;economyVersion:2});
 type LegacyCampaign = { version: 1; id: string; events: Action[] };
-export function newCampaign(): Campaign {
-  return { version: 2, experience:"operations-v1", id: crypto.randomUUID(), events: [], legacyWorkThrough: 0 };
+export function newCampaign(economyVersion:EconomyVersion=2): Campaign {
+  policyFor(economyVersion);
+  const common:Journal={experience:"operations-v1",id:crypto.randomUUID(),events:[],legacyWorkThrough:0};
+  return economyVersion===2?{...common,version:3,economyVersion:2}:{...common,version:2};
 }
 export function migrate(value: unknown): Campaign {
   const c = value as Campaign | LegacyCampaign;
-  if (!c || (c.version !== 1 && c.version !== 2) ||
+  if (!c || (c.version !== 1 && c.version !== 2 && c.version !== 3) ||
       typeof c.id !== "string" || !c.id || !Array.isArray(c.events))
     throw Error("Unsupported save");
+  policyForEnvelope(c);
+  if(c.version===3){
+    if(c.experience!=="operations-v1" || c.legacyWorkThrough!==0)throw Error("Invalid revised campaign envelope");
+    return c;
+  }
   if (c.version === 2) {
     if (c.legacyWorkThrough !== undefined) {
       if (!Number.isSafeInteger(c.legacyWorkThrough) || c.legacyWorkThrough < 0 || c.legacyWorkThrough > c.events.length)
@@ -35,7 +44,7 @@ export function restore(value: unknown) {
     const next = index < (c.legacyWorkThrough ?? 0) ? transitionHistorical(state, action) : transition(state, action);
     if (next === state) throw Error("Invalid saved action");
     return next;
-  }, initial());
+  }, initial(policyForEnvelope(c).version));
 }
 export function readCampaign(): { campaign: Campaign | null; warning: string } {
   try {
@@ -53,6 +62,7 @@ export function readCampaign(): { campaign: Campaign | null; warning: string } {
 // Retain purchase and settlement boundaries. Replace the trailing progress
 // window between them so journal growth follows completed jobs, not UI ticks.
 export function recordAction(campaign: Campaign, state: ReturnType<typeof initial>, action: Action): Campaign {
+  if(policyForEnvelope(campaign).version!==(state.economyVersion??1))throw Error("Mismatched economy journal");
   const next = transition(state, action);
   if (next === state) return campaign;
   campaign = migrate(campaign);

@@ -83,7 +83,7 @@ describe("career campaign", () => {
 
   it("restores v2 multi-job state and rejects duplicated saved outcomes", () => {
     const events = [...firstEvents, secondEvents[0], { type: "hint" as const, jobId: second.id, index: 0 }, ...secondEvents.slice(1)];
-    const saved = { ...newCampaign(), events };
+    const saved = { ...newCampaign(1), events };
     expect(restore(JSON.parse(JSON.stringify(saved)))).toEqual(play(events));
     expect(restore(saved).career).toBe("Junior");
     expect(() => restore({ ...saved, events: [...events, secondEvents.at(-1)!] })).toThrow();
