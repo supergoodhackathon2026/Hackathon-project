@@ -40,3 +40,8 @@
 .ws-views .wsv-office:not([hidden]) .wsv-office-decor{animation:wsv-wall-enter 180ms ease-out;}
 @keyframes wsv-wall-enter{from{transform:scale(1.018);opacity:.86}to{transform:scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.ws-views .wsv-panel .ws-wall,.ws-views .wsv-panel .wsv-office-decor{animation:none!important;transition:none!important;}}
+
+@media(max-width:540px){
+  .ws-views .wsv-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+  .ws-views .wsv-toolbar button{min-width:0;font-size:12px;white-space:normal;}
+}

@@ -16,3 +16,17 @@
 .wsf-warning{color:#ffdd91;font-weight:600;}
 .wsf-ok{color:#a2dfc1;}
 .wsf-deny{color:#f1b1ad;}
+
+/* Preview controls only; real gameplay modules keep their own control styling. */
+.wsf-preview-shell :is(.wsd-workspace,.wsd-context,.wsv-office-content) button{font:inherit;min-height:32px;padding:6px 10px;color:#edf2f5;background:#344b5b;border:1px solid #708a9b;border-radius:3px;cursor:pointer;}
+.wsf-preview-shell :is(.wsd-workspace,.wsd-context,.wsv-office-content) button:hover:not(:disabled){background:#425f73;}
+.wsf-preview-shell :is(.wsd-workspace,.wsd-context,.wsv-office-content) button:disabled{opacity:.6;cursor:not-allowed;}
+.wsf-preview-shell :is(textarea,select,input:not([type="checkbox"])){font:inherit;color:#e8edf0;background:#202c35;border:1px solid #6b7c87;border-radius:3px;padding:7px;}
+.wsf-preview-shell :is(.wsd-workspace,.wsd-context,.wsv-office-content) :is(button,textarea,input,select):focus-visible{outline:2px solid #a9dbff;outline-offset:2px;}
+.wsf-preview-shell fieldset{border:1px solid #627581;padding:10px;display:flex;flex-wrap:wrap;align-items:center;gap:12px;}
+.wsf-preview-shell fieldset label{display:flex;align-items:center;gap:7px;}
+.wsf-preview-shell .wsd-workspace>label{display:block;margin:10px 0 5px;}
+.wsf-preview-shell .wsd-workspace>table{border-collapse:collapse;margin:8px 0;}
+.wsf-preview-shell .wsd-workspace>table :is(th,td){padding:6px;border-bottom:1px solid #435560;}
+.wsf-preview-shell .wsd-workspace>table th{background:#273640;}
+.wsf-preview-shell .wsd-workspace>textarea{resize:vertical;}

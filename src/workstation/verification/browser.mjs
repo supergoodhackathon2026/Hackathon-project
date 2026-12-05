@@ -22,14 +22,16 @@ try {
     const btn=name=>page.getByRole('button',{name,exact:true});
     const screen=page.getByRole('region',{name:'Computer display'});
     const notes=page.getByLabel('Investigation notes');
-    const shot=async (name,target)=>{await screen.evaluate(el=>{el.scrollTop=0;el.scrollLeft=0;});if(target&&width<850)await target.scrollIntoViewIfNeeded();await page.screenshot({path:out+'/'+width+'x'+height+'-'+name+'.png',animations:'disabled'});};
+    const shot=async (name,target)=>{await screen.evaluate(el=>{el.scrollTop=0;el.scrollLeft=0;});await page.locator('.wsd-workspace').evaluate(el=>{el.scrollTop=0;el.scrollLeft=0;});if(target&&width<850)await target.scrollIntoViewIfNeeded();await page.screenshot({path:out+'/'+width+'x'+height+'-'+name+'.png',animations:'disabled'});};
     await page.goto(url);await notes.waitFor();
     assert.ok(await screen.isVisible());
     assert.ok(await page.getByRole('button',{name:/Network topology/}).isDisabled());
     const geometry=await page.evaluate(()=>{const s=document.querySelector('.ws-scene'),m=document.querySelector('.ws-monitor'),a=document.querySelector('.ws-screen');const r=e=>{const b=e.getBoundingClientRect();return {width:b.width,height:b.height,x:b.x,y:b.y}};return {scene:r(s),frame:r(m),screen:r(a),bodyWidth:document.documentElement.scrollWidth,viewport:innerWidth};});
     assert.ok(geometry.bodyWidth<=width+1,JSON.stringify(geometry));
     assert.ok(geometry.screen.width>0&&geometry.screen.height>0);
-    assert.ok(geometry.frame.width*geometry.frame.height/(geometry.scene.width*geometry.scene.height)>.70);
+    assert.ok(geometry.frame.width*geometry.frame.height/(geometry.scene.width*geometry.scene.height)>.74);
+    if(width<=540){const nav=await page.locator('.wsd-nav').boundingBox();assert.ok(nav&&nav.height<=212,'Mobile launcher must not consume the display');}
+    if(width>=1280){assert.equal(await page.locator('.wsd-workspace').evaluate(el=>getComputedStyle(el).overflowY),'auto');}
     if(width>=1280)assert.equal(await page.locator('.ws-plaque:visible').count(),2);
     assert.ok(await page.locator('.ws-keyboard').evaluate(el=>getComputedStyle(el).pointerEvents==='none'));
     assert.ok(await page.locator('.ws-mouse').evaluate(el=>getComputedStyle(el).pointerEvents==='none'));

@@ -198,3 +198,20 @@
 /* Rail projection keeps both horizontal intent and vertical spacing within visible wall. */
 .ws-plaque{left:calc(var(--plaque-x,0)*12%);right:calc((1 - var(--plaque-x,0))*12%);height:min(50px,calc(var(--plaque-height,16)*1%));}
 .ws-plaque span{padding:18% 1px 0;}
+
+/* Replaceable local material/foreground assets; maintain a planar live aperture. */
+.ws-scene{--ws-keyboard-art:url('./assets/keyboard-perspective.svg');--ws-mouse-art:url('./assets/mouse-perspective.svg');--ws-desk-material:url('./assets/desk-grain.svg');--ws-wall-material:url('./assets/wall-plaster.svg');--ws-monitor-finish:none;}
+.ws-scene .ws-keyboard{background-image:var(--ws-keyboard-art);background-size:contain;}
+.ws-scene .ws-mouse{background-image:var(--ws-mouse-art);}
+.ws-scene[data-desk="oak"] .ws-desk,.ws-scene[data-desk="walnut"] .ws-desk,.ws-scene[data-desk="laminate"] .ws-desk{background-image:radial-gradient(ellipse at 53% 9%,#0005,transparent 47%),linear-gradient(180deg,#0003,transparent 28%,#ffffff11 58%,#0005),var(--ws-desk-material);}
+.ws-scene[data-wall="slate"] .ws-wall,.ws-scene[data-wall="sage"] .ws-wall{background-image:radial-gradient(ellipse at 12% 4%,rgba(var(--lamp),.35),transparent 63%),var(--ws-wall-material),linear-gradient(112deg,#535e60,var(--wall) 43%,#3b464a);}
+.ws-scene .ws-monitor::before{content:"";position:absolute;inset:0;background:var(--ws-monitor-finish) center / 100% 100% no-repeat;pointer-events:none;border-radius:inherit;}
+.ws-scene .ws-screen{z-index:1;}
+.ws-scene .ws-monitor-chin{z-index:2;}
+@media(min-width:1000px){.ws-monitor{left:6%;right:6%;top:1.5%;bottom:12%}.ws-wall-rail{width:4.8%;}.ws-computer{width:4.7%;}.ws-plant{width:5%;}.ws-shelf{width:4.7%;}}
+@media(max-width:540px){
+  .ws-scene:not([data-expanded="true"]) .ws-monitor{left:1.5%;right:1.5%;top:1%;bottom:9%;}
+  .ws-scene .ws-desk{inset:90% 0 0;}
+  .ws-scene :is(.ws-desk-pad,.ws-keyboard,.ws-mouse,.ws-monitor-stand){visibility:hidden;}
+}
+.ws-scene[data-expanded="true"] .ws-monitor{inset:0 0 34px;border-radius:0;padding:3px;}

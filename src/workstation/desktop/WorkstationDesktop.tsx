@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from 'react';
+import { useId, useEffect, useRef, type ReactNode } from 'react';
 import './workstation-desktop.css';
 
 export interface DesktopApplication {
@@ -63,6 +63,8 @@ export function WorkstationDesktop({
   verification, hints, documentation, completion
 }: WorkstationDesktopProps) {
   const lockPrefix=useId();
+  const workspace=useRef<HTMLElement>(null);
+  useEffect(()=>{if(workspace.current){workspace.current.scrollTop=0;workspace.current.scrollLeft=0;}},[activeApplicationId]);
   const active = availableApplication(applications, activeApplicationId);
   const achieved = job?.objectives.filter(objective => objective.achieved).length ?? 0;
   const choose = (id: string | null) => requestDesktopApplication(applications, id, onApplicationChange);
@@ -90,7 +92,7 @@ export function WorkstationDesktop({
           {!app.available && <small id={lockPrefix + '-lock-' + index} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
         </div>)}
       </nav>
-      <section className="wsd-workspace" aria-label="Active application">
+      <section ref={workspace} className="wsd-workspace" aria-label="Active application">
         {active ? <><div className="wsd-app-heading"><h2>{active.title}</h2><p>{active.description}</p></div>{children}</>
           : <>{activeApplicationId !== null && <p role="status">The requested application is unavailable.</p>}{homeContent ?? <p>Select an available security application to begin.</p>}</>}
         {job?.status === 'result' && completion && <section className="wsd-panel" aria-label="Completion summary">{completion}</section>}
