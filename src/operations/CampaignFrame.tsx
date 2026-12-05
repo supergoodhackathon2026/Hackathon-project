@@ -6,20 +6,24 @@ import type {Preferences} from "../preferences";
 import {createWorkstationAudio,type AudioSettings,type WorkstationAudio} from "../workstation/audio/workstationAudio";
 import {WorkstationPowerGate} from "../workstation/presentation/Presentation";
 import {Office} from "../OfficeView";
-import type {Action,State} from "../game";
+import {campaignComplete,type Action,type State} from "../game";
+import {objectiveVerification} from "./runtime";
+import {chooseCue,type CueSnapshot} from "../workstation/audio/cues";
 
-export function CampaignFrame({enabled,paused=false,preferences,onPreferencesChange,state,act,children,recognition}:{recognition?:ReactNode;enabled:boolean;paused?:boolean;preferences:Preferences;onPreferencesChange:(p:Preferences)=>void;state:State;act:(a:Action)=>void;children:ReactNode}) {
+export function CampaignFrame({enabled,paused=false,preferences,onPreferencesChange,state,act,children,recognition,recognitionIds=[],activeApplicationId=null}:{recognition?:ReactNode;recognitionIds?:readonly string[];activeApplicationId?:string|null;enabled:boolean;paused?:boolean;preferences:Preferences;onPreferencesChange:(p:Preferences)=>void;state:State;act:(a:Action)=>void;children:ReactNode}) {
   const [view,setView]=useState<WorkstationView>(preferences.defaultView);
   const [phase,setPhase]=useState<"starting"|"ready">("starting");
   const settings=preferences.audio;
   useEffect(()=>{setView(preferences.defaultView);},[preferences.defaultView]);
   const audio=useRef<WorkstationAudio|null>(null);
-  const last=useRef({career:state.career,completed:state.completed.length});
+  const snapshot:CueSnapshot={career:state.career,completed:state.completed.length,victory:campaignComplete(state),attempt:state.attempt,application:state.status==="active"?activeApplicationId:null,verified:state.operations&&state.status==="active"?objectiveVerification(state.operations).filter(o=>o.status==="verified").map(o=>o.id):[],recognition:recognitionIds};
+  const last=useRef(snapshot);
   useEffect(()=>{
-    if(state.career!==last.current.career)audio.current?.play("promotion");
-    else if(state.completed.length>last.current.completed)audio.current?.play("completion");
-    last.current={career:state.career,completed:state.completed.length};
-  },[state.career,state.completed.length]);
+    const cue=chooseCue(last.current,snapshot);last.current=snapshot;
+    if(!enabled||paused||state.balance<=0||settings.muted)return;
+    audio.current?.setSettings(settings);
+    if(cue)audio.current?.play(cue);
+  });
   useEffect(()=>()=>{audio.current?.dispose();},[]);
   useEffect(()=>{
     if(!enabled || paused || state.balance<=0)audio.current?.setSettings({...settings,muted:true});
@@ -38,7 +42,7 @@ export function CampaignFrame({enabled,paused=false,preferences,onPreferencesCha
     officeContent={<>{view==="office"&&recognition}<Office balance={state.balance} office={state.office} act={act} economyVersion={state.economyVersion}/></>}>
     <WorkstationPowerGate phase={phase} reduceMotion={preferences.reducedMotion} autoAdvanceMs={650} onContinue={()=>setPhase("ready")}>
       <div className="live-monitor">{view!=="office"&&recognition}{children}
-        <details className="panel"><summary>Workstation sound</summary><AudioControls settings={settings} onChange={changeAudio}/></details>
+        <details className="panel nsr-settings"><summary>Workstation sound</summary><AudioControls settings={settings} onChange={changeAudio}/><p className="nsx-audio-note">Sound is optional. Settings &amp; saves contains the same saved preferences.</p></details>
       </div>
     </WorkstationPowerGate>
   </WorkstationViews>;

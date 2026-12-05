@@ -17,10 +17,10 @@ const paths:Record<Achievement["art"],ReactNode>={
  complete:<><path d="M22 14h20v15c0 11-5 16-10 16s-10-5-10-16zM22 19H13v5c0 9 6 13 10 13M42 19h9v5c0 9-6 13-10 13M32 45v7M23 52h18"/><path d="m27 27 4 4 7-8"/></>,
 };
 export function AchievementArtwork({achievement}:{achievement:Achievement}){
- return <svg className="nsr-medal" viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+ return <svg className="nsr-medal" data-medal-group={achievement.group.toLowerCase()} data-medal-id={achievement.id} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
  <path className="nsr-medal-rim" d="M32 2 58 17v30L32 62 6 47V17z"/>
  <path className="nsr-medal-inset" d="M32 7 53 19v26L32 57 11 45V19z"/>
- <g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">{paths[achievement.art]}</g>
+ <path className="nsr-medal-highlight" d="M12 22 32 9 51 20M12 42 32 55 51 44" fill="none" strokeWidth="1.1"/><circle className="nsr-medal-pin" cx="32" cy="7" r="2"/><g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">{paths[achievement.art]}</g>
  </svg>;
 }
 export function AchievementCollection({achievements}:{achievements:readonly Achievement[]}){
@@ -31,12 +31,12 @@ export function AchievementCollection({achievements}:{achievements:readonly Achi
   <summary><span>Achievement collection</span><span className="nsr-count">{count} / {achievements.length} earned</span></summary>
   <div className="nsr-collection-body" aria-labelledby={id}>
    <h2 id={id}>Career recognition</h2>
-   <p>Earned through your existing campaign. Recognition only — no additional money, reputation or abilities.</p>
+   <p>Recognition only · no additional money, reputation or abilities.</p>
    <progress value={count} max={achievements.length} aria-label="Achievements earned"/>
    <div className="nsr-filters" role="group" aria-label="Filter achievements">{(["all","unlocked","locked"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==="all"?"All":f==="unlocked"?"Earned":"Locked"}</button>)}</div>
    <ul className="nsr-grid">{displayed.map(a=><li key={a.id} data-achievement={a.id} data-unlocked={String(a.unlocked)}>
      <AchievementArtwork achievement={a}/><div className="nsr-entry"><span className="nsr-group">{a.group}</span><h3>{a.name}</h3><p>{a.description}</p>
-     <div className="nsr-entry-progress"><span className="nsr-state">{a.unlocked?"Earned":"Locked"}</span><span>{a.current} / {a.target}</span></div>
+     <div className="nsr-entry-progress"><span className="nsr-state">{a.unlocked?"✓ Earned":"Locked"}</span><span>{a.target===1?(a.unlocked?"Complete":"Not yet"):`${a.current} / ${a.target}`}</span></div>
      {a.target>1&&<progress aria-label={a.name+" progress"} value={a.current} max={a.target}/>}</div>
    </li>)}</ul>
    {displayed.length===0&&<p>No {filter==="unlocked"?"earned":"locked"} achievements to display.</p>}
@@ -46,14 +46,14 @@ export function AchievementCollection({achievements}:{achievements:readonly Achi
 export function useRecognition(campaignId:string|null,achievements:readonly Achievement[],visible:boolean){
  const earned=achievements.filter(a=>a.unlocked).map(a=>a.id).join(",");
  const previous=useRef<RecognitionCursor>({campaignId,seen:earned?earned.split(","):[]});
- const [notice,setNotice]=useState<{campaignId:string|null;ids:string[]}|null>(null);
+ const [notice,setNotice]=useState<{campaignId:string|null;ids:string[];latestIds:string[]}|null>(null);
  const [paused,setPaused]=useState(false);
  useEffect(()=>{
   const changed=previous.current.campaignId!==campaignId;
   const {cursor,fresh}=recognitionDelta(previous.current,campaignId,earned?earned.split(","):[]);
   previous.current=cursor;
   if(changed||!visible){setNotice(null);setPaused(false);return;}
-  if(fresh.length){setNotice(old=>({campaignId,ids:[...new Set([...(old?.campaignId===campaignId?old.ids:[]),...fresh])]}));setPaused(false);}
+  if(fresh.length){setNotice(old=>({campaignId,ids:[...new Set([...(old?.campaignId===campaignId?old.ids:[]),...fresh])],latestIds:fresh}));}
  },[campaignId,earned,visible]);
  useEffect(()=>{
   if(!notice||paused)return;
@@ -61,13 +61,15 @@ export function useRecognition(campaignId:string|null,achievements:readonly Achi
   return ()=>window.clearTimeout(timer);
  },[notice,paused]);
  const items=visible&&notice?.campaignId===campaignId?achievements.filter(a=>notice.ids.includes(a.id)&&a.unlocked):[];
- return {items,dismiss:()=>{setNotice(null);setPaused(false);},setPaused};
+ const announcement=items.filter(a=>notice?.latestIds.includes(a.id));
+ return {items,announcement,dismiss:()=>{setNotice(null);setPaused(false);},setPaused};
 }
 export function RecognitionNotice({items,dismiss,setPaused}:{items:readonly Achievement[];dismiss:()=>void;setPaused:(paused:boolean)=>void}){
+ useEffect(()=>()=>setPaused(false),[setPaused]);
  if(!items.length)return null;
  return <aside className="nsr-notice" aria-label="New career recognition" onFocus={()=>setPaused(true)} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setPaused(false);}}>
   <AchievementArtwork achievement={items[0]}/><div><strong>{items.length===1?"Achievement earned":items.length+" achievements earned"}</strong><p>{items.map(a=>a.name).join(" · ")}</p></div>
-  <button type="button" onClick={dismiss} aria-label="Dismiss achievement notification">Dismiss</button>
+  <button type="button" onClick={e=>{const focused=document.activeElement===e.currentTarget;dismiss();if(focused){const toolbar=document.querySelector<HTMLButtonElement>('.wsv-toolbar button[aria-pressed="true"]');const summary=[...document.querySelectorAll<HTMLElement>(".nsr-collection summary")].find(el=>el.getClientRects().length>0);(summary??toolbar)?.focus({preventScroll:true});}}} aria-label="Dismiss achievement notification">Dismiss</button>
  </aside>;
 }
 export function RecognitionAnnouncement({items}:{items:readonly Achievement[]}){
