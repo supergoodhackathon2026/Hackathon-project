@@ -33,7 +33,7 @@ try{
  const verify=async()=>{await app("Verify & file");await click("Verify configuration");};
  const assertStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll('.wsd-objectives li')).some(el=>el.textContent.includes(title)&&el.getAttribute('data-verification')===status),{title,status});
  const panelStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll('.operation-verification li')).some(el=>el.textContent.includes(title)&&el.getAttribute('data-verification')===status),{title,status});
- const file=async reward=>{await verify();await click("File service report");await heading("Exceptional");await visible(page.getByText("100/100 · $"+reward.toLocaleString("en-US")+" settlement",{exact:true}));await click("Return to dashboard");};
+ const file=async reward=>{await verify();await click("File service report");await heading("Exceptional");await visible(page.getByText("100/100 · $"+reward.toLocaleString("en-US")+" settlement",{exact:true}));if(reward===300)await capture("results",".ws-scene");await click("Return to dashboard");};
  const balance=async value=>visible(page.locator(".mastRight").filter({hasText:"$"+value.toLocaleString("en-US")}));
  const acceptSummit=async reward=>{const offer=page.locator(".contract-offer").filter({hasText:"Summit Assurance Group"});assert.equal(await offer.locator(".contract-terms dd").last().innerText(),"$"+reward.toLocaleString("en-US"));await offer.getByRole("button",{name:"Accept offer",exact:true}).click();};
  const saved=async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
@@ -72,7 +72,7 @@ try{
        if(data.towerArtwork){assert.ok(data.towerArtwork.applied,JSON.stringify(data.towerArtwork));assert.equal(data.towerArtwork.position,data.towerArtwork.expected);}
        if(name.startsWith('shop')){assert.ok(data.shopArtwork?.length===3&&data.shopArtwork.every(Boolean),JSON.stringify(data));assert.equal(data.shopStates.filter(s=>s.status==='equipped').length,1);assert.ok(data.shopStates.every(s=>s.status&&s.label&&s.button));}
        if(data.decorArtwork){assert.ok(data.decorArtwork.applied,JSON.stringify(data.decorArtwork));assert.equal(data.decorArtwork.position,data.decorArtwork.expected);}
-       if(['dashboard','normal','identity','network','expanded','verification','premium-seated','incident-response','administration'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
+       if(['dashboard','normal','identity','network','expanded','verification','premium-seated','incident-response','administration','results'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
      await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
      console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,roomImage:data.roomImage,responses:data.localResponses,documentWidth:data.documentWidth}));
    }

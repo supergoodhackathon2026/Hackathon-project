@@ -14,3 +14,6 @@ Shared generated props and empty frame across wider room, shop and seated view. 
 
 ## Verification
 Baseline run 47553927106 / artifact 15946817874 (163 tests, build, seven jobs, 84 actual PNGs, 80 geometry captures). Dedicated branch-only workflow tests full real campaign, all previous interactions and geometry, new room dimensions, prop decodes and computed applied cell, shop statuses, incident and administration captures. Final exact results recorded on review PR. No merges by RD6.
+
+## Game identity and tool styling checkpoint
+Menu uses the actual local room plate as full-height environment with a dark readability overlay, existing title/buttons and case-file content. Dashboard/report/contract density, tabular finance, ending statistics, award framing, and existing result controls styled without editing main.tsx, victory/bankruptcy components, state, timers, objective checks, or tool components. Shared scoped styles cover Identity, Network, Incident Response and System Admin existing selectors. Textual verification status remains authoritative and distinct. No new animation/audio. The browser capture includes actual report result, incident-response and administration tool states in addition to all previously verified screenshots. 
