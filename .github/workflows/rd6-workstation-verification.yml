@@ -1,0 +1,41 @@
+name: RD6 workstation verification
+on:
+  push:
+    branches: [development/workstation-usability]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: rd6-workstation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  workstation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Build standalone workstation preview
+        run: node node_modules/vite/bin/vite.js build --config src/workstation/verification/vite.config.mjs
+      - name: Install isolated Chromium tooling
+        run: npm install --prefix "$RUNNER_TEMP/rd6-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - name: Install Chromium
+        run: node "$RUNNER_TEMP/rd6-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Verify workstation and capture screenshots
+        run: WORKSTATION_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd6-browser/node_modules/playwright/index.mjs" node src/workstation/verification/browser.mjs
+      - name: Upload actual browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: workstation-browser-${{ github.sha }}
+          path: workstation-artifacts/
+          if-no-files-found: ignore
+          retention-days: 7
