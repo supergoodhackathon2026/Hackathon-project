@@ -8,7 +8,7 @@ This README was updated through ChatGPT to verify repository write access.
 
 ## Project status
 
-Planning and idea selection are in progress.
+The initial playable build contains one beginner cybersecurity investigation.
 
 ## Play the initial build
 

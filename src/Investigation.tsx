@@ -107,6 +107,7 @@ export function Investigation({ state, act }: Props) {
                 <label key={q.id}>
                   {q.label}
                   <select
+                    aria-label={q.label}
                     required
                     value={state.answers[q.id] ?? ""}
                     onChange={(e) =>
