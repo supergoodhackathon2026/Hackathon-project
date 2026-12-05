@@ -47,12 +47,47 @@ try{
  await click("Return to workstation");assert.equal(await page.locator(".ws-scene").getAttribute("data-desk"),"carbon");
  await balance(450);
  await open();
+ // Optional introductory guide: the adapter is mounted only in the integration test build.
+ const tutorial=page.getByRole("region",{name:"Optional beginner tutorial"});
+ const tutorialMounted=await tutorial.count()>0;
+ if(tutorialMounted){
+   const before=(await saved()).events.filter(e=>e.type!=="work");
+   await click("Start tutorial");await visible(tutorial.getByRole("heading",{name:"Read the client ticket"}));
+   await click("Next step");await visible(tutorial.getByRole("heading",{name:"Open an application"}));
+   await click("Skip tutorial");await visible(btn("Open beginner tutorial"));
+   await click("Open beginner tutorial");
+   for(let i=0;i<6;i++)await click("Next step");
+   await visible(tutorial.getByRole("heading",{name:"File your work"}));
+   await click("Finish tutorial");await visible(btn("Open beginner tutorial"));
+   assert.deepEqual((await saved()).events.filter(e=>e.type!=="work"),before);
+   console.log("PASS optional guide: start, step, skip, reopen, finish; no campaign actions");
+ }
  const inbox=page.getByRole("region",{name:"Client inbox"});
  const ticket=inbox.locator(".wsi-ticket");
  const briefing=await ticket.locator(":scope > p").last().innerText();
  const requirements=await ticket.getByRole("heading",{name:"Business requirements"}).locator("xpath=following-sibling::ul[1]").innerText();
  assert.notEqual(briefing.trim(),requirements.trim());
  await app("Identity desk");
+ const logs=page.getByRole("region",{name:"Authentication log viewer"});
+ const rows=logs.locator("tbody tr");
+ const eventsBeforeLogs=(await saved()).events.filter(e=>e.type==="operate").length;
+ assert.equal(await rows.count(),3);
+ await logs.getByLabel("Chronological order").selectOption("oldest");
+ assert.deepEqual(await rows.locator("td:first-child").allTextContents(),["02:07","02:14","08:01"]);
+ await logs.getByLabel("Login outcome").selectOption("denied");
+ assert.equal(await rows.count(),1);
+ await click("Inspect event denied");await visible(logs.getByText("No session",{exact:true}));
+ assert.equal(await btn("Inspect linked session").count(),0);
+ await click("Clear filters");
+ await logs.getByLabel("Account filter").selectOption("owner");assert.equal(await rows.count(),2);
+ await logs.getByLabel("Device filter").selectOption({label:"Tablet browser"});assert.equal(await rows.count(),1);
+ await logs.getByLabel("Search records").fill("no match");assert.equal(await rows.count(),0);
+ await logs.getByLabel("Search records").fill("tablet 02:14");assert.equal(await rows.count(),1);
+ await btn("Inspect event remote").focus();await page.keyboard.press("Enter");
+ await visible(logs.getByRole("article",{name:"Selected authentication event"}));
+ await click("Inspect linked session");await visible(page.locator('[data-session-id="tablet"].identity-selected'));
+ assert.equal((await saved()).events.filter(e=>e.type==="operate").length,eventsBeforeLogs);
+ console.log("PASS authentication log filters, chronology, search, event inspection and linked session; no mutations");
  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
    await page.setViewportSize({width,height});await page.locator(".ws-scene").scrollIntoViewIfNeeded();
    await app("Client records");await app("Identity desk");
@@ -78,12 +113,16 @@ try{
  await click("Office management");await click("Return to workstation");
  await assertStatus(managed,"verified");await assertStatus(recovery,"verified");
  await page.reload();await click("Continue Game");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
+ if(tutorialMounted){await visible(btn("Open beginner tutorial"));assert.equal(await btn("Start tutorial").count(),0);}
  await app("Identity desk");await click("Accounts");await click("Disable account");
  await assertStatus(managed,"invalidated");await assertStatus(rotated,"verified");await assertStatus(recovery,"invalidated");
  await app("Verify & file");await panelStatus(managed,"invalidated");assert.equal(await btn("File service report").count(),0);
  await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
  console.log("PASS persistent objective confirmations across actions, applications, office, reload and actual invalidation");
  await app("Identity desk");await click("Accounts");await click("Enable account");await click("Reset credentials");
+ await click("Sessions");const beforeRejected=(await saved()).events.filter(e=>e.type==="operate").length;
+ await click("Restore owner access · Tablet browser");await visible(page.getByText(/No change applied: Owner confirmation/));
+ assert.equal((await saved()).events.filter(e=>e.type==="operate").length,beforeRejected);
  await click("Recovery");await assertStatus(recovery,"attention");await click("Sessions");await click("Restore owner access · Managed laptop");
  await assertStatus(managed,"attention");await verify();await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
  const historyBeforeRepeat=await saved();await click("Verify configuration");await visible(page.getByText("Checks still current.",{exact:true}));assert.equal((await saved()).events.filter(e=>e.type==="operate").length,historyBeforeRepeat.events.filter(e=>e.type==="operate").length);
@@ -103,9 +142,28 @@ try{
  const premium=page.locator(".contract-offer").filter({has:page.getByRole("button",{name:"Accept offer",exact:true,disabled:false})}).first();
  assert.equal(await premium.locator(".contract-terms dd").last().innerText(),"$620");
  await premium.getByRole("button",{name:"Accept offer",exact:true}).click();
- await app("Identity desk");await click("Sessions");await click("Revoke · Lost tablet");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
- await app("Application grants");await choose("Mailbox authentication","Passkey");await choose("DocSort Demo","Revoked");
+ await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
+ await verify();await assertStatus("Approved calendar sync works","verified");
+ await app("Application grants");
+ const grantPanel=page.getByRole("region",{name:"Account authentication and application access"});
+ if(tutorialMounted){
+   await visible(grantPanel.getByRole("heading",{name:"Connected applications"}));
+   await visible(grantPanel.getByText("Mail data · contacts",{exact:true}));
+ }
+ await choose("Mailbox authentication","Passkey");await choose("DocSort Demo","Revoked");
+ await assertStatus("Approved calendar sync works","verified");
+ if(tutorialMounted)await visible(grantPanel.getByText("No current application access",{exact:true}));
+ await choose("Calendar Desk","Full mailbox");await assertStatus("Approved calendar sync works","invalidated");
+ await choose("Calendar Desk","Calendar read");await assertStatus("Approved calendar sync works","invalidated");
+ await verify();await assertStatus("Approved calendar sync works","verified");
+ await assertStatus("Mailbox requires strong authentication","verified");
+ await assertStatus("Retired app has no grant","verified");
+ await page.reload();await click("Continue Game");await assertStatus("Approved calendar sync works","verified");
+ await app("Application grants");assert.equal(await page.getByLabel("Mailbox authentication",{exact:true}).inputValue(),"Passkey");
+ assert.equal(await page.getByLabel("DocSort Demo",{exact:true}).inputValue(),"Revoked");
+ if(tutorialMounted)await page.screenshot({path:dir+"/personal-access-settings.png"});
  await page.clock.runFor(66000);await file(620);
+ console.log("PASS personal access scope changes, invalidation/recheck, reload and original settlement");
  await page.getByText(/^Financial transactions \(/).click();await visible(page.locator(".entry").filter({hasText:"Kit Rowan · After-hours access"}).filter({hasText:"$33"}).first());console.log("PASS 3 personal: competing contract, corrected grants and concurrent employee time");
  const archive=async (f,ids)=>{
    const data=JSON.parse(await readFile(new URL("../src/"+f,import.meta.url),"utf8"));
