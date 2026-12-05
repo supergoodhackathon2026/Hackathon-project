@@ -3,10 +3,10 @@ import { initial, job, transition, transitionHistorical, type Action } from "./g
 // Keep the storage slot so existing installations can resume their v1 campaign.
 // The envelope, not the historical key suffix, defines the actual schema.
 export const key = "night-shift.campaign.v1";
-export type Campaign = { version: 2; id: string; events: Action[]; legacyWorkThrough?: number };
+export type Campaign = { version: 2; experience?:"operations-v1"; id: string; events: Action[]; legacyWorkThrough?: number };
 type LegacyCampaign = { version: 1; id: string; events: Action[] };
 export function newCampaign(): Campaign {
-  return { version: 2, id: crypto.randomUUID(), events: [], legacyWorkThrough: 0 };
+  return { version: 2, experience:"operations-v1", id: crypto.randomUUID(), events: [], legacyWorkThrough: 0 };
 }
 export function migrate(value: unknown): Campaign {
   const c = value as Campaign | LegacyCampaign;

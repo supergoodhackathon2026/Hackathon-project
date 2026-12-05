@@ -1,3 +1,5 @@
+import { begin, perform, inspect, type Session, type Operation } from "./operations/runtime";
+import { scenarios } from "./operations/scenarios";
 import { initialContracts, transitionContracts, settlementForReport, afterReport, type ContractAction, type ContractState, type AcceptedContract } from "./contracts/contracts";
 import { awardCompletedPlaques, initialOffice, transitionOffice, type OfficeAction, type OfficeState } from "./office-state";
 import { hire, advance, assignIdle, type WorkTime, type Assistant } from "./assistants";
@@ -11,6 +13,7 @@ export const money = (value: number) =>
 // Unscoped actions are accepted only for the original Northline job for v1 compatibility.
 // All new UI actions carry a job ID, preventing stale cross-job submissions and charges.
 export type Action = (
+  | { type:"operate";attempt:number;revision:number;moduleId:"operations";schemaVersion:1;payload:Operation }
   | WorkTime
   | ContractAction
   | OfficeAction
@@ -21,10 +24,11 @@ export type Action = (
   | { type: "hint"; index: number }
   | { type: "submit"; attempt: number }
   | { type: "simulation"; attempt:number; step:number; action:PatchAction }
-) & { jobId?: string };
+) & { jobId?: string; experience?:"operations-v1"; revision?:number };
 export type Transaction = { id: string; label: string; amount: number };
 export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract };
 export type State = {
+  operations?: Session;
   contracts: ContractState;
   office: OfficeState;
   assistants: Assistant[];
@@ -91,7 +95,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
     const contracts = transitionContracts(s.contracts, s, a);
     if (contracts === s.contracts) return s;
     if (a.type === "declineContract") return { ...s, contracts };
-    const started = transitionWithRankCap(s, { type: "start", jobId: a.jobId }, rankCap);
+    const started = transitionWithRankCap(s, { type: "start", jobId: a.jobId, experience:a.experience }, rankCap);
     if (started === s || started.status !== "active" || started.activeJobId !== a.jobId ||
         started.attempt !== contracts.accepted?.initialAttempt) return s;
     return { ...started, contracts };
@@ -107,12 +111,31 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
     if (s.contracts.accepted || s.status === "active" || (s.status === "result" && s.result?.tier === "Failed") ||
         !eligibleJobs(s).some(j => j.id === id)) return s;
     return { ...s, activeJobId: id, status: "active", attempt: s.attempt + 1,
-      answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
+      operations:a.experience==="operations-v1" && scenarios[id]?begin(id,s.attempt+1):undefined, answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
   }
   if (s.activeJobId !== id || s.completed.includes(id)) return s;
   if (a.type === "retry" && s.status === "result" && s.result?.tier === "Failed")
-    return { ...s, status: "active", attempt: s.attempt + 1, result: null, ...(definition.kind==="simulation"?{simulation:{...patchInitial(),hints:s.hints},simulationStep:0}:{}) };
+    return { ...s, status: "active", attempt: s.attempt + 1, result: null, operations:s.operations?{...s.operations,attempt:s.attempt+1,state:{...s.operations.state,verified:false}}:undefined, ...(definition.kind==="simulation"?{simulation:{...patchInitial(),hints:s.hints},simulationStep:0}:{}) };
   if (s.status !== "active") return s;
+  if (s.operations) {
+    const session=s.operations;
+    if (a.jobId!==id || a.revision!==session.revision) return s;
+    if(a.type==="operate"){
+      if(a.attempt!==s.attempt||a.moduleId!==session.moduleId||a.schemaVersion!==session.schemaVersion)return s;
+      const next=perform(session,a.payload);
+      return next===session?s:{...s,operations:next};
+    }
+    if(a.type==="submit"){
+      if(a.attempt!==s.attempt||!session.state.verified)return s;
+      const assessment=inspect(session);
+      // Every mandatory safety/service check must pass for client acceptance.
+      const ok=assessment.objectives.every(o=>o.achieved);
+      const tier=definition.tiers.find(t=>t.name===(ok?"Exceptional":"Failed"))!;
+      return settle(s,{score:ok?assessment.score:Math.min(59,assessment.score),tier:tier.name,reputation:tier.reputation,
+        delta:ok?definition.maxReward:-Math.round(definition.maxReward*definition.failureRate)});
+    }
+    if(a.type!=="hint" || a.index>=scenarios[id].hints.length)return s;
+  }
   if(definition.kind==="simulation" && a.type==="simulation"){
     const p=s.simulation;
     if(!p||a.attempt!==s.attempt||a.step!==s.simulationStep||!a.action||typeof a.action!=="object")return s;

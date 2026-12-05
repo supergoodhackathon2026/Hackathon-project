@@ -17,7 +17,9 @@ try{
  const visible=l=>l.waitFor({state:"visible"});
  const record=id=>page.locator(".record").filter({has:page.locator("code").filter({hasText:new RegExp("^"+id+"$")})});
  const search=page.getByRole("searchbox",{name:"Search evidence"});
- await page.goto(origin);await click("New Game");await click("Open job");
+ await page.goto(origin);// Exercise existing questionnaire campaigns through the real legacy-save path.
+  await page.evaluate(()=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify({version:2,id:"legacy-browser",legacyWorkThrough:0,events:[]})));
+  await page.reload();await click("Continue Game");await click("Open job");
  await click("Beginner tutorial");
  await visible(page.getByRole("heading",{name:"Think like an investigator"}));
  assert.equal(await page.evaluate(()=>document.activeElement?.textContent),"Think like an investigator");

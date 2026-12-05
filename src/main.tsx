@@ -12,6 +12,9 @@ import { ContractBoard, ContractTerms } from "./contracts/ContractBoard";
 import type { ContractAction } from "./contracts/contracts";
 import { BankruptcyCutscene } from "./BankruptcyCutscene";
 import { CampaignVictory } from "./CampaignVictory";
+import {OperationsDesk} from "./operations/OperationsDesk";
+import {CampaignFrame} from "./operations/CampaignFrame";
+import {inspect} from "./operations/runtime";
 import "./style.css";
 
 function App() {
@@ -30,7 +33,7 @@ function App() {
     });
   }
   async function selectContract(action: ContractAction) {
-    const ok = await update(action);
+    const ok = await update({...action, experience:campaign?.experience});
     setContractNotice(ok ? "" : "Offer no longer available. Review the current quotes and try again.");
     if (ok && action.type === "acceptContract") setScreen("case");
   }
@@ -53,7 +56,7 @@ function App() {
             : state.career + " / " + money(state.balance)}
         </span>
       </header>
-      <main>
+      <main className={!menu && campaign?.experience && !confirm ? "live-campaign" : undefined}>
         {warning && (
           <p role="status" className="notice">
             {warning}
@@ -116,7 +119,7 @@ function App() {
             </aside>
           </div>
         ) : (
-          <>
+          <CampaignFrame key={campaign!.id} enabled={!!campaign?.experience && screen!=="office"} state={state} act={a=>void update(a)}>
             {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
               {screen !== "dashboard" && (
@@ -134,7 +137,7 @@ function App() {
               <Office key={campaign!.id} balance={state.balance} office={state.office} act={action => void update(action)} />
             ) : screen === "case" && state.status === "active" ? (
               <><ContractTerms contract={state.contracts.accepted} job={job} />
-              {job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
+              {state.operations ? <OperationsDesk key={state.attempt} state={state} act={update}/> : job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
             ) : screen === "case" && state.result ? (
               <section className="panel">
                 <p className="eyebrow">Report review / {job.id.toUpperCase()}</p>
@@ -144,7 +147,8 @@ function App() {
                   settlement
                 </p>
                 <ContractTerms contract={state.result.contract ?? null} job={job} settled />
-                {job.kind==="investigation" && <InvestigationFeedback state={state} job={job} />}
+                {state.operations && <section><h2>Service verification report</h2><p>{state.result.tier==="Failed"?"Client requirements remain open. Revise the configuration and verify again.":"The client accepted the verified service configuration."}</p><ul>{inspect(state.operations).objectives.map(o=><li key={o.id}>{o.achieved?"Passed":"Unresolved"} · {o.feedback}</li>)}</ul></section>}
+                {!state.operations && job.kind==="investigation" && <InvestigationFeedback state={state} job={job} />}
                 {job.kind==="simulation" && <p>{state.simulation?.feedback} · Rejected deployments: {state.simulation?.mistakes}</p>}
                 <div className="actions">
                   {state.result.tier === "Failed" && (
@@ -224,7 +228,7 @@ function App() {
                 </details>
               </>
             )}
-          </>
+          </CampaignFrame>
         )}
       </main>
     </>

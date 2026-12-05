@@ -42,7 +42,9 @@ try {
   const northline=JSON.parse(await readFile(new URL("../src/access-case.json",import.meta.url),"utf8"));
   const network=JSON.parse(await readFile(new URL("../src/network-case.json",import.meta.url),"utf8"));
   await page.goto(origin);
-  await click("New Game");
+  // Exercise existing questionnaire campaigns through the real legacy-save path.
+  await page.evaluate(()=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify({version:2,id:"legacy-browser",legacyWorkThrough:0,events:[]})));
+  await page.reload();await click("Continue Game");
   await expectBalance("$1,000");
   await click("Office");
   await visible(page.getByRole("heading",{name:"Office studio"}));

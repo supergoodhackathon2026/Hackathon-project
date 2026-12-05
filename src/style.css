@@ -322,3 +322,13 @@ summary {
     overflow-wrap: anywhere;
   }
 }
+
+main.live-campaign { max-width: none; padding: 0; }
+.live-monitor { min-width: 0; background: #15211c; color: #e5efea; }
+.live-monitor > .topnav { padding: .5rem; margin: 0; }
+.live-monitor > .pagehead, .live-monitor > .panel, .live-monitor > .stats, .live-monitor > .contract-board { margin: .75rem; }
+.live-monitor h1 { font-size: clamp(1.5rem,3vw,2.3rem); }
+.live-monitor .wsd-workspace { container-type: inline-size; }
+@container (max-width: 520px) {
+  .live-monitor .identity-controls, .live-monitor .ir-layout, .live-monitor .ns-system-layout { display: flex; flex-direction: column; }
+}

@@ -79,7 +79,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false}:Ide
         </>}
         {view==="Security settings"&&<>
           <dl className="identity-facts"><div><dt>Authentication</dt><dd>{account.mfa==="off"?"Password only":account.mfa==="passkey"?"Passkey":"Authenticator"}</dd></div><div><dt>Credential status</dt><dd>{account.credentialExposed?"Exposure reported":"No unresolved exposure"}</dd></div><div><dt>Recovery</dt><dd>{definition.recoveryOptions.find(r=>r.id===account.recoveryId)?.label}</dd></div></dl>
-          <p>Review credential and recovery settings in their respective tools. MFA and app-permission management are the next identity-tool checkpoint.</p>
+          <p>Review credential and recovery settings in their respective tools.</p>
           <div className="identity-controls"><button type="button" onClick={()=>setView("Accounts")}>Account controls</button><button type="button" onClick={()=>setView("Recovery")}>Recovery controls</button></div>
         </>}
       </section>}
