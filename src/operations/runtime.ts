@@ -5,13 +5,16 @@ import { initialEvidenceState, applyEvidenceAction, type EvidenceAction } from "
 import { createSystemState, applyProcessAction, processStatuses, type ProcessAction } from "../simulations/system-admin/model";
 import { scenarios, identityConfig, evidenceFor, topologyFor, automationCatalog } from "./scenarios";
 
+export type ObjectiveVerificationStatus = "unverified" | "verified" | "attention" | "invalidated";
+type ObjectiveSnapshot = { signature:string; passed:boolean; invalidated:boolean };
+type VerificationHistory = { attempt:number; objectives:Record<string,ObjectiveSnapshot> };
 function initialProgress(id:string) {
   const config=scenarios[id];
   return {
     settings:Object.fromEntries(Object.entries(config.settings).map(([key,s])=>[key,s.initial])),
     identity:config.tools.includes("Identity desk")?initialIdentity(identityConfig(id)):null,
     evidence:initialEvidenceState(),network:initialTopologyState(),system:createSystemState(),
-    timeline:[] as string[], verified:false, message:"Review the client requirements, then inspect the systems."
+    timeline:[] as string[], verified:false, verification:null as VerificationHistory|null, message:"Review the client requirements, then inspect the systems."
   };
 }
 export type Session = SimulationSession<ReturnType<typeof initialProgress>>;
@@ -67,55 +70,94 @@ export function perform(session:Session,op:Operation):Session {
       default:return session;
     }
   }
-  return {...session,revision:session.revision+1,state:{...updated,verified:op.tool==="verify"}};
+  // Keep the historical final-verification gate and accepted-event/revision
+  // semantics intact. Objective confirmations are independent of that gate.
+  const previous=s.verification?.attempt===session.attempt?s.verification.objectives:{};
+  const current=objectiveChecks({...session,state:updated});
+  const objectives:Record<string,ObjectiveSnapshot>={};
+  for(const check of current){
+    const old=previous[check.id];
+    if(op.tool==="verify")objectives[check.id]={signature:check.signature,passed:check.achieved,invalidated:false};
+    else if(old) objectives[check.id]=old.passed && (old.signature!==check.signature || !check.achieved)
+      ? {...old,invalidated:true}:old;
+  }
+  return {...session,revision:session.revision+1,state:{...updated,verified:op.tool==="verify",
+    verification:{attempt:session.attempt,objectives}}};
 }
-export function inspect(session:Session):Evaluation {
+// Relevant values are deliberately scoped to each service check, not the
+// entire tool state. A changed passing configuration (e.g. MFA method or
+// credential version) requires another verification even if still acceptable.
+// Do not include navigation/feedback/inspection unrelated to this objective.
+function objectiveChecks(session:Session) {
   const {jobId:id,state:s}=session,p=s.settings,owner=s.identity?.accounts[0];
-  const checks:[string,boolean][]=[];
-  const check=(label:string,ok:boolean)=>{checks.push([label,ok]);};
+  const checks:{id:string;feedback:string;achieved:boolean;signature:string}[]=[];
+  const check=(feedback:string,achieved:boolean,...values:unknown[])=>{
+    checks.push({id:id+"/"+checks.length,feedback,achieved,signature:JSON.stringify(values)});
+  };
   if(s.identity && owner){
-    check("Unrecognized device has no access",!s.identity.sessions.find(x=>x.id==="tablet")!.active);
-    check("Verified devices retain access",s.identity.sessions.filter(x=>x.id!=="tablet").every(x=>x.active));
-    check("Owner controls account recovery",owner.enabled&&owner.recoveryId==="backup");
-    if(id==="nd-014")check("Exposed credential rotated",!owner.credentialExposed);
+    const tablet=s.identity.sessions.find(x=>x.id==="tablet")!;
+    const managed=s.identity.sessions.filter(x=>x.id!=="tablet");
+    check("Unrecognized device has no access",!tablet.active,tablet.active);
+    check("Verified devices retain access",managed.every(x=>x.active),managed.map(x=>[x.id,x.active]));
+    check("Owner controls account recovery",owner.enabled&&owner.recoveryId==="backup",owner.enabled,owner.recoveryId);
+    if(id==="nd-014")check("Exposed credential rotated",!owner.credentialExposed,owner.credentialExposed,owner.credentialVersion);
     else{
-      check("Mailbox requires strong authentication",p.mfa==="Passkey"||p.mfa==="Authenticator");
-      check("Retired app has no grant",p.grant==="Revoked");
-      check("Approved calendar sync works",p.calendar==="Calendar read");
+      check("Mailbox requires strong authentication",p.mfa==="Passkey"||p.mfa==="Authenticator",p.mfa,owner.mfa);
+      check("Retired app has no grant",p.grant==="Revoked",p.grant);
+      check("Approved calendar sync works",p.calendar==="Calendar read",p.calendar);
     }
   }
   if(id==="network-021"){
-    check("Wireless access point inspected",s.network.inspectedDevices.includes("guest-ap"));
-    check("Guests use a separate segment",p.vlan==="Guest VLAN");
-    check("Guest inventory probe blocked",p.vlan==="Guest VLAN"&&p.guest==="Deny");
-    check("Staff inventory probe delivered",p.staff==="Allow");
-    check("Visitor web probe delivered",p.web==="Allow");
+    const inspected=s.network.inspectedDevices.includes("guest-ap");
+    check("Wireless access point inspected",inspected,inspected);
+    check("Guests use a separate segment",p.vlan==="Guest VLAN",p.vlan);
+    check("Guest inventory probe blocked",p.vlan==="Guest VLAN"&&p.guest==="Deny",p.vlan,p.guest);
+    check("Staff inventory probe delivered",p.staff==="Allow",p.staff);
+    check("Visitor web probe delivered",p.web==="Allow",p.web);
   }
   const required=scenarios[id].timeline;
   if(required.length){
-    check("Incident evidence preserved",required.every(id=>s.evidence.preserved.some(r=>r.id===id)));
-    check("Chronology matches the linked incident",s.timeline.length===required.length&&required.every((r,i)=>s.timeline[i]===r));
-    check("Compromised endpoint isolated",p.endpoint==="Isolated");
-    check("Unauthorized session revoked",p.session==="Revoked");
-    if(id==="breach-047")check("Dispatch routing remains available",p.critical==="Connected");
+    const preserved=required.map(id=>s.evidence.preserved.find(r=>r.id===id)?.snapshot??null);
+    check("Incident evidence preserved",required.every(id=>s.evidence.preserved.some(r=>r.id===id)),preserved);
+    check("Chronology matches the linked incident",s.timeline.length===required.length&&required.every((r,i)=>s.timeline[i]===r),s.timeline);
+    check("Compromised endpoint isolated",p.endpoint==="Isolated",p.endpoint);
+    check("Unauthorized session revoked",p.session==="Revoked",p.session);
+    if(id==="breach-047")check("Dispatch routing remains available",p.critical==="Connected",p.critical);
     else{
-      check("Lab console inspected",s.network.inspectedDevices.includes("staff-pc"));
-      check("External transfer blocked",p.exfil==="Deny");
-      check("Institutional backup available",p.backup==="Allow");
-      check("Exams available",p.exam==="Running");
+      const inspected=s.network.inspectedDevices.includes("staff-pc");
+      check("Lab console inspected",inspected,inspected);
+      check("External transfer blocked",p.exfil==="Deny",p.exfil);
+      check("Institutional backup available",p.backup==="Allow",p.backup);
+      check("Exams available",p.exam==="Running",p.exam);
     }
   }
   if(id==="ai-073"){
     const status=processStatuses(automationCatalog,s.system);
-    check("Unsafe outbound process suspended",status.send==="suspended");
-    check("Approved drafting and indexing available",status.index==="running"&&status.draft==="running");
-    check("External delivery permission removed",p.grant==="Deny");
-    check("Human approval required",p.policy==="Human review");
-    check("Unapproved queue contained",p.queue==="Quarantined");
+    check("Unsafe outbound process suspended",status.send==="suspended",status.send);
+    check("Approved drafting and indexing available",status.index==="running"&&status.draft==="running",status.index,status.draft);
+    check("External delivery permission removed",p.grant==="Deny",p.grant);
+    check("Human approval required",p.policy==="Human review",p.policy);
+    check("Unapproved queue contained",p.queue==="Quarantined",p.queue);
   }
-  const objectives=checks.map(([label,ok],i)=>({id:id+"/"+i,achieved:ok,feedback:label,
-    earnedPoints:ok?Math.floor(100/checks.length)+(i<100%checks.length?1:0):0}));
-  return {objectives,score:objectives.reduce((sum,o)=>sum+o.earnedPoints,0),readyToSubmit:s.verified,feedback:[]};
+  return checks;
+}
+export function inspect(session:Session):Evaluation {
+  const checks=objectiveChecks(session);
+  const objectives=checks.map(({id,feedback,achieved},i)=>({id,achieved,feedback,
+    earnedPoints:achieved?Math.floor(100/checks.length)+(i<100%checks.length?1:0):0}));
+  return {objectives,score:objectives.reduce((sum,o)=>sum+o.earnedPoints,0),readyToSubmit:session.state.verified,feedback:[]};
+}
+/** Presentation only: never substitute stored successes for current evaluation. */
+export function objectiveVerification(session:Session):{id:string;title:string;status:ObjectiveVerificationStatus}[] {
+  const history=session.state.verification;
+  return objectiveChecks(session).map(check=>{
+    // The authoritative retry increments attempt and resets the final gate.
+    // Ignore the prior attempt's history even before the first new action.
+    const old=history?.attempt===session.attempt?history.objectives[check.id]:undefined;
+    const status:ObjectiveVerificationStatus=!old?"unverified":!old.passed?"attention":
+      old.invalidated||old.signature!==check.signature||!check.achieved?"invalidated":"verified";
+    return {id:check.id,title:check.feedback,status};
+  });
 }
 
 export function automaticReport(session:Session):AutomaticReport {
