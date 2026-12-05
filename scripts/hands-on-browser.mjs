@@ -32,7 +32,7 @@ try{
  const verify=async()=>{await app("Verify & file");await click("Verify configuration");};
  const assertStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll(".wsd-objectives li")).some(el=>el.textContent.includes(title)&&el.getAttribute("data-verification")===status),{title,status});
  const panelStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll(".operation-verification li")).some(el=>el.textContent.includes(title)&&el.getAttribute("data-verification")===status),{title,status});
- const file=async reward=>{await verify();await click("File service report");await heading("Exceptional");await visible(page.getByText("100/100 · $"+reward.toLocaleString("en-US")+" settlement",{exact:true}));await click("Return to dashboard");};
+ const file=async reward=>{await verify();await click("File service report");await visible(page.locator(".ns-db-score").getByText("Exceptional",{exact:true}));await visible(page.locator(".ns-db-score").getByText("100/100",{exact:true}));await visible(page.locator(".ns-db-finance > div:first-child").getByText("$"+reward.toLocaleString("en-US"),{exact:true}));await click("Return to dashboard");};
  const balance=async value=>visible(page.locator(".mastRight").filter({hasText:"$"+value.toLocaleString("en-US")}));
  const saved=async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
  const shot=async(name,selector)=>{if(selector)await page.locator(selector).first().scrollIntoViewIfNeeded();await page.screenshot({path:dir+"/"+name+".png",animations:"disabled"});};
@@ -150,6 +150,20 @@ try{
  await click("Office management");await click("Return to workstation");await page.reload();await click("Continue Game");
  await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));
  await file(300);await balance(730);
+ const firstFiled=await saved();
+ const reviewFirst=async()=>{
+   await click("Review report");await heading("Historical report review");
+   const report=page.getByRole("article",{name:"Job debrief"});await visible(report);
+   await visible(report.locator(".ns-db-score").getByText("Exceptional",{exact:true}));
+   await visible(report.locator(".ns-db-score").getByText("100/100",{exact:true}));
+   await visible(report.locator(".ns-db-finance > div:first-child").getByText("$300",{exact:true}));
+   await report.getByText("Technical report and recorded actions",{exact:true}).click();
+   await visible(report.getByRole("heading",{name:"Accepted journal actions"}));
+   assert.deepEqual(await saved(),firstFiled,"Historical report review must not write campaign events");
+   await shot("historical-report",".ns-debrief");await click("Return to dashboard");
+ };
+ await reviewFirst();await page.reload();await click("Continue Game");await reviewFirst();
+ assert.deepEqual(await saved(),firstFiled);console.log("PASS mounted historical debrief and reload without a second settlement");
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await visible(page.getByText("$500 once · 65s per beginner assignment",{exact:true}));await click("Hire Kit Rowan");await click("Confirm hire");await balance(230);
  console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
  await open();await app("Network map");await shot("job-02-network",".ws-scene");await click("Inspect Guest access point");
@@ -226,7 +240,7 @@ try{
    await shot("timeline-"+f.replace(".json",""),".ws-scene");
  };
  await open();await app("Evidence vault");await shot("job-04-breach",".ws-scene");await archive("breach-case.json",["I3","D2"]);await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Remote export workstation"}).click();await choose("Remote export workstation","Isolated");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Session HV-29"}).click();await choose("Session HV-29","Revoked");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Routing service"}).click();await choose("Routing service","Isolated");await verify();await visible(page.getByRole("region",{name:"Incident summary"}));await visible(page.getByText(/Needs attention ·/).first());await app("Response console");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Routing service"}).click();await choose("Routing service","Connected");await file(800);console.log("PASS 4 breach: preserved records, chronological reconstruction and containment");
- await open();await shot("job-05-patching",".ws-scene");await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await heading("Exceptional");await visible(page.getByText("100/100 · $950 settlement",{exact:true}));await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
+ await open();await shot("job-05-patching",".ws-scene");await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await visible(page.locator(".ns-db-score").getByText("Exceptional",{exact:true}));await visible(page.locator(".ns-db-score").getByText("100/100",{exact:true}));await visible(page.locator(".ns-db-finance > div:first-child").getByText("$950",{exact:true}));await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
  await open();await app("Network map");await shot("job-06-campus",".ws-scene");await click("Inspect Lab administration console");await archive("university-case.json",["U03","U06","U08"]);await choose("Lab administration console","Isolated");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Session C-77"}).click();await choose("Session C-77","Revoked");await choose("Research share → external transfer","Deny");await choose("Exam platform service","Running");await file(1250);console.log("PASS 6 campus: isolation, research policy, restored exams");
  await open();await app("Process manager");await shot("job-07-automation",".ws-scene");await page.locator(".ns-system-processes button").filter({hasText:"Outbound worker"}).click();await click("Suspend process");
  await app("Policy console");await click("Revoke external-send");await click("Human review");await click("Quarantine pending items");
@@ -243,7 +257,7 @@ try{
  for(const title of ["Intern completion","Junior completion","Senior Analyst completion"])await visible(page.getByText(title,{exact:true}).first());
  // Separate fresh campaign through the actual restart path.
  await click("Restart");await click("Restart campaign");await heading("Intern dashboard");await open();
- for(let i=0;i<12;i++){await verify();await click("File service report");if(i<11){await heading("Failed");await click("Retry job");}}
+ for(let i=0;i<12;i++){await verify();await click("File service report");if(i<11){await visible(page.locator(".ns-db-score").getByText("Failed",{exact:true}));await click("Retry job");}}
  await heading("Bankruptcy");await shot("bankruptcy");await page.reload();await heading("Bankruptcy");await click("Restart campaign");await click("Restart campaign");await heading("Intern dashboard");
  assert.equal((await saved()).events.length,0);
  // Active historical operations journal: use the original v2 envelope and historical prices.

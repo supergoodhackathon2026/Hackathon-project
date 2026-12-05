@@ -32,7 +32,7 @@ try{
  const verify=async()=>{await app("Verify & file");await click("Verify configuration");};
  const assertStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll(".wsd-objectives li")).some(el=>el.textContent.includes(title)&&el.getAttribute("data-verification")===status),{title,status});
  const panelStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll(".operation-verification li")).some(el=>el.textContent.includes(title)&&el.getAttribute("data-verification")===status),{title,status});
- const file=async reward=>{await verify();await click("File service report");await heading("Exceptional");await visible(page.getByText("100/100 · $"+reward.toLocaleString("en-US")+" settlement",{exact:true}));await click("Return to dashboard");};
+ const file=async reward=>{await verify();await click("File service report");await visible(page.locator(".ns-db-score").getByText("Exceptional",{exact:true}));await visible(page.locator(".ns-db-score").getByText("100/100",{exact:true}));await visible(page.locator(".ns-db-finance > div:first-child").getByText("$"+reward.toLocaleString("en-US"),{exact:true}));await click("Return to dashboard");};
  const balance=async value=>visible(page.locator(".mastRight").filter({hasText:"$"+value.toLocaleString("en-US")}));
  const saved=async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
  await page.clock.install();await page.goto(origin);await click("New Game");await heading("Intern dashboard");await balance(1000);assert.equal((await saved()).version,3);assert.equal((await saved()).economyVersion,2);
@@ -140,7 +140,7 @@ try{
    await app("Response console");for(const id of ids)await click("Append "+id);
  };
  await open();await archive("breach-case.json",["I3","D2"]);await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Remote export workstation"}).click();await choose("Remote export workstation","Isolated");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Session HV-29"}).click();await choose("Session HV-29","Revoked");await file(800);console.log("PASS 4 breach: preserved records, chronological reconstruction and containment");
- await open();await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await heading("Exceptional");await visible(page.getByText("100/100 · $950 settlement",{exact:true}));await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
+ await open();await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await visible(page.locator(".ns-db-score").getByText("Exceptional",{exact:true}));await visible(page.locator(".ns-db-score").getByText("100/100",{exact:true}));await visible(page.locator(".ns-db-finance > div:first-child").getByText("$950",{exact:true}));await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
  await open();await app("Network map");await click("Inspect Lab administration console");await click("Isolate console");
  await visible(page.locator(".ns-node[data-isolated=true]"));
  await page.getByRole("button",{name:/Management connectivity · Research switch/}).click();await visible(page.locator(".ns-probe-result").getByText("Endpoint isolated",{exact:true}));
@@ -167,7 +167,7 @@ try{
  for(const title of ["Intern completion","Junior completion","Senior Analyst completion"])await visible(page.getByText(title,{exact:true}).first());
  // Separate fresh campaign through the actual restart path.
  await click("Restart");await click("Restart campaign");await heading("Intern dashboard");await open();
- for(let i=0;i<12;i++){await verify();await click("File service report");if(i<11){await heading("Failed");await click("Retry job");}}
+ for(let i=0;i<12;i++){await verify();await click("File service report");if(i<11){await visible(page.locator(".ns-db-score").getByText("Failed",{exact:true}));await click("Retry job");}}
  await heading("Bankruptcy");await page.reload();await heading("Bankruptcy");await click("Restart campaign");await click("Restart campaign");await heading("Intern dashboard");
  assert.equal((await saved()).events.length,0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log("PASS bankruptcy, terminal reload and restart; no external runtime requests or page errors");

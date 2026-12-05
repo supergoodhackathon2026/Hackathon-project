@@ -58,7 +58,7 @@ function App() {
   const reportJob=screen==="report"?historicalJob:screen==="case"&&state?.status==="result"?job:undefined;
   const reportResult=screen==="report"?historicalResult:reportJob?state?.result:undefined;
   // Work-clock events after filing cannot change the selected report history.
-  const journalRevision=campaign?.events.filter(event=>event.type!=="work").length;
+  const journalRevision=campaign?JSON.stringify(campaign.events.slice(0,campaign.events.reduce((end,event,index)=>event.type==="work"?end:index+1,0))):undefined;
   const resultKey=reportResult?reportKey(reportResult):undefined;
   const reportHistory=useMemo(()=>campaign&&reportJob&&reportResult?historyForReport(campaign,reportJob.id,reportResult):undefined,[campaign?.id,importEpoch,journalRevision,reportJob?.id,resultKey]);
   function openReport(id:string){if(campaign&&state?.reports[id]){setReportSelection({scope:campaign.id+"/"+importEpoch,id});setScreen("report");}}
@@ -199,6 +199,7 @@ function App() {
             ) : screen === "case" && state.result ? (
               <section className="panel">
                 <p className="eyebrow">Report review / {job.id.toUpperCase()}</p>
+                <h1>Job report</h1>
                 <JobDebrief job={job} result={state.result} history={reportHistory}/>
                 {!state.operations && job.kind==="investigation" && state.result.tier!=="Failed" && <details><summary>Review investigation findings</summary><InvestigationFeedback state={state} job={job} showSettlement={false}/></details>}
                 <div className="actions">

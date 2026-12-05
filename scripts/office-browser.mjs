@@ -36,7 +36,7 @@ try {
     await click("Report");
     for(const q of data.questions) await page.getByLabel(q.label,{exact:true}).selectOption(q.answer);
     await click("Submit report");
-    await visible(page.getByRole("heading",{name:"Exceptional",exact:true}));
+    await visible(page.locator(".ns-db-score").getByText("Exceptional",{exact:true}));
     await click("Return to dashboard");
   }
   const northline=JSON.parse(await readFile(new URL("../src/access-case.json",import.meta.url),"utf8"));
@@ -169,7 +169,7 @@ try {
   await visible(page.locator(".ns-patch-summary span").filter({hasText:/^Score:\s*100$/}));
   await visible(page.locator(".ns-patch-summary span").filter({hasText:/^Penalties:\s*0$/}));
   await click("Submit job");
-  await visible(page.getByRole("heading",{name:"Exceptional",exact:true}));
+  await visible(page.locator(".ns-db-score").getByText("Exceptional",{exact:true}));
   await click("Return to dashboard");
   await visible(page.getByText("Promoted to Senior Analyst.",{exact:true}));
   assert.equal(await page.getByRole("heading",{name:"Campaign complete",exact:true}).count(),0);
@@ -248,8 +248,8 @@ try {
   for(const q of personal.questions)await page.getByLabel(q.label,{exact:true}).selectOption(q.options.find(o=>o!==q.answer));
   for(let i=0;i<20;i++){
     await click("Submit report");
-    await page.locator("h1").filter({hasText:/^(Failed|Your career has ended|Bankruptcy)$/}).waitFor();
-    if(await page.getByRole("heading",{name:"Failed",exact:true}).count()===0)break;
+    await page.locator("h1,.ns-db-score > span").filter({hasText:/^(Failed|Your career has ended|Bankruptcy)$/}).waitFor();
+    if(await page.locator(".ns-db-score").getByText("Failed",{exact:true}).count()===0)break;
     await click("Retry job");
     await click("Report");
   }

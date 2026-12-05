@@ -87,7 +87,7 @@ try{
  await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await click("Sessions");await click("Revoke · Tablet browser");
  await app("Verify & file");await click("Verify configuration");await click("File service report");
- await page.getByRole("heading",{name:"Exceptional",exact:true}).waitFor();await click("Return to dashboard");
+ await page.locator(".ns-db-score").getByText("Exceptional",{exact:true}).waitFor();await click("Return to dashboard");
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");
  await page.getByText("Assistants (1 hired)",{exact:true}).waitFor();
  // Enter from the active dashboard, not the already-paused main menu.

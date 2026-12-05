@@ -47,7 +47,7 @@ try{
  assert.ok(await page.locator(".detail").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
  await record("A3").click();await click("Pin to report");
  await click("Report");for(const q of job.questions)await page.getByLabel(q.label,{exact:true}).selectOption(q.answer);
- await click("Submit report");await visible(page.getByRole("heading",{name:"Exceptional",exact:true}));
+ await click("Submit report");await visible(page.locator(".ns-db-score").getByText("Exceptional",{exact:true}));
  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
  assert.equal(saved.events.filter(a=>a.type==="hint").length,0);
  assert.equal(saved.events.filter(a=>a.type==="submit").length,1);
