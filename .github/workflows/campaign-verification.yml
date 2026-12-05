@@ -1,7 +1,7 @@
 name: Campaign verification
 on:
   pull_request:
-    branches: [development/initial-build, development/career-engine, development/campaign-expansion]
+    branches: [development/initial-build, development/career-engine, development/campaign-expansion, development/patching-integration]
 permissions:
   contents: read
 jobs:
