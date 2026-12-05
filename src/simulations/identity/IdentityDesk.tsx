@@ -14,13 +14,13 @@ export type IdentityDeskProps = {
   feedback?: string; disabled?: boolean;
   /** Optional practice-only observation and guidance. No operation is dispatched by inspection. */
   onInspection?: (event:IdentityInspection)=>void;
-  cue?: IdentityCue;
+  cues?: readonly IdentityCue[];
 };
 const views = ["Authentication logs","Accounts","Sessions","Recovery","Security settings"] as const;
 type View = typeof views[number];
 const method=(m:string)=>m==="off"?"Password only":m==="passkey"?"Passkey":"Authenticator";
 
-export function IdentityDesk({config,state,onAction,feedback,disabled=false,authenticationLabel,onInspection,cue}:IdentityDeskProps) {
+export function IdentityDesk({config,state,onAction,feedback,disabled=false,authenticationLabel,onInspection,cues}:IdentityDeskProps) {
   const [view,setView]=useState<View>("Authentication logs");
   const [filters,setFilters]=useState<LogFilters>(defaultLogFilters);
   const [selected,setSelected]=useState(config.accounts[0]?.id ?? "");
@@ -31,10 +31,10 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
   const root=useRef<HTMLElement>(null);
   const eventRef=useRef<HTMLElement>(null),sessionRef=useRef<HTMLElement>(null),accountRef=useRef<HTMLElement>(null);
   useEffect(()=>{if(focusTarget){const ref=focusTarget==="event"?eventRef:focusTarget==="session"?sessionRef:accountRef;ref.current?.focus();setFocusTarget(null);}},[focusTarget,view,eventId,sessionId,selected]);
-  const cueTarget=cue?.target;
-  useEffect(()=>{if(cueTarget){const el=Array.from(root.current?.querySelectorAll<HTMLElement>("[data-practice-cue]")??[]).find(node=>node.dataset.practiceCue===cueTarget);el?.scrollIntoView({block:"nearest",inline:"nearest"});}},[cueTarget,view,eventId,sessionId,selected]);
-  function guide(target:string){return cue?.target===target?{"data-practice-cue":target,title:cue.text}:{};}
-  function tip(target:string){return cue?.target===target?<small className="practice-control-tip">{cue.text}</small>:null;}
+  const cueTargets=cues?.map(c=>c.target).join("|");
+  useEffect(()=>{if(cueTargets){const nodes=Array.from(root.current?.querySelectorAll<HTMLElement>("[data-practice-cue]")??[]);const target=cueTargets.split("|").map(id=>nodes.find(node=>node.dataset.practiceCue===id)).find(Boolean);target?.scrollIntoView({block:"nearest",inline:"nearest"});}},[cueTargets,view,eventId,sessionId,selected]);
+  function guide(target:string){const cue=cues?.find(c=>c.target===target);return cue?{"data-practice-cue":target,title:cue.text}:{};}
+  function tip(target:string){const cue=cues?.find(c=>c.target===target);return cue?<small className="practice-control-tip">{cue.text}</small>:null;}
   const account=state.accounts.find(a=>a.id===selected) ?? state.accounts[0];
   const definition=config.accounts.find(a=>a.id===account?.id);
   const records=filterAuthenticationLogs(config,filters);
