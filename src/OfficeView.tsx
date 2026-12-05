@@ -135,7 +135,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
                 <div className="office-monitor" style={{ backgroundColor: style.monitor }}><div /><span /></div>
                 <div className="office-computer" style={{ backgroundColor: style.computer }}><i /><i /><i /></div>
                 <div className="office-decor" aria-hidden="true" /><div className="office-keyboard" aria-hidden="true" /><div className="office-mouse" aria-hidden="true" />
-                <div className="office-desk-leg left" /><div className="office-desk-leg right" />
+                <div className="office-desk-leg left" /><div className="office-desk-leg right" /><div className="office-desk-support" aria-hidden="true" />
               </div>
               <div className="office-chair" style={{ backgroundColor: style.chair }}><i /></div>
               <div className="office-rug" />
@@ -160,9 +160,9 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
           <div className="office-cosmetic-grid">{cosmetics.map((cosmetic) => {
             const isOwned = owned.includes(cosmetic.id);
             const isEquipped = equipped[item] === cosmetic.id;
-            return <article className="office-cosmetic" key={cosmetic.id}>
+            return <article className="office-cosmetic" key={cosmetic.id} data-ownership={isEquipped ? "equipped" : isOwned ? "owned" : "available"}>
               <div className="office-swatch" data-cosmetic={cosmetic.id} style={{ backgroundColor: cosmetic.swatch }} aria-hidden="true"><span /></div>
-              <div><h4>{cosmetic.name}</h4><p>{cosmetic.description}</p><small>{isOwned ? "OWNED" : "PRICE · $" + cosmetic.price}</small></div>
+              <div className="office-item-description"><div className="office-item-status"><span>{isEquipped ? "EQUIPPED · OWNED" : isOwned ? "IN INVENTORY" : "AVAILABLE"}</span></div><h4>{cosmetic.name}</h4><p>{cosmetic.description}</p><small>{isOwned ? "Equip again at no cost" : "Catalogue price · $" + cosmetic.price.toLocaleString("en-US")}</small></div>
               <button disabled={isEquipped || (!isOwned && balance < cosmetic.price)} onClick={() => purchaseOrEquip(cosmetic.id)}>{isEquipped ? "Equipped" : isOwned ? "Equip" : balance < cosmetic.price ? "Insufficient funds" : confirmId === cosmetic.id && balance === cosmetic.price ? "Confirm bankruptcy purchase" : "Buy · $" + cosmetic.price}</button>
               {confirmId === cosmetic.id && !isOwned && balance === cosmetic.price && <><p role="alert">This purchase will spend your entire balance and end the campaign.</p><button onClick={() => setConfirmId(null)}>Cancel</button></>}
             </article>;
