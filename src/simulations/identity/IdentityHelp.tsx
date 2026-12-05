@@ -1,15 +1,17 @@
+import {articleById} from "../../education/content";
 import type {IdentityAction,IdentityState,IdentityConfig} from "./model";
 import {applyIdentity} from "./model";
 
+const definition=(id:string)=>articleById(id)!.definition;
 export const identityGlossary={
-  authentication:{title:"Authentication and authorization",text:"Authentication establishes identity. Authorization decides which resources that identity may use. A successful sign-in is not proof that a particular user or device was authorized."},
-  sessions:{title:"Login attempts and active sessions",text:"A login record describes a past authentication attempt. A session represents continuing access. A denied attempt issues no session, and a successful event can point to a session that has since been revoked."},
-  rotation:{title:"Credential rotation",text:"Replacing a credential protects future authentication. Existing sessions may remain active until they expire or are revoked."},
-  revocation:{title:"Session revocation",text:"Revoking a session ends that device's current access without changing the credential or other sessions. An authorized user may need to sign in again."},
-  mfa:{title:"Multifactor authentication (MFA)",text:"MFA combines different types of proof, such as a password and an authenticator. A passkey uses cryptographic proof, typically unlocked on a device. Neither automatically repairs recovery settings or ends existing sessions."},
-  recovery:{title:"Account recovery",text:"Recovery restores access when the normal sign-in method is unavailable. An owner-controlled recovery channel is a separate security boundary; losing control of it can undermine strong authentication."},
-  leastPrivilege:{title:"Least privilege",text:"Give accounts and applications only the access necessary for their purpose. Excessive access expands exposure; removing necessary access can interrupt work."},
-  scopes:{title:"Application access scopes",text:"A scope defines which resources an application may access and what it may do with them. Read-only access differs from broader access; revoked grants provide no current access."},
+ authentication:{title:"Authentication and authorization",text:definition("authentication")+" "+definition("authorization")},
+ sessions:{title:"Login attempts and active sessions",text:definition("sessions")},
+ rotation:{title:"Credential rotation",text:definition("credentials")},
+ revocation:{title:"Session revocation",text:definition("sessions")},
+ mfa:{title:"Multifactor authentication (MFA)",text:definition("mfa")},
+ recovery:{title:"Account recovery",text:definition("recovery")},
+ leastPrivilege:{title:"Least privilege",text:definition("least-privilege")},
+ scopes:{title:"Application access scopes",text:definition("permissions")},
 } as const;
 export type Concept=keyof typeof identityGlossary;
 export type ActionFeedback={kind:"changed"|"rejected"|"unchanged"|"interruption"|"restored"|"pending";message:string};
