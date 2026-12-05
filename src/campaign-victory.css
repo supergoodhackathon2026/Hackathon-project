@@ -1,0 +1,38 @@
+.campaign-victory {
+  max-width: 52rem;
+  margin-inline: auto;
+  border-top: 3px solid #a9efb6;
+  background: linear-gradient(130deg, #213a2e, #18231f 65%);
+}
+.campaign-victory__seal {
+  width: 4rem;
+  color: #a9efb6;
+  margin-bottom: 1rem;
+}
+.campaign-victory__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+  padding-block: 1rem;
+  border-block: 1px solid #40594b;
+}
+.campaign-victory__stats dd {
+  margin: .3rem 0 0;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+.campaign-victory__plaques {
+  color: #c9ecd2;
+  padding-inline-start: 1.25rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .campaign-victory__check {
+    stroke-dasharray: 1;
+    animation: night-shift-award-check .8s ease-out both;
+  }
+}
+@keyframes night-shift-award-check {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
