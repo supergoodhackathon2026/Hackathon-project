@@ -1,13 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { initial, transition, evaluate, campaignComplete, type State, type Action } from "../game";
-import { jobs, type JobDefinition } from "../jobs";
+import { jobs, type InvestigationJob, type JobDefinition } from "../jobs";
+import type { Action as PatchAction } from "../simulations/patching/model";
 import {
   afterReport, calculateReward, canSelectJob, companies, generateOffers, initialContracts, isBound,
   listOffers, restoreContracts, serializeContracts, settlementForReport, transitionContracts, validateCompanies,
   type ContractState, type Offer, type ContractAction,
 } from "./contracts";
 
-const first = jobs[0], second = jobs[1], third = jobs[2], fourth = jobs[3];
+const investigations = jobs.filter((j): j is InvestigationJob => j.kind === "investigation");
+const [first,second,third,fourth] = investigations;
 const fresh = initialContracts;
 function accept(offer: Offer): ContractAction {
   return {type:"acceptContract",jobId:offer.jobId,offerId:offer.id,quotedMaxReward:offer.maxReward};
@@ -15,7 +17,7 @@ function accept(offer: Offer): ContractAction {
 function decline(offer: Offer): ContractAction {
   return {type:"declineContract",jobId:offer.jobId,offerId:offer.id};
 }
-function report(j: JobDefinition, attempt: number, correct = true): Action[] {
+function report(j: InvestigationJob, attempt: number, correct = true): Action[] {
   return [
     ...j.questions.map(q=>({type:"answer" as const,jobId:j.id,id:q.id,value:correct?q.answer:q.options.find(o=>o!==q.answer)!})),
     ...(correct?j.citations:j.records.filter(r=>!j.citations.includes(r.id)).slice(0,j.citations.length).map(r=>r.id))
@@ -23,16 +25,17 @@ function report(j: JobDefinition, attempt: number, correct = true): Action[] {
     {type:"submit",jobId:j.id,attempt},
   ];
 }
-function play(j: JobDefinition, state: State): State {
+function play(j: InvestigationJob, state: State): State {
   const active=transition(state,{type:"start",jobId:j.id});
   return report(j,active.attempt).reduce(transition,active);
 }
 const promoted = () => play(second,play(first,initial()));
 function startContract(state: State, contracts: ContractState, offer: Offer) {
   const next=transitionContracts(contracts,state,accept(offer));
-  const active=transition(state,{type:"start",jobId:offer.jobId});
+  const active=transition({...state,contracts},accept(offer));
   expect(next).not.toBe(contracts);
-  expect(active).not.toBe(state);
+  expect(active.status).toBe("active");
+  expect(active.contracts).toEqual(next);
   expect(next.accepted && isBound(next.accepted,active)).toBe(true);
   return {state:active,contracts:next};
 }
@@ -140,14 +143,27 @@ describe("company contract offers",()=>{
       s=started.state;c=started.contracts;
       const reward=settlementForReport(c,s,j,s.attempt,100,"Exceptional");
       expect(reward).toBe(j.maxReward);
-      const completed=report(j,s.attempt).reduce(transition,s);
+      let completed: State;
+      if(j.kind==="investigation") completed=report(j,s.attempt).reduce(transition,s);
+      else {
+        completed=s;
+        function act(action:PatchAction) {
+          completed=transition(completed,{type:"simulation",jobId:j.id,attempt:completed.attempt,step:completed.simulationStep!,action});
+        }
+        for(const d of j.config.devices) {
+          act({type:"inspect",device:d.id});
+          if(d.required)act({type:"patch",device:d.id,patch:d.required});
+          act({type:"verify",device:d.id});
+        }
+        act({type:"submit"});
+      }
       c=afterReport(c,s,completed,j.id,s.attempt);
       s=completed;
       expect(c.accepted).toBeNull();
       expect(c.declined).toEqual([]);
     }
     expect(campaignComplete(s)).toBe(true);
-    expect(s.balance).toBe(3850);
+    expect(s.balance).toBe(1000+jobs.reduce((sum,j)=>sum+j.maxReward,0));
     expect(generateOffers(s,c)).toEqual([]);
   });
 });
@@ -181,6 +197,7 @@ describe("accepted terms and settlement integration",()=>{
     expect(settlementForReport(c,active,first,active.attempt,100,"Exceptional")).toBe(420);
     const done=report(first,active.attempt).reduce(transition,active);
     expect(done.ledger.filter(t=>t.id===first.id+"/attempt/"+active.attempt)).toHaveLength(1);
+    expect(done.result?.delta).toBe(420);
     expect(settlementForReport(c,done,first,active.attempt,100,"Exceptional")).toBeNull();
     const cleared=afterReport(c,active,done,first.id,active.attempt);
     expect(cleared.accepted).toBeNull();
@@ -189,7 +206,7 @@ describe("accepted terms and settlement integration",()=>{
     expect(generateOffers(done,cleared).every(o=>o.jobId!==first.id)).toBe(true);
   });
   it("matches original payout rules for uncontracted historical reports and rejects invalid scores",()=>{
-    for(const j of jobs) {
+    for(const j of investigations) {
       for(const score of [0,59,60,79,80,94,95,100]) {
         const tier=j.tiers.find(t=>score>=t.minimum)!.name;
         const expected=Math.round(j.maxReward*(tier==="Failed"?-j.failureRate:tier==="Partial"?j.partialRate:score/100));

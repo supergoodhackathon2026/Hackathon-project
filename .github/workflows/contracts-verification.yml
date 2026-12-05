@@ -1,7 +1,7 @@
 name: Contract module verification
 on:
   pull_request:
-    branches: [integration/playtest-1]
+    branches: [integration/playtest-1, integration/playtest-2]
     paths:
       - 'src/contracts/**'
       - 'contracts-preview.html'

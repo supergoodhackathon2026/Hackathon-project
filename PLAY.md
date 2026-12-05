@@ -48,3 +48,7 @@ Time advances in whole seconds during visible campaign play. The menu, hidden ta
 ## Office studio
 
 Use **Office** from campaign navigation. Buy and equip cosmetics with the shared ledger, or place, drag, move with arrow keys and remove earned plaques without a charge. Active investigations and patching resume after leaving the office; assistant work continues during visible play. The fifth job, Security update rollout, follows the corporate breach. Complete it to earn the Junior plaque. See `src/office.integration.md` for the event contract.
+
+## Company contracts
+
+The dashboard offers the original assignment plus competing company bids. Reputation unlocks better bids; original assignments remain available regardless of reputation. Accepting a valid offer opens its job, with the agreed maximum shown during the case and results. Declining optional offers never completes a job. Failed reports keep agreed terms during retry; investigation scoring and patching deployment penalties remain unchanged. All contract actions replay in the same campaign journal.
