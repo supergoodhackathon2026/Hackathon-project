@@ -5,6 +5,7 @@ import { careers, careerRank, jobs } from "./jobs";
 import { useCampaign } from "./useCampaign";
 import { Patching } from "./simulations/patching/Patching";
 import { Investigation } from "./Investigation";
+import { InvestigationFeedback } from "./investigation/Feedback";
 import { Staff } from "./Staff";
 import { Office } from "./Office";
 import { ContractBoard, ContractTerms } from "./contracts/ContractBoard";
@@ -142,23 +143,8 @@ function App() {
                   settlement
                 </p>
                 <ContractTerms contract={state.result.contract ?? null} job={job} settled />
-                {job.kind==="investigation" && job.questions.map((q) => (
-                  <div className="review" key={q.id}>
-                    <strong>
-                      {q.label} · {state.answers[q.id]}
-                    </strong>
-                    <p>
-                      {state.answers[q.id] === q.answer
-                        ? q.reason
-                        : "Recheck this finding against the original records."}
-                    </p>
-                  </div>
-                ))}
-                {job.kind==="investigation" && <p>
-                  Supporting records ·{" "}
-                  {state.pins.filter((id) => job.citations.includes(id)).length}
-                  /{job.citations.length} directly supported the findings.
-                </p>}{job.kind==="simulation" && <p>{state.simulation?.feedback} · Rejected deployments: {state.simulation?.mistakes}</p>}
+                {job.kind==="investigation" && <InvestigationFeedback state={state} job={job} />}
+                {job.kind==="simulation" && <p>{state.simulation?.feedback} · Rejected deployments: {state.simulation?.mistakes}</p>}
                 <div className="actions">
                   {state.result.tier === "Failed" && (
                     <button
