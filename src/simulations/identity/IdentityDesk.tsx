@@ -16,12 +16,14 @@ export type IdentityDeskProps = {
   /** Optional practice-only observation and guidance. No operation is dispatched by inspection. */
   onInspection?: (event:IdentityInspection)=>void;
   cues?: readonly IdentityCue[];
+  /** Training already provides guidance; do not consume campaign first-use preferences. */
+  practice?: boolean;
 };
 const views = ["Authentication logs","Accounts","Sessions","Recovery","Security settings"] as const;
 type View = typeof views[number];
 const method=(m:string)=>m==="off"?"Password only":m==="passkey"?"Passkey":"Authenticator";
 
-export function IdentityDesk({config,state,onAction,feedback,disabled=false,authenticationLabel,onInspection,cues}:IdentityDeskProps) {
+export function IdentityDesk({config,state,onAction,feedback,disabled=false,authenticationLabel,onInspection,cues,practice=false}:IdentityDeskProps) {
   const [view,setView]=useState<View>("Authentication logs");
   const [filters,setFilters]=useState<LogFilters>(defaultLogFilters);
   const [selected,setSelected]=useState(config.accounts[0]?.id ?? "");
@@ -33,7 +35,10 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
   const eventRef=useRef<HTMLElement>(null),sessionRef=useRef<HTMLElement>(null),accountRef=useRef<HTMLElement>(null);
   useEffect(()=>{if(focusTarget){const ref=focusTarget==="event"?eventRef:focusTarget==="session"?sessionRef:accountRef;ref.current?.focus();setFocusTarget(null);}},[focusTarget,view,eventId,sessionId,selected]);
   const cueTargets=cues?.map(c=>c.target).join("|");
-  useEffect(()=>{if(cueTargets){const nodes=Array.from(root.current?.querySelectorAll<HTMLElement>("[data-practice-cue]")??[]);const target=cueTargets.split("|").map(id=>nodes.find(node=>node.dataset.practiceCue===id)).find(Boolean);target?.scrollIntoView({block:"nearest",inline:"nearest"});}},[cueTargets,view,eventId,sessionId,selected]);
+  useEffect(()=>{if(cueTargets){const nodes=Array.from(root.current?.querySelectorAll<HTMLElement>("[data-practice-cue]")??[]);const target=cueTargets.split("|").map(id=>nodes.find(node=>node.dataset.practiceCue===id)).find(Boolean);// Keep explicitly focused evidence or form controls in view; guidance must not fight inspection.
+  const active=document.activeElement;
+  if(active===eventRef.current||active===sessionRef.current||active instanceof HTMLSelectElement||active instanceof HTMLInputElement)return;
+  target?.scrollIntoView({block:"nearest",inline:"nearest"});}},[cueTargets,view,eventId,sessionId,selected]);
   function guide(target:string){const cue=cues?.find(c=>c.target===target);return cue?{"data-practice-cue":target,title:cue.text}:{};}
   function tip(target:string){const cue=cues?.find(c=>c.target===target);return cue?<small className="practice-control-tip">{cue.text}</small>:null;}
   const account=state.accounts.find(a=>a.id===selected) ?? state.accounts[0];
@@ -60,7 +65,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
     <nav aria-label="Identity tools" className="identity-nav">
       {views.map(item=><button key={item} type="button" {...guide("view:"+item)} aria-pressed={view===item} onClick={()=>{setView(item);setReceipt(null);}}>{item}</button>)}
     </nav>
-    <ToolEducation key={view==="Authentication logs"?"auth-logs":"identity"} tool={view==="Authentication logs"?"auth-logs":"identity"}/>
+    {!practice&&<ToolEducation key={view==="Authentication logs"?"auth-logs":"identity"} tool={view==="Authentication logs"?"auth-logs":"identity"}/>}
     {view==="Authentication logs" ? <section className="identity-panel" aria-label="Authentication log viewer">
       <h3>Authentication records</h3>
       <p>Inspect sign-in events, then compare devices and account information. A denied sign-in does not issue a session.</p>
@@ -78,7 +83,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
           <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
         </select></label>
         <label>Search records <input type="search" value={filters.search} onChange={e=>changeFilter("search",e.target.value)} placeholder="Account, device or event ID"/></label>
-        <button type="button" onClick={()=>{setFilters(defaultLogFilters);setEventId(null);}}>Clear filters</button>
+        <button type="button" {...(records.length<config.logs.length?guide("clear-filters"):{})} onClick={()=>{setFilters(defaultLogFilters);setEventId(null);}}>Clear filters</button>
       </div>
       <p className="identity-muted" role="status">{records.length} of {config.logs.length} records · UTC</p>
       <div className="identity-table-wrap" role="region" aria-label="Authentication records table, scroll horizontally if needed" tabIndex={0}><table>
@@ -117,7 +122,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
           <p className="identity-advice">{account.enabled?identityImpact(state,{type:"setAccountEnabled",accountId:account.id,enabled:false}):"Enabling the account does not automatically reconnect its devices."}</p>
           <div className="identity-controls">
             <button type="button" {...guide("account-toggle:"+account.id)} disabled={disabled} onClick={()=>dispatch({type:"setAccountEnabled",accountId:account.id,enabled:!account.enabled})}>{account.enabled?"Disable account":"Enable account"}</button>{tip("account-toggle:"+account.id)}
-            <button type="button" disabled={disabled} onClick={()=>dispatch({type:"resetCredentials",accountId:account.id})}>Reset credentials</button>
+            <button type="button" {...guide("credential-reset:"+account.id)} disabled={disabled} onClick={()=>dispatch({type:"resetCredentials",accountId:account.id})}>Reset credentials</button>{tip("credential-reset:"+account.id)}
             <button type="button" onClick={()=>setView("Sessions")}>Manage sessions</button>
           </div>
           <IdentityHelp topics={["rotation","revocation"]}/>
@@ -129,6 +134,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
             const label=deviceLabel(config,detail.device);
             return <article key={s.id} ref={sessionId===s.id?sessionRef:undefined} tabIndex={-1} aria-label={"Session "+s.id+" · "+label} className={"identity-session"+(sessionId===s.id?" identity-selected":"")} data-session-id={s.id}>
               <h4>{label} {sessionId===s.id&&<small className="identity-selected-label">Selected session</small>}</h4><dl className="identity-facts"><div><dt>Location</dt><dd>{detail.location}</dd></div><div><dt>Signed in (UTC)</dt><dd>{detail.started}</dd></div><div><dt>Session</dt><dd>{s.id}</dd></div><div><dt>Current access</dt><dd>{s.active?"Active":"Revoked"}</dd></div></dl>
+              {practice&&<><button type="button" {...guide("inspect-session:"+s.id)} aria-pressed={sessionId===s.id} onClick={()=>choose(account.id,"Sessions",s.id)}>Inspect session · {label}</button>{tip("inspect-session:"+s.id)}</>}
               {s.active&&<p className="identity-muted">{identityImpact(state,{type:"revokeSession",sessionId:s.id})}</p>}
               <button type="button" {...guide("session-action:"+s.id)} disabled={disabled} onClick={()=>dispatch(s.active?{type:"revokeSession",sessionId:s.id}:{type:"restoreSession",sessionId:s.id})}>
                 {s.active?"Revoke":"Restore owner access"} · {label}
@@ -140,9 +146,9 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
         </>}
         {view==="Recovery"&&<>
           <dl className="identity-facts"><div><dt>Current recovery channel</dt><dd>{definition.recoveryOptions.find(r=>r.id===account.recoveryId)?.label}</dd></div><div><dt>Account access</dt><dd>{account.enabled?"Enabled":"Disabled"}</dd></div></dl>
-          <label>Recovery channel <select disabled={disabled} value={account.recoveryId} onChange={e=>dispatch({type:"setRecovery",accountId:account.id,recoveryId:e.target.value})}>
+          <label>Recovery channel <select {...guide("recovery:"+account.id)} disabled={disabled} value={account.recoveryId} onChange={e=>dispatch({type:"setRecovery",accountId:account.id,recoveryId:e.target.value})}>
             {definition.recoveryOptions.map(r=><option key={r.id} value={r.id}>{r.label}</option>)}
-          </select></label>
+          </select></label>{tip("recovery:"+account.id)}
           <p className="identity-advice">Changing this channel affects future account recovery, not existing sign-ins. Review the owner notes before editing.</p><IdentityHelp topics={["recovery"]}/>
           <p>Recovery controls are simulated. No actual password, email or recovery message is sent.</p>
         </>}

@@ -51,17 +51,19 @@ export function transitionTraining(state:TrainingState,action:TrainingAction):Tr
  if(!action||typeof action!=="object"||state.stage===8)return reject("This practice report is complete. Replay to start a new exercise.");
  switch(action.type){
  case "openTicket":
-  if(state.stage!==1||action.id!==trainingTicket.id)return reject("Open the gallery practice ticket first.");
+  if(action.id!==trainingTicket.id)return reject("Choose the gallery practice ticket.");
+  if(state.stage!==1)return reject("Ticket reviewed. Continue with the current practice stage.");
   return accept({...state,stage:2},"Ticket opened. Compare the two loaner authentication events.");
  case "inspectEvent":{
-  if(state.stage!==2)return reject("Event inspected. No configuration changed.");
-  if(action.id!=="G-103"&&action.id!=="G-104")return reject("Compare the two loaner events in the ticket's context.");
+  if(state.stage!==2)return reject("Event inspected. Reading logs does not change access.");
+  if(action.id!=="G-103"&&action.id!=="G-104")return reject("That is a different device. Compare the two loaner sign-ins from the client ticket.");
   const seenDenied=state.seenDenied||action.id==="G-103",seenAccepted=state.seenAccepted||action.id==="G-104";
-  if(seenDenied===state.seenDenied&&seenAccepted===state.seenAccepted)return reject("This event has already been inspected.");
-  return accept({...state,seenDenied,seenAccepted,stage:seenDenied&&seenAccepted?3:2},seenDenied&&seenAccepted?"One attempt was denied and one issued a session. Inspect the linked session from the accepted event.":"Compare the other loaner event. Denied attempts do not create sessions.");
+  if(seenDenied===state.seenDenied&&seenAccepted===state.seenAccepted)return reject("Already reviewed. Inspect the other loaner sign-in.");
+  return accept({...state,seenDenied,seenAccepted,stage:seenDenied&&seenAccepted?3:2},seenDenied&&seenAccepted?"Both events reviewed. Only the accepted sign-in issued a session.":action.id==="G-103"?"Denied sign-in reviewed. No session was issued.":"Accepted sign-in reviewed. A session was issued.");
  }
  case "inspectSession":
-  if(state.stage!==3||action.id!=="loaner-07")return reject("Inspect the session linked to the accepted loaner event.");
+  if(state.stage!==3)return reject("Session inspected. Reading session details does not change access.");
+  if(action.id!=="loaner-07")return reject("This session belongs to another device. Compare its ID with the accepted loaner event.");
   return accept({...state,stage:4},"The returned loaner still has a session. Revoke only that session; preserve legitimate access.");
  case "identity":{
   if(state.stage<4)return reject("Finish inspecting the evidence before making practice security changes.");
@@ -70,7 +72,10 @@ export function transitionTraining(state:TrainingState,action:TrainingAction):Tr
   let next=changeIdentity(state,applied.state,applied.message);
   if(state.stage===4&&checks(next.identity)[0].passed)next={...next,stage:5};
   if(state.stage===6&&state.exerciseStarted&&checks(next.identity).every(c=>c.passed))next={...next,stage:7};
-  return accept(next,applied.message+" Run current verification before filing.");
+  const lost=checks(state.identity).filter(c=>c.passed&&!checks(next.identity).find(n=>n.id===c.id)!.passed&&c.id!=="containment");
+  const regained=checks(next.identity).filter(c=>c.passed&&!checks(state.identity).find(p=>p.id===c.id)!.passed);
+  const impact=lost.length?" Service interruption: "+lost.map(c=>c.id==="exhibit"?"gallery display":"booking desk").join(", ")+".":regained.some(c=>c.id!=="containment")?" Legitimate access restored.":"";
+  return accept(next,applied.message+impact);
  }
  case "verify":{
   if(state.stage<5)return reject("Contain the returned loaner before the first practice verification.");
@@ -79,13 +84,13 @@ export function transitionTraining(state:TrainingState,action:TrainingAction):Tr
   const confirmations={...state.confirmations};
   for(const check of results)confirmations[check.id]=check.passed?"verified":"attention";
   return accept({...state,confirmations,verifiedRevision:state.revision,stage:state.stage===5&&results.every(c=>c.passed)?6:state.stage},
-   results.every(c=>c.passed)?"All practice checks passed. Verified successes remain visible until their conditions change.":"Some checks need attention. Correct the configuration and verify again.");
+   results.every(c=>c.passed)?"All three checks passed. Unchanged successes stay verified.":"Verified "+results.filter(c=>c.passed).length+" of "+results.length+" checks. Review the unresolved service checks below.");
  }
  case "startRecoveryExercise":{
   if(state.stage!==6||state.exerciseStarted)return reject("Complete the first successful verification before starting the recovery exercise.");
   const applied=applyIdentity(trainingIdentity,state.identity,{type:"setAccountEnabled",accountId:"booking",enabled:false});
   if(!applied.accepted)return reject("The booking desk is already disabled. Restore its access, then start the exercise.");
-  return accept({...changeIdentity(state,applied.state,applied.message),exerciseStarted:true},"Practice fault introduced: maintenance disabled the booking account and ended its session. Restore legitimate access. The unrelated containment check remains verified.");
+  return accept({...changeIdentity(state,applied.state,applied.message),exerciseStarted:true},"Maintenance disabled the booking account and ended its session. Restore legitimate access; unrelated confirmations are retained.");
  }
  case "submit":
   if(!canSubmit(state))return reject("Practice report not filed. Restore all required access and run a current verification.");

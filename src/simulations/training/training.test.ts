@@ -4,6 +4,7 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {trainingIdentity,trainingTicket} from "./scenario";
 import {newTraining,transitionTraining,trainingObjectives,canSubmit,restorePractice,type TrainingAction,type TrainingState} from "./model";
 import {TrainingWorkspace} from "./TrainingWorkspace";
+import {practiceGuide} from "./guidance";
 import {validateIdentityConfig} from "../identity/model";
 import {readGuidePreference,TrainingEntry,TrainingEntryContext} from "./TrainingRoute";
 
@@ -65,6 +66,43 @@ describe("isolated interactive training",()=>{
   s=step(s,{type:"identity",action:{type:"restoreSession",sessionId:"gallery-12"}});
   expect(s.confirmations.exhibit).toBe("invalidated");reject(s,submit);s=step(s,verify);s=step(s,submit);expect(s.stage).toBe(8);
  });
+ it("guides actual recovery prerequisites, without solving or changing the stage",()=>{
+  let s=through(4);
+  const wrong=transitionTraining(s,{type:"identity",action:{type:"setAccountEnabled",accountId:"exhibit",enabled:false}});
+  expect(wrong.accepted).toBe(true);expect(wrong.message).toContain("Service interruption: gallery display");s=wrong.state;
+  expect(s.stage).toBe(5);expect(practiceGuide(s).app).toBe("verify");
+  s=step(s,verify);expect(practiceGuide(s).cues[0].target).toBe("account-toggle:exhibit");
+  const blocked=transitionTraining(s,{type:"identity",action:{type:"restoreSession",sessionId:"gallery-12"}});
+  expect(blocked.state).toBe(s);expect(blocked.message).toContain("disabled");
+  s=step(s,{type:"identity",action:{type:"setAccountEnabled",accountId:"exhibit",enabled:true}});
+  s=step(s,{type:"identity",action:{type:"setRecovery",accountId:"exhibit",recoveryId:"old-vendor"}});
+  expect(practiceGuide(s).cues[0].target).toBe("recovery:exhibit");
+  reject(s,{type:"identity",action:{type:"restoreSession",sessionId:"gallery-12"}});
+  s=step(s,{type:"identity",action:{type:"setRecovery",accountId:"exhibit",recoveryId:"coordinator"}});
+  expect(practiceGuide(s).cues[0].target).toBe("session-action:gallery-12");
+  s=step(s,{type:"identity",action:{type:"restoreSession",sessionId:"gallery-12"}});
+  expect(s.stage).toBe(5);expect(practiceGuide(s).app).toBe("verify");expect(s.confirmations.containment).toBe("verified");
+  s=step(s,verify);expect(s.stage).toBe(6);
+  s=step(s,{type:"identity",action:{type:"setAccountEnabled",accountId:"booking",enabled:false}});
+  expect(practiceGuide(s).cues[0].target).toBe("account-toggle:booking");reject(s,fault);
+  s=step(s,enable);expect(practiceGuide(s).cues[0].target).toBe("session-action:booking-03");
+  s=step(s,restore);expect(s.stage).toBe(6);expect(practiceGuide(s).instruction).toContain("Re-run");
+  s=step(s,verify);expect(practiceGuide(s).instruction).toContain("Start the recovery exercise");
+  s=step(s,fault);s=step(s,enable);s=step(s,restore);s=step(s,verify);
+  expect(canSubmit(s)).toBe(true);
+  s=step(s,{type:"identity",action:{type:"revokeSession",sessionId:"booking-03"}});
+  expect(practiceGuide(s).app).toBe("identity");expect(practiceGuide(s).cues[0].target).toBe("session-action:booking-03");
+  reject(s,submit);s=step(s,restore);expect(practiceGuide(s).app).toBe("verify");expect(canSubmit(s)).toBe(false);
+  s=step(s,verify);expect(canSubmit(s)).toBe(true);expect(practiceGuide(s).instruction).toContain("Submit");
+ });
+ it("explains unrelated and repeated inspection without advancing",()=>{
+  let s=step(newTraining(),open);
+  const other=transitionTraining(s,{type:"inspectEvent",id:"G-101"});expect(other.state).toBe(s);expect(other.message).toContain("different device");
+  s=step(s,allowed);expect(s.message).toContain("session was issued");expect(practiceGuide(s).cues[0].target).toBe("event:G-103");
+  const repeated=transitionTraining(s,allowed);expect(repeated.state).toBe(s);expect(repeated.message).toContain("Already reviewed");
+  s=step(s,denied);const wrongSession=transitionTraining(s,{type:"inspectSession",id:"gallery-12"});expect(wrongSession.state).toBe(s);expect(wrongSession.message).toContain("another device");
+  s=step(s,session);expect(s.stage).toBe(4);
+ });
  it("replays isolated practice progress, rejects fabricated steps and restarts independently",()=>{
   for(let i=0;i<=path.length;i++){
    const saved={version:1,events:path.slice(0,i)};
@@ -83,6 +121,8 @@ describe("isolated interactive training",()=>{
   const initial=renderToStaticMarkup(createElement(TrainingWorkspace,{...props,state:newTraining()}));
   expect(initial).toContain(trainingTicket.title);expect(initial).toContain("Skip training");expect(initial).not.toContain("Next step");
   const report=renderToStaticMarkup(createElement(TrainingWorkspace,{...props,state:through(path.length)}));
-  expect(report).toContain("Practice report accepted");expect(report).toContain("No payment");
+  expect(report).toContain("Practice report accepted");expect(report).toContain("No payment");expect(report).toContain("Skills you practiced");
+  const withNavigation=renderToStaticMarkup(createElement(TrainingWorkspace,{...props,state:through(path.length),onBeginCareer:()=>{},onReturnToMenu:()=>{}}));
+  expect(withNavigation).toContain("Begin career");expect(withNavigation).toContain("Return to menu");expect(withNavigation).not.toContain("Return to game");
  });
 });
