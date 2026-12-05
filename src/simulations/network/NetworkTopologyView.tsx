@@ -1,3 +1,4 @@
+import {ToolEducation} from "../../education/Education";
 import {useId,useState,type ReactNode} from "react";
 import {connectedLinks,type NetworkTopology,type TopologyState,type TopologyAction,type DeviceKind} from "./topology";
 import {outcomeLabel,type Probe} from "./connectivity";
@@ -41,6 +42,7 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
       <p>Inspect the fictional equipment and its connections. All actions are local simulations.</p>
       <p className="ns-count" role="status">Inspected devices: {state.inspectedDevices.length}/{topology.devices.length} · Connections: {state.inspectedLinks.length}/{topology.links.length}</p>
     </header>
+    <ToolEducation tool="topology"/>
     <div className="ns-layout">
       <section aria-label="Network map" className="ns-map-region">
         <div className="ns-toolbar"><div role="group" aria-label="Network view"><button type="button" aria-pressed={view==="diagram"} onClick={()=>setView("diagram")}>Diagram</button><button type="button" aria-pressed={view==="inventory"} onClick={()=>setView("inventory")}>Device list</button></div><span className="ns-note">{topology.devices.length} devices · {isolatedDevices.length} isolated</span></div>
