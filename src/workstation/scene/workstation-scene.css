@@ -242,3 +242,12 @@
 @media(max-width:800px){.ws-scene :is(.ws-computer,.ws-plant,.ws-lamp,.ws-reference-stack,.ws-shelf){display:none}}
 @media(max-width:540px){.ws-scene .ws-desk{inset:90% 0 0}.ws-scene:not([data-expanded="true"]) .ws-monitor{left:1.5%;right:1.5%;top:1%;bottom:9%}}
 .ws-scene[data-expanded="true"] .ws-monitor{inset:0 0 34px;padding:3px;border-radius:0;z-index:10}
+
+/* Match the actual office photo plate, while retaining the procedural scene fallback. */
+.ws-scene{--ws-room-art:url('./assets/overhaul/room-photographic.webp')}
+.ws-scene .ws-wall,.ws-scene[data-wall="sage"] .ws-wall,.ws-scene[data-wall="midnight"] .ws-wall{background-size:100% 100%,100% 115%;background-position:center,center 15%}
+.ws-scene .ws-wall{background-image:linear-gradient(110deg,#d6d3b716,transparent 55%,#10252d55),var(--ws-room-art),url('./assets/overhaul/room-architecture.svg')}
+.ws-scene[data-wall="sage"] .ws-wall{background-image:linear-gradient(110deg,#a5bc8e40,#61825930 55%,#263e3255),var(--ws-room-art),url('./assets/overhaul/room-architecture.svg')}
+.ws-scene[data-wall="midnight"] .ws-wall{background-image:linear-gradient(110deg,#46617b44,#192b4255 65%,#14233188),var(--ws-room-art),url('./assets/overhaul/room-architecture.svg')}
+.ws-scene .ws-wall{background-size:100% 100%,100% 115%,100% 115%;background-position:center,center 15%,center 15%;background-repeat:no-repeat}
+.ws-scene[data-decoration="lamp"] .ws-desk{box-shadow:inset -45px 6px 65px #ffcc7a30,inset 0 -12px 0 var(--desk-dark),0 -3px 18px #0c151b55}

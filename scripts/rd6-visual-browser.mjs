@@ -40,21 +40,24 @@ try{
      await page.setViewportSize({width,height});
      if(selector)await page.locator(selector).scrollIntoViewIfNeeded();
      else await page.evaluate(()=>window.scrollTo(0,0));
-     const data=await page.evaluate(()=>{
+     const data=await page.evaluate(async()=>{
        const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,right:b.right,bottom:b.bottom}};
        const clipping=e=>{const b=e.getBoundingClientRect();let top=b.top,left=b.left,right=b.right,bottom=b.bottom;const ancestors=[];for(let p=e.parentElement;p;p=p.parentElement){const c=getComputedStyle(p),r=p.getBoundingClientRect();if(/hidden|clip|auto|scroll/.test(c.overflowY)){top=Math.max(top,r.top+p.clientTop);bottom=Math.min(bottom,r.top+p.clientTop+p.clientHeight);ancestors.push({className:p.className,overflowY:c.overflowY,top:r.top,bottom:r.bottom});}if(/hidden|clip|auto|scroll/.test(c.overflowX)){left=Math.max(left,r.left+p.clientLeft);right=Math.min(right,r.left+p.clientLeft+p.clientWidth);}}return {visibleFraction:Math.max(0,right-left)*Math.max(0,bottom-top)/(b.width*b.height),ancestors};};
        const visible=s=>[...document.querySelectorAll(s)].find(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);
        const result={viewport:[innerWidth,innerHeight],documentWidth:document.documentElement.scrollWidth,documentHeight:document.documentElement.scrollHeight};
-       for(const s of ['.office-monitor','.office-floor','.office-wall','.ws-monitor','.ws-screen','.wsv-office-decor','.ws-views','.mast']){const el=visible(s);if(el)result[s]={...rect(el),...clipping(el)};}
+       for(const s of ['.office-monitor','.office-floor','.office-wall','.office-chair','.ws-monitor','.ws-screen','.wsv-office-decor','.ws-views','.mast']){const el=visible(s);if(el)result[s]={...rect(el),...clipping(el)};}
        const screen=visible('.ws-screen');if(screen){const b=screen.getBoundingClientRect();result.screenHits=[.15,.5,.85].flatMap(x=>[.15,.5,.85].map(y=>{const hit=document.elementFromPoint(b.left+b.width*x,b.top+b.height*y);return !!hit&&screen.contains(hit);}));}
+       const art=visible('.office-scene')??visible('.ws-scene');if(art){const key=art.classList.contains('office-scene')?'--room-art':'--ws-room-art';const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(m){const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();result.roomImage={width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{result.roomImage={loaded:false};}}}
+       const resources=performance.getEntriesByType('resource');result.resourceTiming={count:resources.length,transferredBytes:resources.reduce((n,r)=>n+r.transferSize,0)};
        return result;
      });
      geometry.push({name,width,height,...data});
      if(!baseline){assert.ok(data.documentWidth<=width+1,'document overflow '+name+' '+width);
-       if(name==='office'||name==='upgraded-office'||name==='plaques')assert.ok(data['.office-monitor']?.visibleFraction>.98,JSON.stringify(data));
+       if(['office','upgraded-office','plaques','premium-office'].includes(name)){assert.ok(data['.office-monitor']?.visibleFraction>.98,JSON.stringify(data));const monitor=data['.office-monitor'],chair=data['.office-chair'];assert.ok(chair.y>=monitor.y+monitor.height*.78-1,'Chair overlaps screen: '+JSON.stringify(data));}
+       if(selector){assert.equal(data.roomImage?.loaded,true,JSON.stringify(data));assert.deepEqual([data.roomImage.width,data.roomImage.height],[768,512]);}
        if(['dashboard','normal','identity','network','expanded'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
      await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
-     console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,documentWidth:data.documentWidth}));
+     console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,roomImage:data.roomImage,resources:data.resourceTiming,documentWidth:data.documentWidth}));
    }
    await page.setViewportSize({width:1366,height:768});
  }
@@ -93,7 +96,12 @@ try{
  await app("Firewall console");await choose("Guest access port","Guest VLAN");await choose("Guest → inventory","Deny");
  await choose("Staff → inventory","Deny");await verify();await visible(page.getByText("Needs attention · Staff inventory probe delivered",{exact:true}));
  await app("Firewall console");await choose("Staff → inventory","Allow");await file();await heading("Junior dashboard");
- await click("Office management");await click("Plaque collection");await click("Place on wall");await capture("plaques",".office-monitor");await click("Return to workstation");
+ await click("Office management");await click("Plaque collection");await click("Place on wall");
+ const plaque=page.getByRole("button",{name:"Intern completion plaque, drag or use arrow keys to move"});
+ const left=await plaque.evaluate(el=>el.style.left);await plaque.focus();await page.keyboard.press("ArrowRight");
+ await page.waitForFunction(before=>document.querySelector(".office-plaque")?.style.left!==before,left);
+ await click("Remove from wall");assert.equal(await page.locator(".office-plaque").count(),0);
+ await click("Plaque collection");await click("Place on wall");await capture("plaques",".office-monitor");await click("Return to workstation");
  assert.ok(await page.locator(".ws-plaque").count()>0);console.log("PASS 2 network: corrected firewall, Junior promotion, placed plaque");
  // Use the premium quote when eligible; verify the accepted terms on the result.
  await page.locator(".contract-offer").filter({has:page.getByRole("button",{name:"Accept offer",exact:true,disabled:false})}).first().getByRole("button",{name:"Accept offer",exact:true}).click();
@@ -116,6 +124,20 @@ try{
  await page.screenshot({path:dir+"/victory.png"});console.log("PASS 7 automation, required policies, victory and assistant work");
  await click("Return to office");await click("Plaque collection");
  for(const title of ["Intern completion","Junior completion","Senior Analyst completion"])await visible(page.getByText(title,{exact:true}).first());
+ if(!baseline){
+   await click("Cosmetic catalogue");
+   for(const [category,name] of [["Desk","Arctic white"],["Monitor","Ultrawide"],["Computer","Retro beige"],["Chair","Executive leather"],["Wall","Quiet sage"],["Decor","Architect lamp"]]){
+     await page.locator(".office-item-tabs").getByRole("button",{name:category,exact:true}).click();
+     const card=page.locator(".office-cosmetic").filter({has:page.getByRole("heading",{name,exact:true})});
+     await card.getByRole("button",{name:/^Buy ·/}).click();
+     await card.getByRole("button",{name:"Equipped",exact:true}).waitFor();
+   }
+   await click("My office");
+   const office=page.locator(".office-scene");
+   for(const [key,value] of [["desk","desk-white"],["monitor","monitor-ultrawide"],["computer","computer-retro"],["chair","chair-leather"],["wall","wall-sage"],["decoration","decor-lamp"]])assert.equal(await office.getAttribute("data-"+key),value);
+   await capture("premium-office",".office-monitor");
+   console.log("PASS six actual cosmetic purchases, distinct equipped IDs and premium room rendering");
+ }
  // Separate fresh campaign through the actual restart path.
  await click("Restart");await click("Restart campaign");await heading("Intern dashboard");await open();
  for(let i=0;i<9;i++){await verify();await click("File service report");if(i<8){await heading("Failed");await click("Retry job");}}
