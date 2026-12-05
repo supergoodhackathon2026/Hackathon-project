@@ -79,3 +79,49 @@
 .office-scene .office-plaque .office-medallion{width:min(100%,12px);aspect-ratio:1;margin:0}
 .office-scene .office-plaque strong{display:block;min-width:0;max-width:100%;font-size:clamp(6px,.70vw,10px);line-height:1.08;overflow-wrap:anywhere;text-align:center}
 @media(max-width:540px){.office-scene .office-plaque{grid-template-columns:minmax(0,1fr);padding:1px;border-width:1px}.office-scene .office-plaque .office-medallion{display:none}.office-scene .office-plaque strong{font-size:6px;line-height:1.08}}
+
+/* High fidelity: artwork changes only. Keep all verified furniture and plaque boxes. */
+.office-scene{--hf-display-atlas:url('./workstation/scene/assets/fidelity/displays.webp');--hf-tower-atlas:url('./workstation/scene/assets/fidelity/towers.webp');--hf-chair-atlas:url('./workstation/scene/assets/fidelity/chairs.webp');--hf-display-cell:0%;--hf-tower-cell:0%;--hf-chair-cell:0%}
+.office-scene[data-monitor="monitor-ultrawide"]{--hf-display-cell:50%}.office-scene[data-monitor="monitor-amber"]{--hf-display-cell:100%}
+.office-scene[data-computer="computer-neon"]{--hf-tower-cell:50%}.office-scene[data-computer="computer-retro"]{--hf-tower-cell:100%}
+.office-scene[data-chair="chair-leather"]{--hf-chair-cell:50%}.office-scene[data-chair="chair-violet"]{--hf-chair-cell:100%}
+.office-scene .office-monitor{background-image:var(--hf-display-atlas,var(--monitor-art));background-size:300% 100%;background-position:var(--hf-display-cell) 100%;filter:drop-shadow(2px 4px 2px #0b111641)}
+.office-scene .office-computer{background-image:var(--hf-tower-atlas,var(--tower-art));background-size:300% 100%;background-position:var(--hf-tower-cell) 100%;filter:drop-shadow(2px 4px 2px #0b111641)}
+.office-scene .office-chair{background-image:var(--hf-chair-atlas,var(--chair-art));background-size:300% 100%;background-position:var(--hf-chair-cell) 100%;filter:drop-shadow(2px 4px 2px #0b11165c)}
+.office-scene .office-keyboard{background-image:url('./workstation/scene/assets/fidelity/keyboard.webp');background-position:center bottom}
+.office-scene .office-mouse{background-image:url('./workstation/scene/assets/fidelity/mouse.webp');background-position:center bottom}
+.office-scene .office-desk::before{background-image:radial-gradient(ellipse at 24% 0%,#fff1d535,transparent 60%),linear-gradient(165deg,#fff1d51a,transparent 65%,#0003),var(--desk-material);background-size:auto,auto,256px 128px}
+.office-scene .office-desk::after{box-shadow:inset 0 1px #ffffff22,inset 0 -2px 3px #111b1e50}
+.office-scene .office-floor .office-rug{background:radial-gradient(ellipse,#101b2090 0 32%,#1d303a33 54%,transparent 75%)}
+.office-scene[data-decoration="decor-lamp"] .office-wall-light{background:radial-gradient(ellipse at 28% 78%,#ffdd9870,transparent 48%),radial-gradient(ellipse at 17% 18%,#e9dfba22,transparent 60%)}
+.office-app{background:#18252f;border-color:#3b4d5b}
+.office-sidepanel,.office-cosmetic,.office-library-row{background:#202f3b;border-color:#405464}
+.office-heading h2{font-size:clamp(1.25rem,2.1vw,1.75rem);letter-spacing:-.025em}
+.office-balance strong{font-variant-numeric:tabular-nums;color:#c0e3cf}
+.office-tabs button,.office-item-tabs button{min-height:38px}
+.office-cosmetic-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px}
+.office-cosmetic{grid-template-columns:minmax(86px,36%) minmax(0,1fr);padding:12px;gap:12px;align-content:start;align-items:center}
+.office-cosmetic h4{font-size:1rem;line-height:1.2}.office-cosmetic p{font-size:.8rem;line-height:1.45;color:#bdcbd4}
+.office-cosmetic small{font-family:system-ui,sans-serif;font-size:.68rem;letter-spacing:.06em;font-variant-numeric:tabular-nums}
+.office-swatch{position:relative;width:100%;height:92px;border:1px solid #4c6272;border-radius:4px;overflow:hidden;background-color:#263843!important;box-shadow:inset 0 0 22px #0b141b50}
+.office-swatch>span{position:absolute;inset:4px;background-position:center;background-repeat:no-repeat;background-size:contain}
+.office-swatch[data-cosmetic^="monitor-"]>span{inset:0;background-image:url('./workstation/scene/assets/fidelity/displays.webp');background-size:300% 100%;background-position:0% 100%}
+.office-swatch[data-cosmetic="monitor-ultrawide"]>span{background-position:50% 100%}.office-swatch[data-cosmetic="monitor-amber"]>span{background-position:100% 100%}
+.office-swatch[data-cosmetic^="computer-"]>span{width:58px;height:80px;inset:auto;left:50%;bottom:5px;transform:translateX(-50%);background-image:url('./workstation/scene/assets/fidelity/towers.webp');background-size:300% 100%;background-position:0% 100%}
+.office-swatch[data-cosmetic="computer-neon"]>span{background-position:50% 100%}.office-swatch[data-cosmetic="computer-retro"]>span{background-position:100% 100%}
+.office-swatch[data-cosmetic^="chair-"]>span{width:60px;height:81px;inset:auto;left:50%;bottom:4px;transform:translateX(-50%);background-image:url('./workstation/scene/assets/fidelity/chairs.webp');background-size:300% 100%;background-position:0% 100%}
+.office-swatch[data-cosmetic="chair-leather"]>span{background-position:50% 100%}.office-swatch[data-cosmetic="chair-violet"]>span{background-position:100% 100%}
+.office-swatch[data-cosmetic^="desk-"]>span{inset:12px 7px;background-size:100% 100%;border-radius:2px;box-shadow:inset 0 -8px #171e23a0,0 4px 5px #0a101860}
+.office-swatch[data-cosmetic="desk-oak"]>span{background-image:url('./workstation/scene/assets/overhaul/oak-material.png')}
+.office-swatch[data-cosmetic="desk-carbon"]>span{background-image:url('./workstation/scene/assets/overhaul/carbon-material.png')}
+.office-swatch[data-cosmetic="desk-white"]>span{background-image:linear-gradient(145deg,#f0f0e8,#b6c1c0);box-shadow:inset 0 -10px #829291,0 4px 5px #0a101860}
+.office-swatch[data-cosmetic^="wall-"]>span{inset:0;background-image:url('./workstation/scene/assets/overhaul/room-photographic.webp');background-size:cover}
+.office-swatch[data-cosmetic="wall-sage"]>span{background-image:linear-gradient(#9bbd8050,#9bbd8050),url('./workstation/scene/assets/overhaul/room-photographic.webp')}
+.office-swatch[data-cosmetic="wall-midnight"]>span{background-image:linear-gradient(#203e637a,#203e637a),url('./workstation/scene/assets/overhaul/room-photographic.webp')}
+.office-swatch[data-cosmetic="decor-plants"]>span{background-image:url('./workstation/scene/assets/overhaul/plant.svg')}
+.office-swatch[data-cosmetic="decor-lamp"]>span{background-image:url('./workstation/scene/assets/overhaul/lamp.svg')}
+.office-swatch[data-cosmetic="decor-books"]>span{background-image:url('./workstation/scene/assets/overhaul/books.svg')}
+.office-library-medal{background:linear-gradient(135deg,#4a4130,#1f211e);border:3px ridge #c0a367;box-shadow:0 2px 5px #0c151a80}
+.office-library-medal span{width:20px;height:20px;border:1px solid #c9af76;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fae2a3,#a27a3d 70%,#725326);box-shadow:inset 0 0 0 2px #dab87d66,0 2px 3px #0008}
+.office-plaque{background:linear-gradient(145deg,#76664b,#2c2c27);border-color:#c7ae7a}
+@media(max-width:540px){.office-cosmetic{grid-template-columns:90px minmax(0,1fr);gap:10px}.office-swatch{height:84px}.office-heading h2{font-size:1.2rem}}

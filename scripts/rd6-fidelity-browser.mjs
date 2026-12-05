@@ -53,6 +53,8 @@ try{
        result.plaqueLabels=[...document.querySelectorAll('.office-plaque')].filter(e=>e.getBoundingClientRect().width>0).map(e=>{const p=e.getBoundingClientRect(),title=e.querySelector('strong'),t=title.getBoundingClientRect();return {title:title.textContent,fits:t.top>=p.top-1&&t.bottom<=p.bottom+1&&t.left>=p.left-1&&t.right<=p.right+1&&title.scrollHeight<=title.clientHeight+1};});
        const art=visible('.office-scene')??visible('.ws-scene');if(art){const key=art.classList.contains('office-scene')?'--room-art':'--ws-room-art';const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(m){const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();result.roomImage={width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{result.roomImage={loaded:false};}}}
        
+       if(art){const wide=art.classList.contains('office-scene');const props=wide?['--hf-display-atlas','--hf-tower-atlas','--hf-chair-atlas']:['--hf-tower-atlas','--hf-display-atlas','--ws-keyboard-art','--ws-mouse-art'];result.fidelityAssets=await Promise.all(props.map(async key=>{const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(!m)return {key,loaded:false};const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();return {key,width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{return {key,loaded:false};}}));}
+       const shop=visible('.office-cosmetic-grid');if(shop)result.shopArtwork=[...shop.querySelectorAll('.office-swatch>span')].map(e=>getComputedStyle(e).backgroundImage!=='none');
        return result;
      });
      const requests=(await Promise.all(completedRequests)).filter(Boolean);data.localResponses={count:requests.length,bodyBytes:requests.reduce((n,r)=>n+r.bytes,0)};
@@ -61,6 +63,8 @@ try{
        if(['office','upgraded-office','plaques','premium-office'].includes(name)){assert.ok(data['.office-monitor']?.visibleFraction>.98,JSON.stringify(data));const monitor=data['.office-monitor'],chair=data['.office-chair'];assert.ok(chair.y>=monitor.y+monitor.height*.78-1,'Chair overlaps screen: '+JSON.stringify(data));}
        if(name==='plaques'||name==='premium-office'){assert.ok(data.plaqueLabels?.length>0,JSON.stringify(data));assert.ok(data.plaqueLabels.every(p=>p.fits),'Plaque title exceeds frame: '+JSON.stringify(data.plaqueLabels));}
        if(data.roomImage){assert.equal(data.roomImage.loaded,true,JSON.stringify(data));assert.ok(data.roomImage.width>=768);}
+       if(data.fidelityAssets){assert.ok(data.fidelityAssets.every(a=>a.loaded),JSON.stringify(data.fidelityAssets));}
+       if(name==='shop'){assert.ok(data.shopArtwork?.length===3&&data.shopArtwork.every(Boolean),JSON.stringify(data));}
        if(['dashboard','normal','identity','network','expanded'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
      await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
      console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,roomImage:data.roomImage,responses:data.localResponses,documentWidth:data.documentWidth}));
