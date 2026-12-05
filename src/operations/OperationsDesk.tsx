@@ -5,7 +5,7 @@ import {IdentityDesk} from "../simulations/identity/IdentityDesk";
 import {EvidenceWorkstation} from "../simulations/incident-response/EvidenceWorkstation";
 import {NetworkTopologyView} from "../simulations/network/NetworkTopologyView";
 import {NetworkAdministration,NetworkInterfaceControls} from "../simulations/network/NetworkAdministration";
-import {isNetworkJob,effectiveZone,isolated,statusFor} from "../simulations/network/connectivity";
+import {isNetworkJob,effectiveZone,isolated,statusFor,probesFor} from "../simulations/network/connectivity";
 import {SystemAdminWorkspace} from "../simulations/system-admin/SystemAdminWorkspace";
 import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
 import {ClientCommunications} from "../workstation/presentation/Presentation";
@@ -30,7 +30,7 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
   const records=evidenceFor(id);
   const networkId=isNetworkJob(id)?id:null;
   const topology=networkId?topologyFor(networkId):null;
-  const map=topology?.id==="campus"?{...topology,devices:topology.devices.map(d=>d.id==="backup"?{...d,x:85,y:29}:d.id==="business-switch"?{...d,x:72,y:54}:d.id==="staff-pc"?{...d,x:53,y:79}:d.id==="inventory"?{...d,x:85,y:79}:d)}:topology;
+  const map=topology?.id==="campus"?{...topology,devices:topology.devices.map(d=>d.id==="backup"?{...d,x:85,y:29,description:"Approved internal archive destination. Preserve the research backup path."}:d.id==="business-switch"?{...d,x:72,y:54,description:"Research network distribution switch."}:d.id==="staff-pc"?{...d,x:53,y:79,description:"Lab management endpoint associated with disputed session C-77.",services:["Lab administration"]}:d.id==="inventory"?{...d,x:85,y:79,description:"Restricted research share. External delivery and institutional backups have distinct policies.",services:["Research files","Archive transfer"]}:d.id==="guest-laptop"?{...d,description:"Exam application on the teaching network; restart the service without disturbing backups.",services:["Exams"]}:d)}:topology;
   const changeSetting=(key:string,value:string)=>void edit({tool:"settings",key,value});
   const statusText={unverified:"Not yet verified",verified:"Verified successfully",attention:"Needs attention",invalidated:"Previously verified — recheck required"} as const;
   const checkList=<ul className="operation-verification" aria-label="Objective verification results">{verification.map(o=><li key={o.id} data-verification={o.status}>{statusText[o.status]} · {o.title}</li>)}</ul>;
@@ -47,6 +47,7 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
     {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id)} state={s.identity} feedback={s.message} onAction={action=>void edit({tool:"Identity desk",action})}/>}
     {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
     {app==="Network map"&&networkId&&map&&<NetworkTopologyView topology={map} state={s.network}
+      traffic={probesFor(networkId,map,s.settings)}
       deviceStatus={statusFor(networkId,map,s.settings)}
       effectiveZones={Object.fromEntries(map.devices.map(d=>[d.id,effectiveZone(networkId,s.settings,d.id,d.zoneId)]))}
       isolatedDevices={map.devices.filter(d=>isolated(networkId,s.settings,d.id)).map(d=>d.id)}
