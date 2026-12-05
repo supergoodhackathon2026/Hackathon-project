@@ -38,7 +38,7 @@ try {
     const assetHooks=await page.locator('.ws-scene').evaluate(async el=>{
       const style=getComputedStyle(el);
       const props=['--ws-keyboard-art','--ws-mouse-art','--ws-desk-material','--ws-wall-material'];
-      return Promise.all(props.map(async prop=>{const value=style.getPropertyValue(prop).trim();const match=value.match(/url\(["']?(.*?)["']?\)/);if(!match)return {prop,loaded:false};const image=new Image();image.src=match[1];try{await image.decode();return {prop,loaded:image.naturalWidth>0,width:image.naturalWidth,height:image.naturalHeight};}catch{return {prop,loaded:false};}}));
+      return Promise.all(props.map(async prop=>{const value=style.getPropertyValue(prop).trim();const match=value.match(/^url\((.*)\)$/s);if(!match)return {prop,loaded:false};const raw=match[1].trim();const image=new Image();image.src=(raw.startsWith('"')&&raw.endsWith('"'))||(raw.startsWith("'")&&raw.endsWith("'"))?raw.slice(1,-1):raw;try{await image.decode();return {prop,loaded:image.naturalWidth>0,width:image.naturalWidth,height:image.naturalHeight};}catch{return {prop,loaded:false};}}));
     });
     assert.ok(assetHooks.every(x=>x.loaded),JSON.stringify(assetHooks));
     await shot('starter');
