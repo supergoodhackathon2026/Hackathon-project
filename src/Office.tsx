@@ -80,9 +80,8 @@ export function Office() {
   }
 
   function placePlaque(id: string) {
-    const wall = wallRef.current;
     const plaque = plaques.find((entry) => entry.id === id);
-    if (!wall || !plaque) return;
+    if (!plaque) return;
     setPlaques((current) => current.map((entry) => entry.id === id ? {
       ...entry, placed: true, ...clampWallPosition({ x: 8 + (entry.level - 1) * 17, y: 12 }),
     } : entry));
