@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { WorkstationViews, type WorkstationView } from '../transitions/WorkstationViews';
 import { WorkstationDesktop, type DesktopApplication } from '../desktop/WorkstationDesktop';
+import { LayoutFixture, isLayoutId, layoutApplications } from '../desktop/LayoutFixture';
 
 import { DEFAULT_EQUIPPED, type EquippedCosmetics, type CompletionPlaque } from '../../office';
 import { mapWorkstationAppearance } from '../appearance/mapWorkstationAppearance';
@@ -11,7 +12,8 @@ const plaques: CompletionPlaque[] = [{id:'fixture-intern',level:1,title:'Intern'
 const apps: DesktopApplication[] = [
   {id:'logs',title:'Authentication logs',description:'Review fictional sign-in evidence.',available:true,category:'Investigation'},
   {id:'accounts',title:'Account manager',description:'Review the example account status.',available:true,category:'Identity'},
-  {id:'network',title:'Network topology',description:'Review the example network.',available:false,unavailableReason:'Not assigned to this fixture'}
+  {id:'network',title:'Network topology',description:'Review the example network.',available:false,unavailableReason:'Not assigned to this fixture'},
+  ...layoutApplications
 ];
 
 /** Isolated development fixture, not a campaign or authoritative simulation. */
@@ -19,14 +21,15 @@ export function WorkstationScenePreview() {
   const [view,setView]=useState<WorkstationView>('seated');
   const [variant,setVariant]=useState<'starter'|'improved'|'premium'>('starter');
   const [showPlaques,setShowPlaques]=useState(true);
+  const [movedPlaque,setMovedPlaque]=useState(false);
   const equipped=variant==='starter'?DEFAULT_EQUIPPED:variant==='improved'?upgrades:premium;
-  const sample=mapWorkstationAppearance({equipped,ownedCosmeticIds:Object.values(equipped),plaques:showPlaques?plaques:[]});
+  const sample=mapWorkstationAppearance({equipped,ownedCosmeticIds:Object.values(equipped),plaques:showPlaques?plaques.map((plaque,index)=>index===0&&movedPlaque?{...plaque,x:72,y:28}:plaque):[]});
   const [active,setActive]=useState<string|null>('logs');
   const [notes,setNotes]=useState('');
   const [verified,setVerified]=useState(false);
   const [hint,setHint]=useState(false);
   const [accountReviewed,setAccountReviewed]=useState(false);
-  const controls=<fieldset><legend>Fixture appearance</legend><label>Workspace <select value={variant} onChange={e=>setVariant(e.target.value as typeof variant)}><option value="starter">Starter</option><option value="improved">Improved</option><option value="premium">Premium</option></select></label><label><input type="checkbox" checked={showPlaques} onChange={e=>setShowPlaques(e.target.checked)} /> Show fixture plaques</label></fieldset>;
+  const controls=<fieldset><legend>Fixture appearance</legend><label>Workspace <select value={variant} onChange={e=>setVariant(e.target.value as typeof variant)}><option value="starter">Starter</option><option value="improved">Improved</option><option value="premium">Premium</option></select></label><label><input type="checkbox" checked={showPlaques} onChange={e=>setShowPlaques(e.target.checked)} /> Show fixture plaques</label><button type="button" onClick={()=>setMovedPlaque(!movedPlaque)} disabled={!showPlaques}>Move fixture plaque</button></fieldset>;
   return <WorkstationViews appearance={sample} view={view} onViewChange={setView} officeContent={<><h1>Office management fixture</h1><p>Preview only. Changing appearance does not purchase equipment.</p>{controls}<button type="button" onClick={()=>setView('seated')}>Resume active fixture job</button></>}>
     <WorkstationDesktop applications={apps} activeApplicationId={active} onApplicationChange={setActive}
       job={{title:'Northline · Demonstration',status:'active',objectives:[
@@ -44,7 +47,7 @@ export function WorkstationScenePreview() {
         <table style={{width:'100%',textAlign:'left'}}><caption>Fictional evidence</caption><thead><tr><th>Event</th><th>Account</th><th>Status</th></tr></thead><tbody><tr><td>Sign-in</td><td>Example-01</td><td>Review</td></tr></tbody></table>
         <label htmlFor="ws-preview-notes">Investigation notes</label>
         <textarea id="ws-preview-notes" style={{display:'block',width:'100%',minHeight:'6rem'}} value={notes} onChange={event=>{setNotes(event.target.value);setVerified(false);}} /></>
-        :<><h3>Example account</h3><p>Account: Example-01</p><button type="button" onClick={()=>setAccountReviewed(true)} disabled={accountReviewed}>{accountReviewed?'Reviewed':'Mark reviewed'}</button></>}
+        :isLayoutId(active)?<LayoutFixture id={active}/>:<><h3>Example account</h3><p>Account: Example-01</p><button type="button" onClick={()=>setAccountReviewed(true)} disabled={accountReviewed}>{accountReviewed?'Reviewed':'Mark reviewed'}</button></>}
     </WorkstationDesktop>
   </WorkstationViews>;
 }

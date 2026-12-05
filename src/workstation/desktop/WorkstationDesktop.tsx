@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import './workstation-desktop.css';
 
 export interface DesktopApplication {
@@ -45,11 +45,24 @@ export function requestDesktopApplication(applications: readonly DesktopApplicat
   return true;
 }
 
+function ApplicationIcon({ application }: { application?: DesktopApplication }) {
+  const kind=application ? (application.id+' '+application.title+' '+(application.category??'')).toLowerCase() : 'home';
+  const path=kind==='home' ? <><path d="M3 10 12 3l9 7v10H3z"/><path d="M9 20v-7h6v7"/></>
+    : /network|topology|connection/.test(kind) ? <><rect x="9" y="2" width="6" height="5" rx="1"/><path d="M12 7v5M5 12h14M5 12v5m14-5v5"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/></>
+    : /account|identity|permission/.test(kind) ? <><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3z"/></>
+    : /firewall|policy|security/.test(kind) ? <><path d="m12 2 9 4v6c0 5-6 8-9 10-3-2-9-5-9-10V6z"/><path d="m8 12 3 3 5-6"/></>
+    : /process|system|endpoint|patch/.test(kind) ? <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 15h3m3 0h4m-10 3h8"/></>
+    : /timeline|incident/.test(kind) ? <><path d="M7 3v18M11 6h10M11 12h7M11 18h10"/><circle cx="7" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></>
+    : <><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></>;
+  return <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{path}</svg>;
+}
+
 /** Pure presentation: parent owns route, job and tool progress. */
 export function WorkstationDesktop({
   applications, activeApplicationId, onApplicationChange, job, homeContent, children,
   verification, hints, documentation, completion
 }: WorkstationDesktopProps) {
+  const lockPrefix=useId();
   const active = availableApplication(applications, activeApplicationId);
   const achieved = job?.objectives.filter(objective => objective.achieved).length ?? 0;
   const choose = (id: string | null) => requestDesktopApplication(applications, id, onApplicationChange);
@@ -63,18 +76,18 @@ export function WorkstationDesktop({
     <div className="wsd-layout">
       <nav className="wsd-nav" aria-label="Workstation applications">
         <button type="button" className="wsd-app" aria-current={!active ? 'page' : undefined} onClick={() => choose(null)}>
-          <span className="wsd-app-icon" aria-hidden="true">⌂</span><span><strong>Desktop</strong><small>Client inbox & assignments</small></span>
+          <span className="wsd-app-icon" aria-hidden="true"><ApplicationIcon /></span><span><strong>Desktop</strong><small>Client inbox & assignments</small></span>
         </button>
         <div className="wsd-nav-label">APPLICATIONS</div>
         {applications.map((app, index) => <div className="wsd-nav-entry" key={app.id}>
           <button type="button" className="wsd-app" disabled={!app.available}
             aria-current={active?.id === app.id ? 'page' : undefined}
-            aria-describedby={!app.available ? 'wsd-lock-' + index : undefined}
+            aria-describedby={!app.available ? lockPrefix + '-lock-' + index : undefined}
             onClick={() => choose(app.id)}>
-            <span className="wsd-app-icon" aria-hidden="true">{app.title.trim().slice(0,2).toUpperCase() || '–'}</span>
+            <span className="wsd-app-icon" aria-hidden="true"><ApplicationIcon application={app} /></span>
             <span><strong>{app.title}</strong><small>{app.category ?? (app.available ? 'Security tool' : 'Unavailable')}</small></span>
           </button>
-          {!app.available && <small id={'wsd-lock-' + index} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
+          {!app.available && <small id={lockPrefix + '-lock-' + index} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
         </div>)}
       </nav>
       <section className="wsd-workspace" aria-label="Active application">

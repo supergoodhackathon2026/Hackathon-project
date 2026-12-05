@@ -194,3 +194,7 @@
 @media(max-width:800px){.ws-keyboard{left:21%;width:49%;}.ws-mouse{left:73%;width:6%;}}
 @media(max-width:540px){.ws-keyboard{left:9%;width:50%;}.ws-mouse{left:61%;width:8%;}.ws-monitor{padding:4px 4px 14px;}}
 .ws-scene[data-expanded="true"] .ws-monitor{inset:0 0 34px;border-radius:0;padding:3px;}
+
+/* Rail projection keeps both horizontal intent and vertical spacing within visible wall. */
+.ws-plaque{left:calc(var(--plaque-x,0)*12%);right:calc((1 - var(--plaque-x,0))*12%);height:min(50px,calc(var(--plaque-height,16)*1%));}
+.ws-plaque span{padding:18% 1px 0;}

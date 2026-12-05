@@ -39,6 +39,16 @@ function Keyboard() {
   </div>;
 }
 
+function PlaqueRail({ plaques, right }: { plaques: readonly WorkstationPlaque[]; right: boolean }) {
+  const rail=plaques.filter(p => (clamp(p.x)>=0.5)===right);
+  return <div className={'ws-wall-rail ws-wall-rail-'+(right?'right':'left')}>
+    {rail.map(p=><div className="ws-plaque" key={p.id} style={{
+      '--plaque-y':clamp(p.y),'--plaque-x':clamp(clamp(p.x)*2-(right?1:0)),
+      '--plaque-height':Math.min(16,76/Math.max(1,rail.length-1))
+    } as CSSProperties} title={p.label}><span>{p.label}</span></div>)}
+  </div>;
+}
+
 /** Presentational, offline-first seated camera. Mount functional React applications as children. */
 export function WorkstationScene({ children, appearance = {}, expanded = false, onExpandedChange }: WorkstationSceneProps) {
   const { desk = 'laminate', lighting = 'neutral', monitor = 'standard', computer = 'classic', chair = 'mesh', wall = 'slate', decoration, plant = true, plaques = [] } = appearance;
@@ -48,14 +58,8 @@ export function WorkstationScene({ children, appearance = {}, expanded = false, 
     <div className="ws-wall" aria-hidden="true">
       <div className="ws-wall-panel" />
       <div className="ws-shelf"><i /><i /><i /><i /></div>
-      <div className="ws-wall-rail ws-wall-rail-left">
-        {plaques.filter(p => clamp(p.x) < 0.5).map(p => <div className="ws-plaque" key={p.id}
-          style={{ '--plaque-y': clamp(p.y) } as CSSProperties} title={p.label}><span>{p.label}</span></div>)}
-      </div>
-      <div className="ws-wall-rail ws-wall-rail-right">
-        {plaques.filter(p => clamp(p.x) >= 0.5).map(p => <div className="ws-plaque" key={p.id}
-          style={{ '--plaque-y': clamp(p.y) } as CSSProperties} title={p.label}><span>{p.label}</span></div>)}
-      </div>
+      <PlaqueRail plaques={plaques} right={false}/>
+      <PlaqueRail plaques={plaques} right={true}/>
     </div>
     <div className="ws-desk" aria-hidden="true" />
     <div className="ws-monitor-stand" aria-hidden="true"><i /></div>

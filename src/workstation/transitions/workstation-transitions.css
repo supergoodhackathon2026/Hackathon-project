@@ -34,3 +34,9 @@
 .ws-views .wsv-toolbar button{min-height:36px;}
 .ws-views .wsv-office-content :is(input,select,textarea){max-width:100%;}
 @media(max-width:540px){.ws-views .wsv-toolbar{gap:4px;padding:5px;}.ws-views .wsv-toolbar button{flex:1 1 auto;min-height:40px;padding:5px 7px;}}
+
+/* Only decorative layers move on view entry; live applications never scale or unmount. */
+.ws-views .wsv-computer:not([hidden]) .ws-wall{animation:wsv-wall-enter 180ms ease-out;}
+.ws-views .wsv-office:not([hidden]) .wsv-office-decor{animation:wsv-wall-enter 180ms ease-out;}
+@keyframes wsv-wall-enter{from{transform:scale(1.018);opacity:.86}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.ws-views .wsv-panel .ws-wall,.ws-views .wsv-panel .wsv-office-decor{animation:none!important;transition:none!important;}}
