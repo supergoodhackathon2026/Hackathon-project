@@ -66,6 +66,9 @@ export function validateJobs(definitions: readonly JobDefinition[]) {
         !j.hints.every((h,i) => integer(h.price) && nonempty(h.text) &&
           (i === 0 || h.price >= j.hints[i-1].price)))
       throw Error("Invalid reward, tier or hint configuration: " + j.id);
+    const finalHint = j.hints.at(-1)!.text.toLowerCase();
+    if (![...j.questions.map(q => q.answer), ...j.citations].every(value => finalHint.includes(value.toLowerCase())))
+      throw Error("Final hint does not contain the authored solution: " + j.id);
     seen.add(j.id);
   }
   return definitions;
