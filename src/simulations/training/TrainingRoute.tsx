@@ -24,13 +24,16 @@ export const TrainingEntryContext=createContext<TrainingLauncher|null>(null);
 export function TrainingEntry({reference,offer=true}:{reference?:ReactNode;offer?:boolean}){
  const start=useContext(TrainingEntryContext);
  const [skipped,setDismissed]=useState(isGuideDismissed);
- const dismissed=skipped||!offer;
  const progress=loadPractice();
  const replay=progress?.state.stage===8;
+ // The underlying campaign stays mounted during practice. Re-read the existing
+ // dismissal on return instead of relying on the launch-time state alone.
+ const dismissed=skipped||isGuideDismissed()||replay||!offer;
  const resumable=!!progress&&progress.state.stage<8&&progress.journal.events.length>0;
  function skip(){dismissGuide();setDismissed(true);}
  return <section className={dismissed?"identity-guide-link":"identity-guide"} aria-label="Optional beginner tutorial">
   {!dismissed&&<><h3>Learn by doing</h3><p>Optional practice incident · seven short interactive stages · no campaign costs or rewards.</p></>}
+  {replay&&<p className="identity-muted">Practice completed · replay whenever you like.</p>}
   <div className="identity-controls">
    {start&&<button type="button" onClick={()=>start(replay)}>{replay?"Replay training":resumable?"Resume training":dismissed?"Open beginner tutorial":"Start tutorial"}</button>}
    {!dismissed&&<button type="button" onClick={skip}>Skip tutorial</button>}
@@ -46,9 +49,13 @@ export type TrainingRouteProps={
  /** Restore the route which opened training. Never settle a campaign job. */
  onExit:(reason:TrainingExit)=>void;
  restart?:boolean;
+ /** Optional navigation owned by RD3. These are explicit completion-screen actions only. */
+ onBeginCareer?:()=>void;
+ onReturnToMenu?:()=>void;
+ careerLabel?:string;
 };
 /** Isolated journal controller. RD3 must suspend campaign work time before mounting. */
-export function TrainingRoute({onExit,onComplete,restart=false}:TrainingRouteProps){
+export function TrainingRoute({onExit,onComplete,restart=false,onBeginCareer,onReturnToMenu,careerLabel}:TrainingRouteProps){
  const [progress,setProgress]=useState<Progress>(()=>restart?empty():loadPractice()??empty());
  const current=useRef(progress);
  useEffect(()=>{storeJournal(current.current.journal);},[]);
@@ -64,5 +71,5 @@ export function TrainingRoute({onExit,onComplete,restart=false}:TrainingRoutePro
   return true;
  }
  function exit(reason:TrainingExit){if(reason!=="pause")dismissGuide();storeJournal(current.current.journal);onExit(reason);}
- return <TrainingWorkspace state={progress.state} notice={notice} onAction={action} onExit={exit} onRestart={()=>{commit(empty());setNotice("");}}/>;
+ return <TrainingWorkspace state={progress.state} notice={notice} onAction={action} onExit={exit} onBeginCareer={progress.state.stage===8?onBeginCareer:undefined} onReturnToMenu={progress.state.stage===8?onReturnToMenu:undefined} careerLabel={careerLabel} onRestart={()=>{commit(empty());setNotice("");}}/>;
 }
