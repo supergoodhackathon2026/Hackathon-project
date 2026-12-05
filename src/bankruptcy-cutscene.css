@@ -1,0 +1,34 @@
+.bankruptcy-scene {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+.bankruptcy-scene svg {
+  display: block;
+  width: 100%;
+  max-height: 13rem;
+  margin-bottom: 1.5rem;
+  color: #9eb2a8;
+  background: #101b17;
+  border-bottom: 1px solid #354740;
+}
+.bankruptcy-scene__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.bankruptcy-scene__stats dd {
+  margin: .25rem 0 0;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bankruptcy-scene__display {
+    animation: night-shift-power-down .7s ease-in 1s forwards;
+  }
+  .bankruptcy-scene__office {
+    animation: night-shift-lights-out 1.2s ease-in 2.4s forwards;
+  }
+}
+@keyframes night-shift-power-down { to { opacity: 0; } }
+@keyframes night-shift-lights-out { to { opacity: .15; } }
