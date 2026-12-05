@@ -20,3 +20,14 @@
 .wsi-power-content[inert]{display:none}.wsi-preview>.wsi-actions,.wsi-preview>.wsi-feedback,.wsi-preview>.wsi-completion,.wsi-preview>.wsi-career,.wsi-preview>.wsi-audio-preview{margin:12px 0}.wsi-preview>label{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.wsi-preview h3{font-size:14px}.wsi-preview .wsi-notices{margin-bottom:12px}
 /* Optional scene atmosphere: only active when the gate is mounted. No geometry changes. */
 .ws-scene:has(.wsi-power[data-phase="starting"]) .ws-monitor-chin i{background:#d2e4d5;box-shadow:0 0 6px #b1d7c980}.ws-scene:has(.wsi-power[data-phase="locked"]) .ws-monitor-chin i{background:#b6aa7e;box-shadow:0 0 4px #b6aa7e55}.ws-scene[data-decoration="lamp"]:has(.wsi-power-content) .ws-lamp b{box-shadow:0 7px 20px #e9ba7770,0 12px 24px #e9ba7730}
+
+/* Same palette; startup remains the existing controlled, skippable gate. */
+.wsi-power{background:radial-gradient(ellipse at 24% 10%,#314955,#101e28 65%);color:#eaf2f5}
+.wsi-power-inner{border-left:2px solid #87aebb;padding-left:18px}
+.wsi-start-indicator{background:#415868}.wsi-start-indicator i{background:#acd2de}
+.wsi-notice,.wsi-ticket,.wsi-feedback,.wsi-completion,.wsi-career{background:#223540;border-color:#465e6d}
+.wsi-notice[data-tone="warning"]{border-left-color:#e5be87}
+.wsi-notice[data-tone="success"]{border-left-color:#a1d4ba}
+.wsi-status{border-color:#607d8c}
+.wsi-award{background:linear-gradient(145deg,#64563a,#2d2922);border-color:#c7ad77}
+@media(prefers-reduced-motion:reduce){.wsi-power *,.wsi-notice{animation:none!important;transition:none!important}}

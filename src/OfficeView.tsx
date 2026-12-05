@@ -161,7 +161,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
             const isOwned = owned.includes(cosmetic.id);
             const isEquipped = equipped[item] === cosmetic.id;
             return <article className="office-cosmetic" key={cosmetic.id}>
-              <div className="office-swatch" style={{ background: cosmetic.swatch }}><span>{cosmetic.item === "wall" ? "▥" : cosmetic.item === "decoration" ? "✦" : "◆"}</span></div>
+              <div className="office-swatch" data-cosmetic={cosmetic.id} style={{ backgroundColor: cosmetic.swatch }} aria-hidden="true"><span /></div>
               <div><h4>{cosmetic.name}</h4><p>{cosmetic.description}</p><small>{isOwned ? "OWNED" : "PRICE · $" + cosmetic.price}</small></div>
               <button disabled={isEquipped || (!isOwned && balance < cosmetic.price)} onClick={() => purchaseOrEquip(cosmetic.id)}>{isEquipped ? "Equipped" : isOwned ? "Equip" : balance < cosmetic.price ? "Insufficient funds" : confirmId === cosmetic.id && balance === cosmetic.price ? "Confirm bankruptcy purchase" : "Buy · $" + cosmetic.price}</button>
               {confirmId === cosmetic.id && !isOwned && balance === cosmetic.price && <><p role="alert">This purchase will spend your entire balance and end the campaign.</p><button onClick={() => setConfirmId(null)}>Cancel</button></>}
@@ -171,7 +171,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
       )}
       {tab === "plaques" && (
         <div className="office-plaque-library"><div><p className="office-kicker">Career achievements</p><h3>Your completion plaques</h3><p className="office-note">Each completed level has a unique plaque. Remove one from the wall without losing it, then place it again whenever you like.</p></div>
-          {plaques.map((plaque) => <article className="office-library-row" key={plaque.id}><div className="office-library-medal">✦</div><div><strong>{plaque.title}</strong><p>Level {plaque.level} · Completed {plaque.completedAt}</p><small>{plaque.placed ? "DISPLAYED ON WALL" : "IN COLLECTION"}</small></div>{plaque.placed ? <button onClick={() => removePlaque(plaque.id)}>Remove</button> : <button onClick={() => placePlaque(plaque.id)}>Place on wall</button>}</article>)}
+          {plaques.map((plaque) => <article className="office-library-row" key={plaque.id}><div className="office-library-medal" aria-hidden="true"><span /></div><div><strong>{plaque.title}</strong><p>Level {plaque.level} · Completed {plaque.completedAt}</p><small>{plaque.placed ? "DISPLAYED ON WALL" : "IN COLLECTION"}</small></div>{plaque.placed ? <button onClick={() => removePlaque(plaque.id)}>Remove</button> : <button onClick={() => placePlaque(plaque.id)}>Place on wall</button>}</article>)}
           {plaques.length === 0 && <p>No plaques yet. Complete a career level to earn one.</p>}
         </div>
       )}

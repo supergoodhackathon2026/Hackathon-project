@@ -382,3 +382,43 @@ main.live-campaign:has(.ws-views)>.notice{flex:none;margin:5px 12px}
 .live-monitor .contract-reputation strong,.live-monitor .contract-bonus{color:#b8ddc8}
 .live-monitor .contract-heading h2{font-size:1.55rem}
 .live-monitor .contract-muted,.live-monitor .contract-reputation span{color:#bccbd1}
+
+/* Night Shift professional presentation tokens; retain existing live frame sizing. */
+:root{--ns-ink:#eaf0f4;--ns-panel:#202f3a;--ns-panel-2:#263845;--ns-line:#405666;--ns-muted:#bacbd4;--ns-sky:#b1d4e2;--ns-ok:#b4e1c9;--ns-warn:#f3c893;--ns-amber:#c8a877;--line:var(--ns-line);--muted:var(--ns-muted);--mint:var(--ns-ok);color:var(--ns-ink)}
+body{background:radial-gradient(ellipse at 10% 0%,#354650 0,transparent 60%),#14212b}
+.mast{background:#1d2c37;border-bottom-color:#435967}
+.brand{letter-spacing:.14em}.mark{background:linear-gradient(145deg,#436070,#263e4d);color:#ebf4f7;border-color:#9abaca}
+.mastRight,.stats dd,.entry strong,.contract-terms dd,.office-balance strong,.contract-reputation strong{font-variant-numeric:tabular-nums}
+.menu .title{letter-spacing:-.065em;font-size:clamp(3.6rem,7.2vw,7rem)}
+.menu .dossier{border-top:1px solid #7a909d;box-shadow:0 12px 30px #07101755;background:linear-gradient(180deg,#17262e15,#152630ed 79%),url('./workstation/scene/assets/overhaul/room-photographic.webp') center / cover no-repeat}
+.menu .signal{position:relative;background:none;height:clamp(120px,17vw,200px);margin:10px 0 16px}
+.menu .signal::before{content:"";position:absolute;inset:0;margin:auto;width:min(100%,280px);aspect-ratio:192/140;height:auto;max-height:100%;background:url('./workstation/scene/assets/fidelity/displays.webp') 0% 100% / 300% 100% no-repeat;filter:drop-shadow(0 5px 8px #0a111880)}
+.menu .dossier h2{font-size:1.45rem;letter-spacing:-.02em}
+button,select{background:#293e4c;border-color:#637e8f;border-radius:3px;color:#edf4f7}
+button:hover:enabled{background:#3b5668;border-color:#accddd}
+button.primary{background:#b5d9c5;border-color:#b5d9c5;color:#183328}
+button:disabled{opacity:.58}
+:focus-visible{outline-color:#c5e5f5;outline-width:2px}
+.live-monitor{background:#172631;color:var(--ns-ink)}
+.live-monitor>.topnav{background:#243742;border-bottom-color:#435968}
+.live-monitor .stats{background:#202f3a;padding:12px 14px;gap:10px}
+.live-monitor .stats>div{padding:2px 8px;border-inline-start:1px solid #496170}
+.live-monitor .stats>div:first-child{border:0;padding-inline-start:0}
+.live-monitor .stats dt{font-size:.72rem;color:#b5c9d2;letter-spacing:.04em;text-transform:uppercase}
+.live-monitor .stats dd{color:#edf4f5;font-weight:650}
+.live-monitor>.panel,.live-monitor>.contract-board{background:#202f3a;border-color:#405666}
+.live-monitor>.panel>h1,.live-monitor>.panel>h2{font-size:clamp(1.25rem,2.4vw,1.9rem);letter-spacing:-.025em}
+.live-monitor>.panel>.eyebrow,.live-monitor .contract-kicker{color:#a9cbdc}
+.live-monitor .contract-offer,.live-monitor .contract-accepted{background:#253845;border-color:#425d6c;gap:7px}
+.live-monitor .contract-accepted{border-left:3px solid #97c5ad}
+.live-monitor .contract-terms{gap:5px}
+.live-monitor .contract-terms dd{font-weight:650;color:#e4edf3}
+.live-monitor .entry{padding:8px 0;border-color:#405766}
+.live-monitor .entry strong{color:#d5e8ed}
+.live-monitor .contract-bonus,.live-monitor .contract-reputation strong{color:#b4e1c9}
+.live-monitor .notice{color:#ffe0a8}
+@media(max-width:540px){.menu .signal::before{width:min(100%,220px)}.menu .dossier{padding:14px}.live-monitor .stats{padding:8px}.live-monitor .stats>div{padding-inline-start:5px}}
+
+/* Use the available report space without altering the campaign's route or scroll owner. */
+.live-monitor>.campaign-victory.panel{max-width:min(100% - 20px,72rem);margin:10px auto}
+@media(max-width:540px){.live-monitor>.campaign-victory.panel{max-width:none;margin:7px}}

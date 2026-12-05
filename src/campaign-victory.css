@@ -36,3 +36,14 @@
   from { stroke-dashoffset: 1; }
   to { stroke-dashoffset: 0; }
 }
+
+/* Career completion uses the same room material and report palette. */
+.campaign-victory.panel{position:relative;isolation:isolate;overflow:hidden;border:1px solid #687f8b;border-top:3px solid #c4ab78;background:linear-gradient(125deg,#253a46f5,#162630f7 70%),url('./workstation/scene/assets/overhaul/room-photographic.webp') center / cover no-repeat;padding:clamp(18px,3vw,30px)}
+.campaign-victory__seal{width:3.7rem;color:#d9c08b;filter:drop-shadow(0 3px 4px #0e181e80);margin-bottom:8px}
+.campaign-victory h1{font-size:clamp(1.65rem,3.7vw,2.75rem);letter-spacing:-.035em;color:#edf4f4}
+.campaign-victory h2{font-size:1.1rem;color:#c7d9e1;letter-spacing:0}
+.campaign-victory__stats{border-color:#526b79;gap:10px;margin:16px 0;padding-block:14px}
+.campaign-victory__stats dt{font-size:.72rem;text-transform:uppercase;letter-spacing:.04em}
+.campaign-victory__stats dd{font-size:1.15rem;color:#d8ede1;font-variant-numeric:tabular-nums}
+.campaign-victory__plaques{list-style:none;display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:8px 0 16px;color:#f0d9ac}
+.campaign-victory__plaques li{padding:7px 9px;border:1px solid #aa9161;background:linear-gradient(140deg,#544b37,#302e28);border-radius:2px;line-height:1.35;font-size:.83rem}
