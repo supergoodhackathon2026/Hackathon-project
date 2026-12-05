@@ -15,7 +15,12 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
   const statuses = processStatuses(catalog, state);
   const current = catalog.processes.some(p => p.id === selected) ? selected : catalog.processes[0]?.id;
   const inspection = current ? inspectProcess(catalog, state, current) : null;
-  const names = (ids: readonly string[]) => ids.map(id => catalog.processes.find(p => p.id === id)?.name ?? id).join(', ') || 'None';
+  const dependencyLinks = (ids: readonly string[]) => ids.length ? <ul className="ns-dependency-list">{ids.map(id => {
+    const p = catalog.processes.find(item => item.id === id);
+    return <li key={id}><button type="button" onClick={() => setSelected(id)}>{p?.name ?? id}</button><span data-process-status={statuses[id]}>{statuses[id]}</span></li>;
+  })}</ul> : <span>None</span>;
+  const counts = {running:0,suspended:0,blocked:0};
+  for (const p of catalog.processes) counts[statuses[p.id]]++;
   const change = inspection ? {type: inspection.status === 'suspended' ? 'restore' as const : 'suspend' as const, processId: inspection.process.id} : null;
   const impact = change ? previewProcessAction(catalog, state, change) : [];
   return (
@@ -30,6 +35,10 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
       </div>
       </details>
       <h3>Processes</h3>
+      <div className="ns-admin-summary" aria-label="Process status totals">
+        {(['running','suspended','blocked'] as const).map(status => <span key={status} data-process-status={status}><strong>{counts[status]}</strong> {status}</span>)}
+      </div>
+      <p className="ns-admin-note">Running means its dependencies are available. Suspended means an operator paused it. Blocked means a required service is unavailable.</p>
       <div className="ns-system-layout">
         <div className="ns-system-processes" aria-label="Process list">
           {catalog.processes.map(process => <button key={process.id} type="button" aria-pressed={current === process.id} onClick={() => setSelected(process.id)}>
@@ -42,17 +51,18 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
           <dl>
             <dt>Software</dt><dd>{inspection.software.name}</dd>
             <dt>Software purpose</dt><dd>{inspection.software.purpose}</dd>
-            <dt>Service owner</dt><dd>{inspection.process.owner}</dd>
+            <dt>Service identity / owner</dt><dd>{inspection.process.owner}</dd>
             <dt>Status</dt><dd aria-live="polite">{inspection.status}</dd>
-            <dt>Requires</dt><dd>{names(inspection.process.requires)}</dd>
-            <dt>Unavailable dependencies</dt><dd>{names(inspection.unavailableDependencies)}</dd>
-            <dt>Direct dependents</dt><dd>{names(inspection.dependents)}</dd>
+            <dt>Depends on</dt><dd>{dependencyLinks(inspection.process.requires)}</dd>
+            <dt>Unavailable requirements</dt><dd>{dependencyLinks(inspection.unavailableDependencies)}</dd>
+            <dt>Services depending on this process</dt><dd>{dependencyLinks(inspection.dependents)}</dd>
           </dl>
+          {inspection.status==='blocked' && <p className="ns-admin-note">This process is not explicitly suspended. Inspect its unavailable requirements; restoring a dependent alone cannot make those requirements available.</p>}
           <section className="ns-admin-impact" aria-label="Action impact preview">
             <h4>{change?.type === 'restore' ? 'Restore' : 'Suspend'} · projected service changes</h4>
             <p>Preview only. No change is applied until you use a process control.</p>
             {impact.length ? <ul>{impact.map(item => <li key={item.id}><strong>{item.name}</strong> · {item.before} → {item.after}</li>)}</ul> : <p>No effective status changes.</p>}
-            <p>Explicitly suspended services remain suspended until individually restored.</p>
+            <p>Explicitly suspended services remain suspended until individually restored. The preview lists every changed process, including indirect dependents; unaffected services are omitted.</p>
           </section>
           <div className="ns-system-actions">
             <button type="button" disabled={inspection.status === 'suspended'} onClick={() => onAction({type:'suspend', processId:inspection.process.id})}>Suspend process</button>
@@ -60,6 +70,7 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
           </div>
         </section> : <p>Select a process to inspect it.</p>}
       </div>
+      <details className="ns-admin-reference"><summary>Administration reference</summary><p>A service identity represents a workload rather than a person. Shared dependencies may support several legitimate workloads. Containment should reduce unsafe activity while preserving the services the client still needs.</p></details>
       <p role="status">{catalog.processes.filter(p => statuses[p.id] === 'running').length} of {catalog.processes.length} processes running.</p>
     </section>
   );
