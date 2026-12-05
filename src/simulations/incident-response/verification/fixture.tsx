@@ -24,7 +24,7 @@ function Fixture(){
   return <main><h1>Isolated incident response fixture · {id}</h1><p>Test harness only; production campaign save, navigation and settlement are not mounted.</p>
     <nav aria-label="Fixture applications">{["Evidence vault","Timeline","Containment","Summary"].map(v=><button key={v} onClick={()=>setView(v)}>{v}</button>)}
       <button onClick={()=>dispatch([{tool:"verify"}])}>Verify fixture</button>
-      {id==="university-061"&&<button onClick={()=>dispatch([{tool:"Network map",action:{type:"inspectDevice",id:"staff-pc"}} as Operation])}>Inspect lab fixture</button>}
+      {id==="university-061"&&<button onClick={()=>dispatch([{tool:"Network map",action:{type:"inspect-device",id:"staff-pc"}}])}>Inspect lab fixture</button>}
     </nav>
     {view==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>dispatch([{tool:"Evidence vault",action}])}/>}
     {view==="Timeline"&&<IncidentTimeline records={records} evidence={s.evidence} timeline={s.timeline} onAction={op=>dispatch([op])} onReorder={desired=>dispatch(planTimelineReorder(s.timeline,desired))}/>}
