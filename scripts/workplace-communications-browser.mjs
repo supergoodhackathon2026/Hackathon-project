@@ -189,6 +189,14 @@ try{
  await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));
  await file(300);await balance(730);
  await openInbox();assert.ok((await messageIds()).includes("supervisor/firstSuccess"));await readMessage("client/nd-014/accepted/1");await closeInbox();
+ const beforePractice=(await saved()).events.filter(e=>e.type!=="work");
+ await click("Practice & statistics");await visible(page.getByRole("region",{name:"Practice and campaign statistics"}));
+ assert.equal(await shell().count(),0,"paid inbox is not visible in practice");
+ await click("Exit practice");await openInbox();
+ assert.ok((await messageIds()).includes("client/nd-014/accepted/1"));
+ await page.context().setOffline(true);await readMessage("supervisor/firstSuccess");await page.context().setOffline(false);await closeInbox();
+ assert.deepEqual((await saved()).events.filter(e=>e.type!=="work"),beforePractice);
+ console.log("PASS practice isolation and offline-after-load correspondence");
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await visible(page.getByText("$500 once · 65s per beginner assignment",{exact:true}));await click("Hire Kit Rowan");await click("Confirm hire");await balance(230);
  console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
  await open();await app("Network map");await shot("job-02-network",".ws-scene");await click("Inspect Guest access point");
