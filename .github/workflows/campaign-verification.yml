@@ -36,3 +36,14 @@ jobs:
       - name: Verify investigation experience in Chromium
         if: github.ref == 'refs/heads/development/redesign-core' || github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core' || github.base_ref == 'integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-2'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/investigation-browser.mjs
+
+      - name: Play the live hands-on campaign in Chromium
+        if: github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'development/redesign-core'
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/hands-on-browser.mjs
+      - name: Save integrated playtest screenshots
+        if: success() && (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'development/redesign-core')
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-campaign-screenshots
+          path: playtest-screenshots/*.png
+          if-no-files-found: error

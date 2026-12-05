@@ -332,3 +332,5 @@ main.live-campaign { max-width: none; padding: 0; }
 @container (max-width: 520px) {
   .live-monitor .identity-controls, .live-monitor .ir-layout, .live-monitor .ns-system-layout { display: flex; flex-direction: column; }
 }
+
+.operation-controls { margin:0; padding:0; border:0; min-width:0; }

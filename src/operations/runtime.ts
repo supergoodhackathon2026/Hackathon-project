@@ -1,4 +1,4 @@
-import type { Evaluation, SimulationSession } from "../simulations/contract";
+import type { AutomaticReport, Evaluation, SimulationSession } from "../simulations/contract";
 import { applyIdentity, initialIdentity, type IdentityAction } from "../simulations/identity/model";
 import { initialTopologyState, inspectTopology, type TopologyAction } from "../simulations/network/topology";
 import { initialEvidenceState, applyEvidenceAction, type EvidenceAction } from "../simulations/incident-response/evidence";
@@ -116,4 +116,16 @@ export function inspect(session:Session):Evaluation {
   const objectives=checks.map(([label,ok],i)=>({id:id+"/"+i,achieved:ok,feedback:label,
     earnedPoints:ok?Math.floor(100/checks.length)+(i<100%checks.length?1:0):0}));
   return {objectives,score:objectives.reduce((sum,o)=>sum+o.earnedPoints,0),readyToSubmit:s.verified,feedback:[]};
+}
+
+export function automaticReport(session:Session):AutomaticReport {
+  const {objectives}=inspect(session), s=session.state;
+  const details=[];
+  if(s.timeline.length)details.push("Timeline: "+s.timeline.join(" → ")+".");
+  if(s.evidence.preserved.length)details.push("Preserved: "+s.evidence.preserved.map(r=>r.id).join(", ")+".");
+  if(s.identity)details.push("Revoked sessions: "+(s.identity.sessions.filter(r=>!r.active).map(r=>r.id).join(", ")||"none")+".");
+  if(s.system.suspended.length)details.push("Suspended processes: "+s.system.suspended.join(", ")+".");
+  for(const [key,field] of Object.entries(scenarios[session.jobId].settings))details.push(field.label+": "+s.settings[key]+".");
+  return {summary:details.join(" "),objectives,strengths:objectives.filter(o=>o.achieved).map(o=>o.feedback),
+    improvements:objectives.filter(o=>!o.achieved).map(o=>o.feedback)};
 }

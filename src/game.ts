@@ -1,4 +1,5 @@
-import { begin, perform, inspect, type Session, type Operation } from "./operations/runtime";
+import type { AutomaticReport } from "./simulations/contract";
+import { begin, perform, inspect, automaticReport, type Session, type Operation } from "./operations/runtime";
 import { scenarios } from "./operations/scenarios";
 import { initialContracts, transitionContracts, settlementForReport, afterReport, type ContractAction, type ContractState, type AcceptedContract } from "./contracts/contracts";
 import { awardCompletedPlaques, initialOffice, transitionOffice, type OfficeAction, type OfficeState } from "./office-state";
@@ -26,7 +27,7 @@ export type Action = (
   | { type: "simulation"; attempt:number; step:number; action:PatchAction }
 ) & { jobId?: string; experience?:"operations-v1"; revision?:number };
 export type Transaction = { id: string; label: string; amount: number };
-export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract };
+export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract; serviceReport?:AutomaticReport };
 export type State = {
   operations?: Session;
   contracts: ContractState;
@@ -131,7 +132,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
       // Every mandatory safety/service check must pass for client acceptance.
       const ok=assessment.objectives.every(o=>o.achieved);
       const tier=definition.tiers.find(t=>t.name===(ok?"Exceptional":"Failed"))!;
-      return settle(s,{score:ok?assessment.score:Math.min(59,assessment.score),tier:tier.name,reputation:tier.reputation,
+      return settle(s,{serviceReport:automaticReport(session),score:ok?assessment.score:Math.min(59,assessment.score),tier:tier.name,reputation:tier.reputation,
         delta:ok?definition.maxReward:-Math.round(definition.maxReward*definition.failureRate)});
     }
     if(a.type!=="hint" || a.index>=scenarios[id].hints.length)return s;

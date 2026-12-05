@@ -61,7 +61,7 @@ export const scenarios: Record<string,Scenario> = {
     "Collect and preserve the matching identity and transfer records before building the timeline.",
     "Preserve I3 and D2 and add them in that order. Isolate the remote export workstation, revoke HV-29 and leave Routing connected. Verify and file."
   ]},
-  "university-061":{tools:["Network map","Evidence vault","Response console"],brief:"The campus needs research transfer containment and exam service restoration. Trace C-77 without disrupting institutional backups.",settings:campus,timeline:["U03","U06","U08"],hints:[
+  "university-061":{tools:["Network map","Evidence vault","Response console"],brief:"Following emergency maintenance, the previously healthy exam service is stopped. The campus needs research transfer containment and exam service restoration. Trace C-77 without disrupting institutional backups.",settings:campus,timeline:["U03","U06","U08"],hints:[
     "Compare backup and teaching activity to the unmanaged support session.",
     "Correlate session issue, administrative access and completed transfer. Preserve all three.",
     "Inspect the lab console. Preserve U03, U06 and U08 and add them in time order. Isolate lab administration, revoke C-77, deny external transfers, allow backup and start exams. Verify and file."
@@ -88,7 +88,7 @@ export function identityConfig(id:string):IdentityConfig {
       {id:"tablet",accountId:"owner",device:session,location:"Remote",started:"02:14",initialActive:true,ownerApproved:false},
       {id:"desk",accountId:"support",device:"Help desk workstation",location:"Office",started:"08:05",initialActive:true,ownerApproved:true}],
     logs:[{id:"denied",time:"02:07",accountId:"support",device:"Expired client",outcome:"denied",detail:"No session issued."},
-      {id:"remote",time:"02:14",accountId:"owner",device:session,outcome:"allowed",sessionId:"tablet",detail:"Owner disputes this session."},
+      {id:"remote",time:"02:14",accountId:"owner",device:session,outcome:"allowed",sessionId:"tablet",detail:privateMail?"Follow-up: lost tablet remains signed in.":"Session NX-41 issued. Morgan denies authorizing the remote sign-in."},
       {id:"office",time:"08:01",accountId:"owner",device:"Managed laptop",outcome:"allowed",sessionId:"owner-laptop",detail:"Verified owner device."}]});
 }
 export const automationCatalog:SystemCatalog={
@@ -100,12 +100,16 @@ export function topologyFor(id:string):NetworkTopology {
   if(id==="network-021")return cedarGroveTopology;
   const names:Record<string,string>={inventory:"Research share","staff-pc":"Lab administration console","guest-laptop":"Exam platform","guest-ap":"Teaching access point","business-switch":"Research switch"};
   return validateTopology({...cedarGroveTopology,id:"campus",title:"Campus service topology",
+    zones:cedarGroveTopology.zones.map(z=>({...z,label:z.id==="guest"?"Teaching network":z.id==="business"?"Research network":z.label,description:z.id==="guest"?"Teaching and exam services.":z.id==="business"?"Research nodes and institutional backup.":z.description})),
     devices:[...cedarGroveTopology.devices.map(d=>({...d,label:names[d.id]??d.label,description:names[d.id]??d.label,services:[]})),
-      {id:"backup",label:"Institutional backup",kind:"server",zoneId:"business",x:94,y:56,description:"Approved internal backup destination.",services:["Archive"]}],
-    links:[...cedarGroveTopology.links,{id:"archive",from:"business-switch",to:"backup",label:"Backup path",description:"Approved archive access."}]});
+      {id:"backup",label:"Institutional backup",kind:"server",zoneId:"business",x:88,y:43,description:"Approved internal backup destination.",services:["Archive"]}],
+    links:[...cedarGroveTopology.links.map(l=>({...l,label:({"guest-uplink":"Teaching uplink","business-uplink":"Research uplink","inventory-link":"Share access link","staff-link":"Administration access link","guest-wireless":"Teaching access link"} as Record<string,string>)[l.id]??l.label,description:"Simulated campus service link."})),{id:"archive",from:"business-switch",to:"backup",label:"Backup path",description:"Approved archive access."}]});
 }
 export function evidenceFor(id:string):EvidenceRecord[] {
   const j=findJob(id);
   if(j?.kind!=="investigation")return [];
-  return j.records.map(r=>({id:r.id,title:r.title,kind:"log",time:r.time,source:r.source,detail:r.detail}));
+  const records:EvidenceRecord[]=j.records.map(r=>({id:r.id,title:r.title,kind:"log",time:r.time,source:r.source,detail:r.detail}));
+  const transfer=records.find(r=>r.id==="D2"||r.id==="U08");
+  if(transfer)records.push({...transfer,id:transfer.id+"-receipt",kind:"file",title:"Transfer receipt",path:"/case/receipts/transfer.txt",metadata:{sourceRecord:transfer.id,category:"Completed transfer"}});
+  return records;
 }

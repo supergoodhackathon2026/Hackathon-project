@@ -147,7 +147,7 @@ function App() {
                   settlement
                 </p>
                 <ContractTerms contract={state.result.contract ?? null} job={job} settled />
-                {state.operations && <section><h2>Service verification report</h2><p>{state.result.tier==="Failed"?"Client requirements remain open. Revise the configuration and verify again.":"The client accepted the verified service configuration."}</p><ul>{inspect(state.operations).objectives.map(o=><li key={o.id}>{o.achieved?"Passed":"Unresolved"} · {o.feedback}</li>)}</ul></section>}
+                {state.operations && <section><h2>Service verification report</h2><p>{state.result.serviceReport?.summary}</p><p>{state.result.tier==="Failed"?"Client requirements remain open. Revise the configuration and verify again.":"The client accepted the verified service configuration."}</p><ul>{inspect(state.operations).objectives.map(o=><li key={o.id}>{o.achieved?"Passed":"Unresolved"} · {o.feedback}</li>)}</ul></section>}
                 {!state.operations && job.kind==="investigation" && <InvestigationFeedback state={state} job={job} />}
                 {job.kind==="simulation" && <p>{state.simulation?.feedback} · Rejected deployments: {state.simulation?.mistakes}</p>}
                 <div className="actions">
