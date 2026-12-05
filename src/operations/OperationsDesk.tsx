@@ -9,6 +9,7 @@ import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
 import {ClientCommunications} from "../workstation/presentation/Presentation";
 import {automationCatalog,evidenceFor,identityConfig,scenarios,topologyFor} from "./scenarios";
 import {inspect,type Operation} from "./runtime";
+import {clientBriefings,applicationDescriptions} from "./clientBriefings";
 
 export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<boolean>}) {
   const session=state.operations!, id=session.jobId, c=scenarios[id], job=findJob(id)!;
@@ -26,9 +27,9 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
   const records=evidenceFor(id);
   const checkList=<ul>{checks.objectives.map(o=><li key={o.id}>{o.achieved?"Pass":"Needs attention"} · {o.feedback}</li>)}</ul>;
   const hints=c.hints,price=job.hints[state.hints]?.price;
-  const apps=[...c.tools,"Client records","Verify & file","Supervisor hints"].map(title=>({id:title,title,available:true,description:
-    title==="Verify & file"?"Run the checks after each change. Filing an incomplete report incurs the job penalty.":title==="Supervisor hints"?"Purchased procedures remain available on retries.":c.brief}));
-  const ticket={id,organization:job.company,contact:"Client liaison",title:job.title,summary:c.brief,priority:"elevated" as const,requirements:[c.brief],constraints:["Keep approved operations available. Changes take effect in the simulator only."],objectives:checks.objectives.map(o=>o.feedback)};
+  const context=clientBriefings[id];
+  const apps=[...c.tools,"Client records","Verify & file","Supervisor hints"].map(title=>({id:title,title,available:true,description:applicationDescriptions[title]}));
+  const ticket={id,organization:job.company,contact:"Client liaison",title:job.title,summary:context.briefing,priority:"elevated" as const,requirements:context.requirements,constraints:context.constraints,objectives:context.objectives};
   return <WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:checks.objectives.map(o=>({id:o.id,title:o.feedback,achieved:s.verified&&o.achieved}))}}
     documentation={<details><summary>How to work a ticket</summary><p>Read the client request and inspect the records. Use the applications on the left to change the affected systems. Verify for free after each change. Fix failed checks before filing. Supervisor hints show their price before purchase.</p></details>}

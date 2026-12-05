@@ -15,6 +15,7 @@ import { CampaignVictory } from "./CampaignVictory";
 import {OperationsDesk} from "./operations/OperationsDesk";
 import {CampaignFrame} from "./operations/CampaignFrame";
 import {inspect} from "./operations/runtime";
+import {clientBriefings} from "./operations/clientBriefings";
 import "./style.css";
 
 function App() {
@@ -188,7 +189,7 @@ function App() {
                     <p className="eyebrow">{state.status === "active" ? "Active job" : "Latest filed report"}</p>
                     <h2>{job.title}</h2>
                     <small>{job.company} · {job.difficulty}</small>
-                    <p>{job.briefing}</p>
+                    {state.status === "active" && <p>{state.operations ? clientBriefings[job.id].briefing : job.briefing}</p>}
                     <ContractTerms contract={state.contracts.accepted ?? state.result?.contract ?? null} job={job} settled={state.status === "result"} />
                     <button className="primary" onClick={() => setScreen("case")}>
                       {state.status === "active" ? "Resume job" : "View results"}
@@ -199,14 +200,13 @@ function App() {
                   <>
                     {contractNotice && <p role="status">{contractNotice}</p>}
                     {campaignComplete(state) ? (
-                      <><p role="status">Prototype campaign complete. All current jobs are finished.</p><CampaignVictory career={state.career} balance={state.balance} reputation={state.reputation} completedJobs={state.completed.length} earnedPlaques={state.office.plaques.map(p=>p.title)} assistantCount={state.assistants.length} onReturnToOffice={()=>setScreen("office")} onRestart={restart} /></>
+                      <><CampaignVictory career={state.career} balance={state.balance} reputation={state.reputation} completedJobs={state.completed.length} earnedPlaques={state.office.plaques.map(p=>p.title)} assistantCount={state.assistants.length} onReturnToOffice={()=>setScreen("office")} onRestart={restart} /></>
                     ) : <ContractBoard context={state} contracts={state.contracts} onAction={action => void selectContract(action)} />}
                   </>
                 )}
                 <section className="panel">
                   <p className="eyebrow">Career progression</p>
                   {state.office.plaques.length > 0 && <p role="status">Earned plaques: {state.office.plaques.map(p => p.title).join(", ")}. <button onClick={() => setScreen("office")}>View office</button></p>}
-                  <h2>{state.career}</h2>
                   {state.career === "Intern" && <p>{state.completed.length} / {careers[0].completedRequired} Intern jobs completed toward Junior promotion.</p>}
                   {state.career === "Junior" && <p role="status">Promoted to Junior. {jobs.filter(j=>j.career==="Junior" && state.completed.includes(j.id)).length} / {careers[careerRank(state.career)].completedRequired} Junior jobs completed toward Senior Analyst promotion.</p>}
                   {state.career === "Senior Analyst" && <p role="status">Promoted to Senior Analyst.</p>}

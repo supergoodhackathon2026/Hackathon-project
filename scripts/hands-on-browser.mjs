@@ -43,7 +43,13 @@ try{
  await page.locator(".office-cosmetic").filter({hasText:"Carbon black"}).getByRole("button",{name:"Buy · $120",exact:true}).click();
  await click("Return to workstation");assert.equal(await page.locator(".ws-scene").getAttribute("data-desk"),"carbon");
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");
- await open();await app("Identity desk");
+ await open();
+ const inbox=page.getByRole("region",{name:"Client inbox"});
+ const ticket=inbox.locator(".wsi-ticket");
+ const briefing=await ticket.locator(":scope > p").last().innerText();
+ const requirements=await ticket.getByRole("heading",{name:"Business requirements"}).locator("xpath=following-sibling::ul[1]").innerText();
+ assert.notEqual(briefing.trim(),requirements.trim());
+ await app("Identity desk");
  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
    await page.setViewportSize({width,height});await page.locator(".ws-scene").scrollIntoViewIfNeeded();
    await app("Client records");await app("Identity desk");
