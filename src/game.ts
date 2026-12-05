@@ -1,3 +1,4 @@
+import { hire, type Assistant } from "./assistants";
 import { job, findJob, jobs, eligibleJobs, careerFor, type JobDefinition, type Career } from "./jobs";
 export { job, jobs, eligibleJobs, careers, careerFor, findJob } from "./jobs";
 export const money = (value: number) =>
@@ -7,6 +8,7 @@ export const money = (value: number) =>
 // Unscoped actions are accepted only for the original Northline job for v1 compatibility.
 // All new UI actions carry a job ID, preventing stale cross-job submissions and charges.
 export type Action = (
+  | { type: "hire"; employeeId: string }
   | { type: "start" | "retry" }
   | { type: "answer"; id: string; value: string }
   | { type: "pin"; id: string; pinned: boolean }
@@ -16,6 +18,7 @@ export type Action = (
 export type Transaction = { id: string; label: string; amount: number };
 export type Result = { score: number; tier: string; delta: number; reputation: number };
 export type State = {
+  assistants: Assistant[];
   career: Career;
   balance: number;
   reputation: number;
@@ -33,7 +36,7 @@ export type State = {
 };
 export function initial(): State {
   return {
-    career: "Intern", balance: 1000, reputation: 0, completed: [],
+    assistants: [], career: "Intern", balance: 1000, reputation: 0, completed: [],
     activeJobId: null, status: "available", attempt: 0, hints: 0,
     answers: {}, pins: [], ledger: [{ id: "opening", label: "Starting balance", amount: 1000 }],
     result: null, reports: {},
@@ -64,6 +67,7 @@ export function campaignComplete(s: State) {
 }
 export function transition(s: State, a: Action): State {
   if (!a || typeof a !== "object" || s.balance <= 0) return s;
+  if (a.type === "hire") return hire(s, a.employeeId);
   const id = a.jobId === undefined ? job.id : a.jobId;
   const definition = findJob(id);
   if (!definition) return s;
