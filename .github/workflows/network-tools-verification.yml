@@ -1,0 +1,27 @@
+name: Network tools verification
+on:
+  push:
+    branches: [development/redesign-network-tools, development/redesign-job-2, development/redesign-job-6]
+permissions:
+  contents: read
+jobs:
+  test-build-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Install isolated browser tooling
+        run: npm install --prefix "$RUNNER_TEMP/network-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - name: Install Chromium
+        run: node "$RUNNER_TEMP/network-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Verify network fixture
+        run: NETWORK_PLAYWRIGHT_MODULE="$RUNNER_TEMP/network-browser/node_modules/playwright/index.mjs" node scripts/network-browser.mjs

@@ -1,0 +1,17 @@
+.ns-system-admin{color:#dcebe6;background:#13201e;border:1px solid #39534b;padding:1rem;border-radius:.65rem;line-height:1.5;min-width:0}
+.ns-system-admin h2,.ns-system-admin h3,.ns-system-admin h4{margin:.6rem 0;color:#b8f4d8}
+.ns-system-admin p{margin:.6rem 0}
+.ns-system-table{overflow:auto}
+.ns-system-admin table{border-collapse:collapse;width:100%;text-align:left;font-size:.9rem}
+.ns-system-admin td,.ns-system-admin th{padding:.5rem;border-bottom:1px solid #39534b}
+.ns-system-layout{display:grid;grid-template-columns:minmax(9rem,1fr) minmax(0,2fr);gap:.75rem}
+.ns-system-processes,.ns-system-inspection{min-width:0;padding:.65rem;border:1px solid #39534b;border-radius:.4rem}
+.ns-system-admin button{background:#233a33;color:#e2f5e9;border:1px solid #668f7e;padding:.5rem;border-radius:.3rem;cursor:pointer;font:inherit}
+.ns-system-processes button{display:flex;justify-content:space-between;gap:.5rem;width:100%;text-align:left;margin-bottom:.4rem;flex-wrap:wrap}
+.ns-system-admin button[aria-pressed=true]{border-color:#b8f4d8;background:#345446}
+.ns-system-admin button:disabled{opacity:.55;cursor:default}
+.ns-system-admin button:focus-visible{outline:2px solid #b8f4d8;outline-offset:2px}
+.ns-system-admin dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.25rem .75rem}
+.ns-system-admin dt{color:#a4c4b8}.ns-system-admin dd{margin:0;overflow-wrap:anywhere}
+.ns-system-actions{display:flex;gap:.5rem;flex-wrap:wrap}
+@media(max-width:600px){.ns-system-layout{grid-template-columns:1fr}}

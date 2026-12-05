@@ -1,0 +1,25 @@
+name: Identity tool verification
+on:
+  pull_request:
+    branches: [integration/playtest-3, development/redesign-identity]
+    paths:
+      - 'src/simulations/identity/**'
+      - '.github/workflows/identity-verification.yml'
+permissions:
+  contents: read
+jobs:
+  test-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx vite build --config src/simulations/identity/preview.vite.config.ts

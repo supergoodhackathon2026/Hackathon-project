@@ -1,0 +1,115 @@
+import { useId, useEffect, useRef, type ReactNode } from 'react';
+import './workstation-desktop.css';
+
+export interface DesktopApplication {
+  id: string;
+  title: string;
+  description: string;
+  available: boolean;
+  unavailableReason?: string;
+  category?: string;
+}
+export interface DesktopObjective {
+  id: string;
+  title: string;
+  achieved: boolean;
+  feedback?: string;
+}
+export interface DesktopJob {
+  title: string;
+  status: 'available' | 'active' | 'result';
+  objectives: readonly DesktopObjective[];
+}
+export interface WorkstationDesktopProps {
+  applications: readonly DesktopApplication[];
+  activeApplicationId: string | null;
+  onApplicationChange: (id: string | null) => void;
+  job?: DesktopJob;
+  homeContent?: ReactNode;
+  /** Actual controlled tool component, supplied by RD3. */
+  children?: ReactNode;
+  verification?: ReactNode;
+  hints?: ReactNode;
+  documentation?: ReactNode;
+  completion?: ReactNode;
+}
+
+export function availableApplication(applications: readonly DesktopApplication[], id: string | null) {
+  return id === null ? undefined : applications.find(app => app.id === id && app.available);
+}
+/** Reject unavailable or unknown applications even if called outside a button. */
+export function requestDesktopApplication(applications: readonly DesktopApplication[],
+    id: string | null, onChange: (id: string | null) => void): boolean {
+  if (id !== null && !availableApplication(applications, id)) return false;
+  onChange(id);
+  return true;
+}
+
+function ApplicationIcon({ application }: { application?: DesktopApplication }) {
+  const kind=application ? (application.id+' '+application.title+' '+(application.category??'')).toLowerCase() : 'home';
+  const path=kind==='home' ? <><path d="M3 10 12 3l9 7v10H3z"/><path d="M9 20v-7h6v7"/></>
+    : /network|topology|connection/.test(kind) ? <><rect x="9" y="2" width="6" height="5" rx="1"/><path d="M12 7v5M5 12h14M5 12v5m14-5v5"/><rect x="2" y="17" width="6" height="5" rx="1"/><rect x="16" y="17" width="6" height="5" rx="1"/></>
+    : /account|identity|permission/.test(kind) ? <><circle cx="12" cy="7" r="4"/><path d="M4 21v-3a8 8 0 0 1 16 0v3z"/></>
+    : /firewall|policy|security/.test(kind) ? <><path d="m12 2 9 4v6c0 5-6 8-9 10-3-2-9-5-9-10V6z"/><path d="m8 12 3 3 5-6"/></>
+    : /process|system|endpoint|patch/.test(kind) ? <><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 15h3m3 0h4m-10 3h8"/></>
+    : /timeline|incident/.test(kind) ? <><path d="M7 3v18M11 6h10M11 12h7M11 18h10"/><circle cx="7" cy="6" r="2"/><circle cx="7" cy="12" r="2"/><circle cx="7" cy="18" r="2"/></>
+    : <><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/></>;
+  return <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">{path}</svg>;
+}
+
+/** Pure presentation: parent owns route, job and tool progress. */
+export function WorkstationDesktop({
+  applications, activeApplicationId, onApplicationChange, job, homeContent, children,
+  verification, hints, documentation, completion
+}: WorkstationDesktopProps) {
+  const lockPrefix=useId();
+  const workspace=useRef<HTMLElement>(null);
+  useEffect(()=>{if(workspace.current){workspace.current.scrollTop=0;workspace.current.scrollLeft=0;}},[activeApplicationId]);
+  const active = availableApplication(applications, activeApplicationId);
+  const achieved = job?.objectives.filter(objective => objective.achieved).length ?? 0;
+  const choose = (id: string | null) => requestDesktopApplication(applications, id, onApplicationChange);
+  return <div className="ws-desktop">
+    <header className="wsd-header">
+      <div><small>SECURITY OPERATIONS</small><strong>{active?.title ?? 'Workstation home'}</strong></div>
+      <div className="wsd-header-state"><span className="wsd-indicator" /> Local simulation
+        {job && <span className="wsd-job-status">{job.status === 'active' ? 'Job active' : job.status === 'result' ? 'Report ready' : 'Assignments available'}</span>}
+      </div>
+    </header>
+    <div className="wsd-layout">
+      <nav className="wsd-nav" aria-label="Workstation applications">
+        <button type="button" className="wsd-app" aria-current={!active ? 'page' : undefined} onClick={() => choose(null)}>
+          <span className="wsd-app-icon" aria-hidden="true"><ApplicationIcon /></span><span><strong>Desktop</strong><small>Client inbox & assignments</small></span>
+        </button>
+        <div className="wsd-nav-label">APPLICATIONS</div>
+        {applications.map((app, index) => <div className="wsd-nav-entry" key={app.id}>
+          <button type="button" className="wsd-app" disabled={!app.available}
+            aria-current={active?.id === app.id ? 'page' : undefined}
+            aria-describedby={!app.available ? lockPrefix + '-lock-' + index : undefined}
+            onClick={() => choose(app.id)}>
+            <span className="wsd-app-icon" aria-hidden="true"><ApplicationIcon application={app} /></span>
+            <span><strong>{app.title}</strong><small>{app.category ?? (app.available ? 'Security tool' : 'Unavailable')}</small></span>
+          </button>
+          {!app.available && <small id={lockPrefix + '-lock-' + index} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
+        </div>)}
+      </nav>
+      <section ref={workspace} className="wsd-workspace" aria-label="Active application">
+        {active ? <><div className="wsd-app-heading"><h2>{active.title}</h2><p>{active.description}</p></div>{children}</>
+          : <>{activeApplicationId !== null && <p role="status">The requested application is unavailable.</p>}{homeContent ?? <p>Select an available security application to begin.</p>}</>}
+        {job?.status === 'result' && completion && <section className="wsd-panel" aria-label="Completion summary">{completion}</section>}
+      </section>
+      <aside className="wsd-context" aria-label="Job context">
+        {job && <section className="wsd-panel"><h2>Current assignment</h2><strong>{job.title}</strong>
+          <p className="wsd-count">{achieved} / {job.objectives.length} objectives verified</p>
+          {job.objectives.length > 0 && <progress aria-label="Verified objectives" value={achieved} max={job.objectives.length} />}
+          <ul className="wsd-objectives">{job.objectives.map(objective => <li key={objective.id}>
+            <span aria-hidden="true" className={objective.achieved ? 'wsd-done' : 'wsd-pending'}>{objective.achieved ? '✓' : '○'}</span>
+            <span>{objective.title}<small>{objective.achieved ? 'Verified' : 'Pending'}{objective.feedback ? ' · ' + objective.feedback : ''}</small></span>
+          </li>)}</ul></section>}
+        {verification && <section className="wsd-panel" aria-label="Verification"><h2>Verification</h2>{verification}</section>}
+        {hints && <section className="wsd-panel" aria-label="Hints"><h2>Hints</h2>{hints}</section>}
+        {documentation && <section className="wsd-panel" aria-label="Documentation"><h2>Documentation</h2>{documentation}</section>}
+      </aside>
+    </div>
+    <footer className="wsd-footer">TRAINING ENVIRONMENT <span>Fictional data · offline workstation</span></footer>
+  </div>;
+}
