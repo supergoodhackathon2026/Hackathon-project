@@ -1,7 +1,7 @@
 name: Identity experience verification
 on:
   pull_request:
-    branches: [integration/hands-on-playtest-2]
+    branches: [integration/hands-on-playtest-2, integration/refined-playtest-1]
     paths:
       - 'src/simulations/identity/**'
       - 'scripts/identity-experience-adapter.mjs'

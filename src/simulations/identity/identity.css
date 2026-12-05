@@ -22,7 +22,7 @@
 
 /* Final identity polish: RD6 slate chrome, neutral selected records, textual
    status semantics, and overflow contained in the actual tool workspace. */
-.identity-desk,.identity-guide{min-width:0;box-sizing:border-box;container-type:inline-size}
+.identity-desk,.identity-guide{min-width:0;box-sizing:border-box;container-type:normal}
 .identity-desk{background:#20323b;border-color:#4a6471;padding:12px;color:#edf2f3}
 .identity-desk .identity-panel,.identity-desk .identity-session{background:#253843;border-color:#516873;padding:10px;min-width:0}
 .identity-desk .identity-facts div,.identity-desk .identity-event,.identity-desk .identity-advice{background:#1d2e37;border-color:#516873;min-width:0}

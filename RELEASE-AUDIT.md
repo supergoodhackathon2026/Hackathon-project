@@ -13,9 +13,12 @@ Scope: inspected Round 2 + refined controlled identity/network/admin adapters an
 
 ## Asset and dependency provenance
 
-Local authored SVGs and procedural PNGs, generated room WebP and seven generated/cropped equipment/material WebPs. See src/workstation/scene/assets/overhaul/README.md and src/workstation/scene/assets/fidelity/README.md for generation IDs, transformations, byte counts and blob identities. No stock license claim or photographic realism claim. Some furniture and UI treatments remain authored CSS/vector art. Generated images are not live monitor pixels. Owner must verify event rules on generated artwork and review all source assets before public distribution.
+Local authored SVGs and procedural PNGs, generated room WebP and seven generated/cropped equipment/material WebPs, the updated 960×640 room, decor atlas and empty award frame (see src/workstation/FINAL-ART.md). See src/workstation/scene/assets/overhaul/README.md and src/workstation/scene/assets/fidelity/README.md for generation IDs, transformations, byte counts and blob identities. No stock license claim or photographic realism claim. Some furniture and UI treatments remain authored CSS/vector art. Generated images are not live monitor pixels. Owner must verify event rules on generated artwork and review all source assets before public distribution.
 
 Reviewed package-lock.json license metadata: direct React/React DOM, Vite and Vitest MIT; TypeScript Apache-2.0; transitive entries report MIT, Apache-2.0, ISC and BSD-3-Clause. No undeclared package license entries in the reviewed lockfile. CI browser tooling installed only for tests, not gameplay dependencies. This metadata review does not replace checking actual license texts, preserving required notices or auditing transitive software for vulnerabilities. No public redistribution authorized. Preserve dependency license notices if distributing a packaged build.
+
+## Total-testing delta
+RD2 diagnostics distinguish denied policy, stopped service and isolated/unavailable paths; RD4 timeline uses existing validated journal actions and immutable fictional snapshots; neither executes live operations. The source artwork manifest records optimized local assets, not the uncommitted owner high-resolution pack. Final exact-head browser evidence remains the release gate.
 
 ## Open requirements
 

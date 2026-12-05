@@ -4,7 +4,7 @@ A local React/TypeScript/Vite cybersecurity career simulation. All cases, servic
 
 ## Quick start (Windows PowerShell)
 
-Use a supported Node.js 22 release at least 22.12 (the repository engine requires >=22.12; CI uses Node 22). Install dependencies from the repository root while online. Obtain the approved exact commit from PR #87 rather than assuming the moving branch is approved.
+Use a supported Node.js 22 release at least 22.12 (the repository engine requires >=22.12; CI uses Node 22). Install dependencies from the repository root while online. Obtain the approved exact commit from the cumulative total-testing review PR; see [TEAMMATE_PROMPT.md](TEAMMATE_PROMPT.md) for clone/update instructions.
 
 ```powershell
 node --version
@@ -54,7 +54,7 @@ New campaigns hire Kit for $500 (65 base active seconds) or Dev for $850 (45 bas
 
 ## Demonstration checklist
 
-Rehearse clean startup and same-origin Continue Game. Show a client ticket, inspect an actual tool, make and correct a mistake, run free verification, file a report, compare the ledger, switch office views, and reload. Complete all seven jobs for a full rehearsal, including promotions, plaques, victory and completed-save reload. Test bankruptcy/restart separately. Human 20–40 minute target requires a timed owner run; automated browser scripts use known answers and an accelerated clock. See PR #87 for exact-head results, screenshot evidence and limitations. See RELEASE-AUDIT.md for educational scope, provenance and unresolved event requirements.
+Rehearse clean startup and same-origin Continue Game. Show a client ticket, inspect an actual tool, make and correct a mistake, run free verification, file a report, compare the ledger, switch office views, and reload. Complete all seven jobs for a full rehearsal, including promotions, plaques, victory and completed-save reload. Test bankruptcy/restart separately. Human 20–40 minute target requires a timed owner run; automated browser scripts use known answers and an accelerated clock. See the cumulative total-testing review PR for exact-head results, screenshot evidence and limitations. See RELEASE-AUDIT.md for educational scope, provenance and unresolved event requirements.
  
 ## Developer contracts
 

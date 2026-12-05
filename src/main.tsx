@@ -23,7 +23,7 @@ import "./style.css";
 
 function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
-  const { state, campaign, update, warning } = useCampaign(screen !== "menu");
+  const { state, campaign, update, warning, readCurrent } = useCampaign(screen !== "menu");
   const [confirm, setConfirm] = useState(false);
   const [contractNotice, setContractNotice] = useState("");
   // UI-only route memory, scoped to campaign + attempt. Not a second save.
@@ -147,7 +147,7 @@ function App() {
               <Office key={campaign!.id} balance={state.balance} office={state.office} economyVersion={state.economyVersion} act={action => void update(action)} />
             ) : screen === "case" && state.status === "active" ? (
               <><ContractTerms contract={state.contracts.accepted} job={job} />
-              {state.operations ? <OperationsDesk key={state.attempt} state={state} act={update} activeApplicationId={selectedApplication} onApplicationChange={id=>setApplicationRoute({scope:routeScope,id})}/> : job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
+              {state.operations ? <OperationsDesk key={state.attempt} state={state} act={update} readCurrent={readCurrent} activeApplicationId={selectedApplication} onApplicationChange={id=>setApplicationRoute({scope:routeScope,id})}/> : job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
             ) : screen === "case" && state.result ? (
               <section className="panel">
                 <p className="eyebrow">Report review / {job.id.toUpperCase()}</p>

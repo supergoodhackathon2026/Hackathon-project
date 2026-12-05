@@ -31,3 +31,10 @@
 .wsi-status{border-color:#607d8c}
 .wsi-award{background:linear-gradient(145deg,#64563a,#2d2922);border-color:#c7ad77}
 @media(prefers-reduced-motion:reduce){.wsi-power *,.wsi-notice{animation:none!important;transition:none!important}}
+
+.wsi-ticket,.wsi-feedback,.wsi-completion,.wsi-career{border-color:#4e6979;background:#233743}
+.wsi-ticket h2,.wsi-feedback h2,.wsi-completion h2,.wsi-career h2{font-size:18px;letter-spacing:-.02em}
+.wsi-notice{background:#293d49;border-color:#597787}
+.wsi-notice[data-tone="warning"]{border-left-color:#e8bc83}.wsi-notice[data-tone="error"]{border-left-color:#e1a398}.wsi-notice[data-tone="success"]{border-left-color:#a2d5b7}
+.wsi-status[data-status="verified"],.wsi-status[data-status="completed"]{color:#b7e3ca}
+.wsi-award{background:#292520 url('../scene/assets/fidelity/plaque.webp') center / 100% 100% no-repeat;border-color:#ad9568;color:#f1dfb7;text-shadow:0 1px 2px #000}

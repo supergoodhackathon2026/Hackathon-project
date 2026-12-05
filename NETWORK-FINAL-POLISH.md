@@ -1,0 +1,16 @@
+# Network final polish — RD2
+Exact parent PR #85 head: 5f77203dc59220e75cd7a5c027e6777cedeb8681 (successful prior workflow 47551997420). This branch preserves that ancestry.
+
+## Changes
+- Topology: alternate device list with real inspection controls, explicit device ID and effective VLAN, selected status, compact inspected indicator, isolated-link status, inspector directly after map before reference material, collapsible connection inventory, and monitor-width-aware layouts. Physical-area boundaries do not pretend to move wiring when VLAN changes.
+- Managed firewall table: visible enabled state, fixed rule numbers/selectors, editable existing Allow/Deny setting, rule inspection, effective outcome, dependency and diagnostic route. On narrow monitor widths the same controls become labeled compact cards. No pretend rule editor or new action.
+- Connectivity: five presentation outcomes (permitted, policy-denied, unavailable path, isolated endpoint, stopped service); configured action differs from effective decision on a bypass. Diagnostic route is physical connectivity, not packet capture; stopped application paths are gray dashed, denied paths orange dashed, isolated physical links red dashed. Results recompute from existing settings.
+- Free collapsed contextual reference covers segmentation, VLANs, firewall, least privilege, isolation, availability and why blocking everything is harmful. No exact case answers or paid-hint changes.
+
+## Integration
+RD3 can take this branch as a descendant of #85. If #85 already integrated, apply only the #85-to-final delta; do not replay duplicated implementation. No modifications to OperationsDesk, shared navigation, runtime, scoring, objectives, economy, save or transaction logic in this delta. Existing onAction/onChange contracts and operations-v1 keys remain identical; local selected probe, selected rule, view mode and reference state are never persisted. Probe opening and rule inspection must not dispatch or verify, pay or complete anything. Authoritative Verify & file remains mandatory. Existing managed selectors and enabled states are read-only; no arbitrary rule ordering.
+ 
+RD4 issue #49 owns evidence preservation, timeline, session handling and incident tools. Network administration displays existing endpoint/service settings and invokes their existing actions, never creates another containment state or evidence timeline. Use the same controlled settings for campus isolation/restore, and keep RD4's original evidence panel and authoritative objective checks. No new dependencies or shared interfaces beyond #85; no new action identifiers.
+
+## Verification
+The inherited network-refinement browser script now adds keyboard inspection, narrow rule layout, diagnostic-only journal check, contextual reference and distinct service/endpoint outcomes; still completes all seven jobs with original rewards, objective verification, retry/reload and bankruptcy. The existing network-refinement workflow also runs on this branch and captures actual screenshots in network-gameplay-evidence artifact. Vitest adds diagnostic category and guidance coverage. Owner manual readability and 20–40-minute pacing still require playtesting.

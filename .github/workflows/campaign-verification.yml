@@ -1,9 +1,9 @@
 name: Campaign verification
 on:
   pull_request:
-    branches: [development/initial-build, development/career-engine, development/campaign-expansion, development/assistant-system, development/patching-integration, integration/playtest-2, integration/playtest-3, development/redesign-core, integration/hands-on-playtest-1, integration/hands-on-playtest-2, integration/refined-playtest-1]
+    branches: [development/initial-build, development/career-engine, development/campaign-expansion, development/assistant-system, development/patching-integration, integration/playtest-2, integration/playtest-3, development/redesign-core, integration/hands-on-playtest-1, integration/hands-on-playtest-2, integration/refined-playtest-1, integration/total-testing]
   push:
-    branches: [integration/playtest-2, integration/playtest-3, development/redesign-core, integration/hands-on-playtest-1, integration/hands-on-playtest-2, integration/refined-playtest-1]
+    branches: [integration/playtest-2, integration/playtest-3, development/redesign-core, integration/hands-on-playtest-1, integration/hands-on-playtest-2, integration/refined-playtest-1, integration/total-testing]
 permissions:
   contents: read
 jobs:
@@ -26,44 +26,44 @@ jobs:
       - run: npx vite build --config src/contracts/preview.vite.config.ts
 
       - name: Install browser verification tooling
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'
         run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
       - name: Install Chromium
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'
         run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Verify office in Chromium
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/office-browser.mjs
 
       - name: Verify investigation experience in Chromium
-        if: github.ref == 'refs/heads/development/redesign-core' || (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core' || github.base_ref == 'integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-2'
+        if: github.ref == 'refs/heads/development/redesign-core' || (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core' || github.base_ref == 'integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-2'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/investigation-browser.mjs
 
       - name: Play the live hands-on campaign in Chromium
-        if: (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'development/redesign-core'
+        if: (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'development/redesign-core'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/hands-on-browser.mjs
       - name: Save integrated playtest screenshots
-        if: success() && ((github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'development/redesign-core')
+        if: success() && ((github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2') || github.base_ref == 'development/redesign-core')
         uses: actions/upload-artifact@v4
         with:
           name: live-campaign-screenshots
           path: playtest-screenshots/*.png
           if-no-files-found: error
       - name: Verify actual integrated workstation geometry and revised-economy campaign
-        if: github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2'
+        if: github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/rd6-visual-browser.mjs
       - name: Upload integrated workstation evidence
-        if: always() && (github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2')
+        if: always() && (github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2')
         uses: actions/upload-artifact@v4
         with:
           name: integrated-visual-round2
           path: visual-evidence/
           if-no-files-found: error
       - name: Verify managed network rules and diagnostic probes in the live campaign
-        if: github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2'
+        if: github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=network-evidence node scripts/network-refinement-browser.mjs
       - name: Upload combined network refinement evidence
-        if: success() && (github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2')
+        if: success() && (github.ref == 'refs/heads/integration/refined-playtest-1' || github.ref == 'refs/heads/integration/total-testing' || github.base_ref == 'integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2')
         uses: actions/upload-artifact@v4
         with:
           name: network-refinement-combined
@@ -103,3 +103,8 @@ jobs:
         run: |
           $env:OFFICE_PLAYWRIGHT_MODULE = "$env:RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs"
           node scripts/production-preview.mjs
+      - name: Verify documented npm.cmd CLI development and production first-job access
+        shell: pwsh
+        run: |
+          $env:OFFICE_PLAYWRIGHT_MODULE = "$env:RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs"
+          node scripts/documented-startup.mjs

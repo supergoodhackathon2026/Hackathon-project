@@ -19,3 +19,21 @@
 .nwa-probe span:first-child{display:grid;gap:3px;min-width:0}.nwa-probe strong{font-size:.85rem}.nwa-probe small{color:#c3dbe7}.nwa-probe[aria-pressed=true]{border-color:#a4c5d8;outline:2px solid #a4c5d8;outline-offset:-3px}
 .nwa-result{margin-top:10px;padding:12px;border-left:3px solid #87b9d4;background:#1b303c}.nwa-note{font-size:.78rem}
 .nwa :focus-visible,.nwa-interface :focus-visible{outline:3px solid #ffd88b;outline-offset:2px}
+
+.nwa{container-type:normal}
+.nwa-table th,.nwa-table td{padding:7px}
+.nwa-table td:first-child small{display:block;margin-top:3px}
+.nwa-table td:first-child button{min-height:34px;padding:5px 9px}
+.nwa-table tr[data-selected=true]{background:#244353}
+.nwa-table [aria-pressed=true]{outline:2px solid #a4d3ed;outline-offset:-2px}
+.nw-outcome{font-weight:650;font-size:.8rem}
+.nw-outcome[data-outcome=permitted]{color:#a9efb6}
+.nw-outcome[data-outcome=policy-denied]{color:#ffd095}
+.nw-outcome[data-outcome=isolated]{color:#ffb6a7}
+.nw-outcome[data-outcome=unavailable],.nw-outcome[data-outcome=service-stopped]{color:#c1d4e1}
+.nwa-diagnostic{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:7px;margin:0 0 10px}
+.nwa-diagnostic div{background:#162731;padding:7px;border-radius:4px}.nwa-diagnostic dt{font-size:.72rem;color:#b4cad7}.nwa-diagnostic dd{margin:3px 0 0;font-size:.84rem}
+.nw-reference{border:1px solid #45606e;border-radius:6px;margin:12px 0 0;padding:0 8px;background:#182b36;color:#e5f2f6}
+.nw-reference dl{display:grid;gap:8px;margin:4px 0 12px}.nw-reference dt{font-weight:650;color:#a4d3ed;font-size:.85rem}.nw-reference dd{margin:3px 0;font-size:.8rem;line-height:1.5}
+.nw-reference p{font-size:.76rem}.nw-reference summary:focus-visible{outline:3px solid #ffd88b}
+@container (max-width:580px){.nwa-table-wrap{overflow:visible;border:0}.nwa-table{display:block;min-width:0}.nwa-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.nwa-table tbody{display:grid;gap:8px}.nwa-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid #45606e;border-radius:6px;padding:5px}.nwa-table td{display:grid;gap:4px;align-content:start;border:0;min-width:0;overflow-wrap:anywhere}.nwa-table td:before{content:attr(data-label);font-size:.69rem;color:#b4cad7}.nwa-table select{width:100%;min-width:0}.nwa-table td:first-child button{width:fit-content}.nwa .nwa-probe{flex-wrap:wrap}}

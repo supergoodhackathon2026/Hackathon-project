@@ -1,0 +1,109 @@
+# Night Shift — teammate setup and total testing guide
+
+Repository: https://github.com/supergoodhackathon2026/Hackathon-project
+Testing branch: integration/total-testing. Use the exact commit approved in the cumulative review PR (see README). This replaces the obsolete recurring-development instructions copied from coordination/teammate-prompt. **Testing only; do not create scheduled tasks, modify or merge this branch, or edit Description.md.** The original coordination document remains untouched.
+
+## 1. Project overview
+Night Shift is a local browser-based fictional cybersecurity career game. Complete seven assignments, progress from Intern to Junior to Senior Analyst, inspect simulated systems, make targeted changes and verify your work. Earn rewards, hire deterministic local assistants, personalize your office and earn plaques. No real cybersecurity operations, external AI, accounts or paid services are required during gameplay.
+
+## 2. Required software
+- [Git](https://git-scm.com/downloads).
+- [Node.js](https://nodejs.org/en/download): use Node 22 LTS, version 22.12 or newer in the 22 series. package.json requires >=22.12; CI tests Node 22. npm comes with Node.
+- Modern browser, e.g. Edge, Chrome or Firefox; automated browser evidence uses Chromium.
+- Internet for Git clone/fetch and npm dependency installation. Gameplay after loading is local.
+
+## 3. Repository access
+The repository is private. Sign in to GitHub with your authorized account and accept the owner's invitation before cloning. Use Git's normal HTTPS authentication (e.g. Git Credential Manager/browser sign-in); never share credentials or tokens. If GitHub returns 404/403, verify the invitation, correct account and repository URL with the owner.
+
+## 4. First-time Windows setup
+Open PowerShell in the folder where you want the repository. Copy these commands:
+```powershell
+git clone --branch integration/total-testing --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
+Set-Location Hackathon-project
+git rev-parse HEAD
+node --version
+npm.cmd --version
+npm.cmd ci
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+Compare the reported SHA with the owner-approved review PR; if instructed to pin another commit, stop the server, fetch the branch and use git switch --detach followed by the exact approved SHA, then npm.cmd ci again.
+
+## 5. Updating an existing installation
+Stop any running Vite server using Ctrl+C. In the existing repository:
+```powershell
+git status
+git fetch origin integration/total-testing
+git switch --detach FETCH_HEAD
+git rev-parse HEAD
+npm.cmd ci
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
+If git status shows changes, first save them on your own authorized local branch or use git stash push -u -m "Before total testing"; keep that stash until you deliberately restore your work on its original branch. Never reset --hard, clean or discard work to switch. Detached HEAD is intentional for testing; do not commit on it or push to the testing branch. A single-branch clone can fetch this exact branch as above.
+
+## 6. Starting the game
+Open http://127.0.0.1:5173 in the browser. Keep the PowerShell server window open. Ctrl+C stops it. New Game starts a fresh campaign; Continue Game resumes saved progress. Use the optional tutorial, client inbox and tool navigation. Verify for free, then file the report when ready. The browser, not PowerShell, is the game.
+
+## 7. Windows PowerShell troubleshooting
+If npm.ps1 is blocked by execution policy, use npm.cmd rather than npm. Do not weaken execution policy. For example:
+```powershell
+npm.cmd ci
+npm.cmd run dev
+```
+If node or git is not recognized, install the required software and reopen PowerShell. If port 5173 is occupied, stop the old Vite process; strictPort prevents silently changing save origins. If the page fails, check the exact printed URL, terminal errors, Node version, git rev-parse HEAD and npm.cmd ci output. Do not use an old branch with the Office.tsx/office.ts filename conflict. On macOS/Linux use npm instead of npm.cmd.
+
+## 8. Automated tests
+Stop the server if desired; from the repository root:
+```powershell
+node scripts/check-module-case.mjs
+npm.cmd test
+```
+The case audit detects Windows module name collisions. Vitest runs the regression suite. Browser suites run in GitHub Actions with temporary Playwright tooling; no permanent browser dependency is required.
+
+## 9. Production build and preview
+```powershell
+npm.cmd run build
+npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
+Open http://127.0.0.1:4173. Build runs TypeScript and Vite and writes dist/. Keep the preview server running. Development and preview ports are distinct origins with separate saves. To reuse an existing 5173 save, stop the dev server and run preview on that exact original hostname and port instead.
+
+## 10. Save-data precautions
+New Game uses revised economy policy 2; historical campaigns preserve policy 1, settled rewards and original prices. Saves are local to a browser profile and origin (scheme, hostname, port); localhost differs from 127.0.0.1, and 5173 differs from 4173. New Game or Restart can replace a save after confirmation. Never clear valuable storage. Use a separate browser profile for fresh testing or downgrades. Older builds may reject newer v3 journals. No cloud save; storage-disabled mode may only persist in memory. Offline after load is supported, but an unavailable local server, cold boot or offline reload is not promised.
+
+## 11. Spoiler-free manual testing checklist
+- [ ] Clean startup, menu, New Game and Continue Game.
+- [ ] Optional tutorial: pause, resume, skip and reopen.
+- [ ] Job 1 Northline: identity tools, authentication and sessions.
+- [ ] Job 2 Cedar Grove: network topology, firewall and diagnostics.
+- [ ] Job 3 personal cybersecurity: access and permissions.
+- [ ] Job 4 corporate breach: evidence filters, preservation, chronology and containment.
+- [ ] Job 5 patching: inspect installed versions, deployment and verification.
+- [ ] Job 6 campus incident: network, service availability and evidence timeline.
+- [ ] Job 7 rogue automation: process dependencies, policy and queue controls.
+- [ ] Make and correct a mistake; unaffected verified objectives stay visible, changed objectives invalidate, final verification required; repeat checks are free.
+- [ ] Filing preview, actual reward, ledger and no duplicate settlement; paid hints, contracts and assistant hiring/income.
+- [ ] Wider office, seated workstation, expanded monitor, shop purchases and equipped art; plaque placement/movement and both promotions.
+- [ ] Active job reload, victory, completed-save reload; separate fresh profile for bankruptcy and confirmed restart.
+- [ ] Narrow window, keyboard controls, optional audio and offline interaction after loading.
+- [ ] Record real campaign duration, breaks and confusing/repetitive steps. Intended 20–40 minutes is a target, not measured human acceptance.
+
+## 12. Bug report format
+Send to the owner or an agreed GitHub issue. Do not independently modify or merge total-testing.
+```text
+Testing commit SHA (git rev-parse HEAD):
+Operating system / version:
+Browser / version:
+Node version:
+Current job / screen:
+Steps to reproduce:
+1.
+2.
+Expected behavior:
+Actual behavior:
+Screenshot (attach):
+Browser console errors (F12 > Console, if applicable):
+Did reload help? Was this an old or new save?
+```
+Do not share tokens, authentication details, unrelated personal data or browser storage contents.
+
+## 13. Known limitations
+Fictional simplified models, not real forensic/security tools. Deterministic employees and simulated rogue automation are not genuine AI. Generated graphical assets are locally bundled; some details remain procedural or illustrated; higher-resolution owner pack not included. Actual visual quality, human timing and Jobs 4–7 owner acceptance remain outstanding; automated success is not manual acceptance. Event rules, actual AI requirement, licensing/public submission remain owner decisions. See [PLAY.md](PLAY.md), [RELEASE-AUDIT.md](RELEASE-AUDIT.md) and cumulative total-testing review PR for exact verification and any outstanding blockers. Do not treat a moving branch or draft PR as unconditional approval.
