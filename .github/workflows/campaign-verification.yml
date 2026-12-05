@@ -19,3 +19,12 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - name: Install browser verification tooling
+        if: github.base_ref == 'development/assistant-system'
+        run: npm install --no-save --package-lock=false playwright@1.56.1
+      - name: Install Chromium
+        if: github.base_ref == 'development/assistant-system'
+        run: npx playwright install --with-deps chromium
+      - name: Verify office in Chromium
+        if: github.base_ref == 'development/assistant-system'
+        run: node scripts/office-browser.mjs
