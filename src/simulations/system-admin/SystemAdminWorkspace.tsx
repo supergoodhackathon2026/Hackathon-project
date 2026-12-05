@@ -1,3 +1,4 @@
+import {ToolEducation} from "../../education/Education";
 import { useId, useState } from 'react';
 import { inspectProcess, processStatuses, previewProcessAction } from './model';
 import type { SystemCatalog, SystemState, ProcessAction } from './model';
@@ -27,6 +28,7 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
     <section className="ns-system-admin" aria-labelledby={heading}>
       <h2 id={heading}>System administration</h2>
       <p>Training environment · Fictional software and services. Changes affect this simulated system only.</p>
+      <ToolEducation tool="processes"/>
       <details className="ns-admin-inventory"><summary>Software inventory · {catalog.software.length} products</summary>
       <div className="ns-system-table">
         <table><thead><tr><th>Software</th><th>Version</th><th>Publisher</th><th>Purpose</th></tr></thead>
