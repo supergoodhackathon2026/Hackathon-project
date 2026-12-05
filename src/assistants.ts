@@ -1,3 +1,4 @@
+import { careerRank, jobs, findJob, type JobDefinition } from "./jobs";
 import type { State } from "./game";
 import { applyTransaction } from "./game";
 
@@ -7,7 +8,11 @@ export const employees = [
 ] as const;
 
 export type Employee = typeof employees[number];
-export type Assistant = { id: string; completedTasks: number };
+export type Assignment = { jobId: string; startedAt: number; duration: number; reward: number };
+export type Assistant = { id: string; completedTasks: number; task: Assignment | null };
+export type WorkTime = { type: "work"; from: number; to: number };
+export const maxClockStep = 60;
+export const rewardFraction = 0.10;
 export const employeeById = (id: string) => employees.find(employee => employee.id === id);
 
 export function hire(state: State, id: string): State {
@@ -16,7 +21,53 @@ export function hire(state: State, id: string): State {
   const next = applyTransaction(state, {
     id: "assistant/hire/" + id, label: "Hire · " + employee.name, amount: -employee.cost,
   });
-  return next === state ? state : {
-    ...next, assistants: [...next.assistants, { id, completedTasks: 0 }],
-  };
+  return next === state ? state : assignIdle({
+    ...next, assistants: [...next.assistants, { id, completedTasks: 0, task: null }],
+  });
+}
+
+export function eligibleWork(state: State, employee: Employee, catalog: readonly JobDefinition[] = jobs) {
+  return catalog.filter(job => state.completed.includes(job.id) &&
+    careerRank(job.career) < careerRank(state.career) && careerRank(job.career) <= employee.maxJobRank);
+}
+
+function assign(state: State, worker: Assistant, at: number): Assistant {
+  const employee = employeeById(worker.id)!;
+  const options = eligibleWork(state, employee);
+  if (!options.length) return worker;
+  const job = options[worker.completedTasks % options.length];
+  return { ...worker, task: { jobId: job.id, startedAt: at,
+    duration: employee.seconds * (1 + careerRank(job.career)),
+    reward: Math.round(job.maxReward * rewardFraction) } };
+}
+
+export function assignIdle(state: State): State {
+  if (state.balance <= 0 || !state.assistants.some(worker => !worker.task)) return state;
+  return { ...state, assistants: state.assistants.map(worker =>
+    worker.task ? worker : assign(state, worker, state.workTime)) };
+}
+
+export function advance(state: State, action: WorkTime): State {
+  if (state.balance <= 0 || action.from !== state.workTime || !Number.isSafeInteger(action.to) ||
+      action.to <= action.from || action.to - action.from > maxClockStep ||
+      !state.assistants.some(worker => worker.task)) return state;
+  let next = state;
+  const assistants = state.assistants.map(original => {
+    let worker = original;
+    while (worker.task) {
+      const task = worker.task;
+      const end = task.startedAt + task.duration;
+      if (end > action.to) break;
+      const sequence = worker.completedTasks + 1;
+      const settled = applyTransaction(next, {
+        id: "assistant/" + worker.id + "/task/" + sequence,
+        label: employeeById(worker.id)!.name + " · " + findJob(task.jobId)!.title, amount: task.reward,
+      });
+      if (settled === next) break;
+      next = settled;
+      worker = assign(state, { ...worker, completedTasks: sequence, task: null }, end);
+    }
+    return worker;
+  });
+  return { ...next, assistants, workTime: action.to };
 }

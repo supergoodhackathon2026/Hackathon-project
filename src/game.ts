@@ -1,4 +1,4 @@
-import { hire, type Assistant } from "./assistants";
+import { hire, advance, assignIdle, type WorkTime, type Assistant } from "./assistants";
 import { job, findJob, jobs, eligibleJobs, careerFor, type JobDefinition, type Career } from "./jobs";
 export { job, jobs, eligibleJobs, careers, careerFor, findJob } from "./jobs";
 export const money = (value: number) =>
@@ -8,6 +8,7 @@ export const money = (value: number) =>
 // Unscoped actions are accepted only for the original Northline job for v1 compatibility.
 // All new UI actions carry a job ID, preventing stale cross-job submissions and charges.
 export type Action = (
+  | WorkTime
   | { type: "hire"; employeeId: string }
   | { type: "start" | "retry" }
   | { type: "answer"; id: string; value: string }
@@ -19,6 +20,7 @@ export type Transaction = { id: string; label: string; amount: number };
 export type Result = { score: number; tier: string; delta: number; reputation: number };
 export type State = {
   assistants: Assistant[];
+  workTime: number;
   career: Career;
   balance: number;
   reputation: number;
@@ -36,7 +38,7 @@ export type State = {
 };
 export function initial(): State {
   return {
-    assistants: [], career: "Intern", balance: 1000, reputation: 0, completed: [],
+    assistants: [], workTime: 0, career: "Intern", balance: 1000, reputation: 0, completed: [],
     activeJobId: null, status: "available", attempt: 0, hints: 0,
     answers: {}, pins: [], ledger: [{ id: "opening", label: "Starting balance", amount: 1000 }],
     result: null, reports: {},
@@ -67,6 +69,7 @@ export function campaignComplete(s: State) {
 }
 export function transition(s: State, a: Action): State {
   if (!a || typeof a !== "object" || s.balance <= 0) return s;
+  if (a.type === "work") return advance(s, a);
   if (a.type === "hire") return hire(s, a.employeeId);
   const id = a.jobId === undefined ? job.id : a.jobId;
   const definition = findJob(id);
@@ -110,9 +113,9 @@ export function transition(s: State, a: Action): State {
       if (next === s) return s;
       const result = { ...scored, delta: amount };
       const completed = result.tier === "Failed" ? s.completed : [...s.completed, id];
-      return { ...next, status: "result", result, completed, career: careerFor(completed),
+      return assignIdle({ ...next, status: "result", result, completed, career: careerFor(completed),
         reports: { ...s.reports, [id]: result },
-        reputation: Math.max(0, Math.min(100, s.reputation + result.reputation)) };
+        reputation: Math.max(0, Math.min(100, s.reputation + result.reputation)) });
     }
     default: return s;
   }
