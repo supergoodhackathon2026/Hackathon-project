@@ -75,9 +75,17 @@ export function campaignComplete(s: State) {
   return jobs.every(j => s.completed.includes(j.id));
 }
 export function transition(s: State, a: Action): State {
+  return transitionWithRankCap(s, a, Infinity);
+}
+
+// Only the historical journal uses the pre-expansion assistant rank cap.
+export function transitionHistorical(s: State, a: Action): State {
+  return transitionWithRankCap(s, a, 1);
+}
+function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
   if (!a || typeof a !== "object" || s.balance <= 0) return s;
-  if (a.type === "work") return advance(s, a);
-  if (a.type === "hire") return hire(s, a.employeeId);
+  if (a.type === "work") return advance(s, a, rankCap);
+  if (a.type === "hire") return hire(s, a.employeeId, rankCap);
   if (a.type === "buyCosmetic" || a.type === "equipCosmetic" || a.type === "placePlaque" || a.type === "removePlaque")
     return transitionOffice(s, a, applyTransaction);
   const id = a.jobId === undefined ? job.id : a.jobId;
@@ -116,7 +124,7 @@ export function transition(s: State, a: Action): State {
     if(next===current)return s;
     const result={...scored,delta:amount};
     const completed=result.tier==="Failed"?current.completed:[...current.completed,id];
-    return assignIdle({...next,status:"result",result,completed,career:careerFor(completed),office:result.tier==="Failed"?current.office:awardCompletedPlaques(current.office,completed,definition!.date),reports:{...current.reports,[id]:result},reputation:Math.max(0,Math.min(100,current.reputation+result.reputation))});
+    return assignIdle({...next,status:"result",result,completed,career:careerFor(completed),office:result.tier==="Failed"?current.office:awardCompletedPlaques(current.office,completed,definition!.date),reports:{...current.reports,[id]:result},reputation:Math.max(0,Math.min(100,current.reputation+result.reputation))}, rankCap);
   }
   switch (a.type) {
     case "answer": {

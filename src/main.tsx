@@ -1,19 +1,20 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { job as northline, money, findJob, eligibleJobs, campaignComplete } from "./game";
-import { careers } from "./jobs";
+import { careers, careerRank, jobs } from "./jobs";
 import { useCampaign } from "./useCampaign";
 import { Patching } from "./simulations/patching/Patching";
 import { Investigation } from "./Investigation";
 import { Staff } from "./Staff";
 import { Office } from "./Office";
+import { BankruptcyCutscene } from "./BankruptcyCutscene";
 import "./style.css";
 
 function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
   const { state, campaign, update, warning } = useCampaign(screen !== "menu");
   const [confirm, setConfirm] = useState(false);
-  const menu = screen === "menu" || !state;
+  const menu = !state || (screen === "menu" && state.balance > 0);
   const job = findJob(state?.activeJobId ?? null) ?? northline;
   function fresh() {
     void update("reset").then(() => {
@@ -104,7 +105,7 @@ function App() {
           </div>
         ) : (
           <>
-            <nav className="topnav" aria-label="Campaign navigation">
+            {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
               {screen !== "dashboard" && (
                 <button onClick={() => setScreen("dashboard")}>
@@ -114,20 +115,9 @@ function App() {
               {screen !== "office" && state.balance > 0 && <button onClick={() => setScreen("office")}>Office</button>}
               {screen === "office" && state.status === "active" && state.balance > 0 && <button onClick={() => setScreen("case")}>{job.kind === "investigation" ? "Resume investigation" : "Resume job"}</button>}
               <button onClick={restart}>Restart</button>
-            </nav>
+            </nav>}
             {state.balance <= 0 ? (
-              <section className="panel">
-                <p className="eyebrow">Career ended</p>
-                <h1>Bankruptcy</h1>
-                <p>Your balance reached $0. Your cybersecurity career has ended.</p>
-                {state.result && (
-                  <p>
-                    Last report: {state.result.tier} · {state.result.score}/100
-                    · {money(state.result.delta)}
-                  </p>
-                )}
-                <button onClick={restart}>Restart campaign</button>
-              </section>
+              <BankruptcyCutscene balance={state.balance} career={state.career} completedJobs={state.completed.length} reputation={state.reputation} onRestart={restart} />
             ) : screen === "office" ? (
               <Office key={campaign!.id} balance={state.balance} office={state.office} act={action => void update(action)} />
             ) : screen === "case" && state.status === "active" ? (
@@ -228,7 +218,8 @@ function App() {
                   {state.office.plaques.length > 0 && <p role="status">Earned plaques: {state.office.plaques.map(p => p.title).join(", ")}. <button onClick={() => setScreen("office")}>View office</button></p>}
                   <h2>{state.career}</h2>
                   {state.career === "Intern" && <p>{state.completed.length} / {careers[0].completedRequired} Intern jobs completed toward Junior promotion.</p>}
-                  {state.career === "Junior" && <p role="status">Promoted to Junior.</p>}
+                  {state.career === "Junior" && <p role="status">Promoted to Junior. {jobs.filter(j=>j.career==="Junior" && state.completed.includes(j.id)).length} / {careers[careerRank(state.career)].completedRequired} Junior jobs completed toward Senior Analyst promotion.</p>}
+                  {state.career === "Senior Analyst" && <p role="status">Promoted to Senior Analyst.</p>}
                   {state.completed.map(id => (
                     <p key={id}>{findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100</p>
                   ))}

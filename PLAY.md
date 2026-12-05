@@ -1,6 +1,6 @@
 # Night Shift
 
-A local cybersecurity career prototype built with React, TypeScript and Vite. Investigate fictional incidents and advance from Intern to Junior. All timestamps are UTC.
+A local cybersecurity career prototype built with React, TypeScript and Vite. Investigate fictional incidents and advance from Intern to Junior to Senior Analyst. All timestamps are UTC.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ Return to the dashboard after a partial, successful or exceptional report. Open 
 
 As Junior, open **Private account security review** for Avery Marlowe. Compare the client's access requirements, authentication settings and third-party app grants, and distinguish a denied sign-in from a confirmed compromise. Submit four findings and two supporting records. Then open Harbor Vale Logistics' **Customer data breach**. Correlate identity and export logs, establish the actual transfer scope, and choose targeted containment. Submit five findings and two supporting records.
 
-All four completed player jobs finish the current campaign. The maximum rewards are $400, $550, $800 and $1,100 respectively. The new jobs have four paid hints each; the final hint reveals the complete solution but does not submit it.
+Next complete the Security update rollout, then Campus network incident and Rogue automation incident. Five primary completions promote the player to Senior Analyst; seven finish the campaign. Maximum rewards in order are $400, $550, $800, $1,100, $1,200, $1,600 and $2,100. Final hints reveal solutions without submitting.
 
 **Continue Game** restores progress on the same browser and origin. **Restart** replaces the campaign after confirmation. The dashboard displays completed job results, position, available jobs and the shared financial ledger.
 
@@ -35,7 +35,7 @@ Start as an Intern with $1,000 and 0 reputation. Northline's original conclusion
 - A promotion is observable by comparing the previous and next career in a validated transition. Future plaque awards should use stable career IDs and idempotent state updates; placement remains a separate UI concern. Contract eligibility may consume career and reputation independently.
 - `src/save.ts` retains the historical browser storage slot but writes schema version 2. V1 action histories migrate to explicitly scoped Northline events; version 2 replays the complete campaign. Unknown or invalid saves are rejected. Migration is persisted on the next accepted action. Historical job definitions and economic rules must remain stable or gain an explicit save migration. Clearing site data removes the campaign.
 
-The campaign contains two Intern jobs and two Junior jobs. Older two-job saves can continue directly into the Junior investigations.
+The campaign contains two Intern, three Junior and two Senior Analyst jobs. Older two-job saves continue into Junior investigations.
 
 ## Assistants
 
@@ -43,8 +43,14 @@ On the dashboard, expand **Assistants** to hire Kit ($250) or Dev ($600) once pe
 
 Initial tuning is in `src/assistants.ts`. Kit covers Intern jobs; Dev covers up to Junior once the player has surpassed that rank. Base durations are 60 and 40 active seconds respectively. Developing jobs take 1.25× as long; higher career tiers multiply the base by rank plus one. Payouts are 10% of the job's maximum reward, rounded to whole dollars. The employee panel shows the current assignment, remaining seconds, payout and completion count.
 
-Time advances in whole seconds during visible campaign play. The menu, hidden tab and closed browser earn nothing. Reload and Continue resume the saved whole-second checkpoint. Repeated progress updates replace the trailing time window in the save journal. Existing v1 and v2 campaigns start with an empty employee inventory.
+Time advances in whole seconds during visible campaign play. The menu, hidden tab and closed browser earn nothing. Reload and Continue resume the saved whole-second checkpoint. Repeated progress updates replace the trailing time window in the save journal. Existing saves without employee actions start with an empty employee inventory; historical hires and assignments are replayed.
 
 ## Office studio
 
-Use **Office** from campaign navigation. Buy and equip cosmetics with the shared ledger, or place, drag, move with arrow keys and remove earned plaques without a charge. Active investigations and patching resume after leaving the office; assistant work continues during visible play. The fifth job, Security update rollout, follows the corporate breach. Complete it to earn the Junior plaque. See `src/office.integration.md` for the event contract.
+Use **Office** from campaign navigation. Buy and equip cosmetics with the shared ledger, or place, drag, move with arrow keys and remove earned plaques without a charge. Active investigations and patching resume after leaving the office; assistant work continues during visible play. The fifth job, Security update rollout, follows the corporate breach. Complete it to earn the Junior plaque and unlock Senior Analyst. Finish both advanced jobs for the final plaque. See `src/office.integration.md` for the event contract.
+
+## Seven-job save compatibility
+
+Valid v1 and v2 action journals replay in the existing storage slot. Five-job saves earn the same two plaques, preserve placements, balances, transaction IDs and in-flight assistant tasks, and open the university at Senior Analyst rank. The optional validated `legacyWorkThrough` index marks pre-expansion entries. These entries use the old assistant career cap (Junior) so past payouts, timing and purchases cannot be reinterpreted. New entries use the expanded eligibility; clock compaction cannot cross the boundary. New campaigns start with boundary zero. Historical prices, rewards and authored hints remain unchanged. Older builds cannot safely replay newly expanded journals; use a separate browser profile for downgrade testing.
+
+Bankruptcy uses the authoritative zero-balance terminal state. The cutscene can be skipped or bypassed by reduced-motion preference. Reload restores terminal status immediately; only confirmed restart replaces the journal.

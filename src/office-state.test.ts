@@ -96,13 +96,15 @@ describe("authoritative office",()=>{
   it("supports future career-level awards without rewarding unimplemented levels",()=>{
     const juniorA:JobDefinition={...job,id:"future-a",career:"Junior"};
     const juniorB:JobDefinition={...job,id:"future-b",career:"Junior"};
-    const catalog=[...internJobs,juniorA,juniorB];
+    const juniorC:JobDefinition={...job,id:"future-c",career:"Junior"};
+    const catalog=[...internJobs,juniorA,juniorB,juniorC];
     const promoted=play(promotion);
     const one=awardCompletedPlaques(promoted.office,[...promoted.completed,juniorA.id],juniorA.date,catalog);
     expect(one).toBe(promoted.office);
-    const finished=awardCompletedPlaques(one,[...promoted.completed,juniorA.id,juniorB.id],juniorB.date,catalog);
+    expect(awardCompletedPlaques(one,[...promoted.completed,juniorA.id,juniorB.id],juniorB.date,catalog)).toBe(one);
+    const finished=awardCompletedPlaques(one,[...promoted.completed,juniorA.id,juniorB.id,juniorC.id],juniorC.date,catalog);
     expect(finished.plaques.map(p=>p.id)).toEqual([plaqueId,"career-junior"]);
-    expect(awardCompletedPlaques(finished,[...promoted.completed,juniorA.id,juniorB.id],juniorB.date,catalog)).toBe(finished);
+    expect(awardCompletedPlaques(finished,[...promoted.completed,juniorA.id,juniorB.id,juniorC.id],juniorC.date,catalog)).toBe(finished);
   });
   it("validates ownership, clamps placement, moves, removes, and re-places without charges",()=>{
     const done=play(promotion);

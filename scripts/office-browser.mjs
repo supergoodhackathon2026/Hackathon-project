@@ -164,18 +164,106 @@ try {
   await click("Submit job");
   await visible(page.getByRole("heading",{name:"Exceptional",exact:true}));
   await click("Return to dashboard");
-  await visible(page.getByText("Prototype campaign complete. All current jobs are finished.",{exact:true}));
+  await visible(page.getByText("Promoted to Senior Analyst.",{exact:true}));
+  assert.equal(await page.getByText("Prototype campaign complete. All current jobs are finished.",{exact:true}).count(),0);
   await visible(page.getByText("Earned plaques: Intern completion, Junior completion.",{exact:false}));
   await click("Office");
   await click("Plaque collection");
   await visible(page.getByText("Junior completion",{exact:true}));
+  await page.locator(".office-library-row").filter({hasText:"Junior completion"}).getByRole("button",{name:"Place on wall",exact:true}).click();
+  await waitSaved("placePlaque","career-junior");
+  await click("Dashboard");
+  await click("Main menu");
+  const historic=await stored();
+  delete historic.legacyWorkThrough;
+  await page.evaluate(save=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify(save)),historic);
+  await page.reload();
+  await click("Continue Game");
+  await visible(page.getByText("Promoted to Senior Analyst.",{exact:true}));
+  await visible(page.getByText("Earned plaques: Intern completion, Junior completion.",{exact:false}));
+  const university=JSON.parse(await readFile(new URL("../src/university-case.json",import.meta.url),"utf8"));
+  const ai=JSON.parse(await readFile(new URL("../src/ai-case.json",import.meta.url),"utf8"));
+  for(const data of [university,ai]){
+    await click("Open job");
+    await click("Hints");
+    await page.getByRole("button",{name:/^Buy hint 1/}).click();
+    await click("Confirm purchase");
+    await waitSaved("hint",data.id);
+    await page.reload();
+    await click("Continue Game");
+    await click("Hints · 1");
+    await visible(page.getByText(data.hints[0].text,{exact:true}));
+    await click("Evidence");
+    const work=Math.max(...(await stored()).events.filter(a=>a.type==="work").map(a=>a.to));
+    await waitWork(work+60);
+    await solve(data);
+    if(data.id===university.id)assert.equal(await page.getByText("Prototype campaign complete. All current jobs are finished.",{exact:true}).count(),0);
+  }
+  await visible(page.getByText("Prototype campaign complete. All current jobs are finished.",{exact:true}));
+  await visible(page.getByText("Earned plaques: Intern completion, Junior completion, Senior Analyst completion.",{exact:false}));
+  await click("Office");
+  await click("Plaque collection");
+  await visible(page.getByText("Senior Analyst completion",{exact:true}));
+  await page.locator(".office-library-row").filter({hasText:"Senior Analyst completion"}).getByRole("button",{name:"Place on wall",exact:true}).click();
+  await waitSaved("placePlaque","career-senior analyst");
+  await visible(page.getByRole("button",{name:"Senior Analyst completion plaque, drag or use arrow keys to move"}));
   const final=(await stored()).events;
-  assert.equal(final.filter(a=>a.type==="submit").length,4);
+  assert.equal(final.filter(a=>a.type==="submit").length,6);
   assert.equal(final.filter(a=>a.type==="simulation"&&a.action.type==="submit").length,1);
   assert.equal(final.filter(a=>a.type==="hint"&&a.jobId==="patching-052").length,1);
   assert.equal(final.filter(a=>a.type==="hire").length,2);
   assert.deepEqual(errors,[]);
-  console.log("Combined five-job Chromium verification passed: both assistant hires, work during investigations and patching, patch hint and reload, campaign completion and final plaque.");
+  console.log("Combined seven-job Chromium verification passed: both assistant hires, work during investigations and patching, historical five-job reload, both advanced paid hints and reloads, three plaques and campaign completion.");
+
+  // Resume a genuine two-job prefix with both assistants hired. Fail the
+  // Junior report repeatedly until the authoritative ledger reaches zero.
+  await click("Main menu");
+  const prefix=historic.events.slice(0,historic.events.findIndex(a=>a.type==="start"&&a.jobId===personal.id));
+  assert.equal(prefix.filter(a=>a.type==="hire").length,2);
+  await page.evaluate(events=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify({version:2,id:"bankruptcy-browser",events})),prefix);
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  await page.reload();
+  await click("Continue Game");
+  await click("Open job");
+  for(const id of personal.records.filter(r=>!personal.citations.includes(r.id)).slice(0,personal.citations.length).map(r=>r.id)){
+    await page.locator(".record").filter({has:page.locator("code").filter({hasText:new RegExp("^"+id+"$")})}).click();
+    await click("Pin to report");
+  }
+  await click("Report");
+  for(const q of personal.questions)await page.getByLabel(q.label,{exact:true}).selectOption(q.options.find(o=>o!==q.answer));
+  for(let i=0;i<20;i++){
+    await click("Submit report");
+    await page.locator("h1").filter({hasText:/^(Failed|Your career has ended|Bankruptcy)$/}).waitFor();
+    if(await page.getByRole("heading",{name:"Failed",exact:true}).count()===0)break;
+    await click("Retry job");
+    await click("Report");
+  }
+  await visible(page.getByRole("heading",{name:"Your career has ended",exact:true}));
+  assert.equal(await page.getByRole("button",{name:"Open job",exact:true}).count(),0);
+  await click("Skip sequence");
+  await visible(page.getByRole("heading",{name:"Bankruptcy",exact:true}));
+  await expectBalance("$0");
+  const terminal=await stored();
+  await page.waitForTimeout(2200);
+  assert.deepEqual(await stored(),terminal);
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.reload();
+  await visible(page.getByRole("heading",{name:"Bankruptcy",exact:true}));
+  assert.equal(await page.getByRole("button",{name:"Skip sequence",exact:true}).count(),0);
+  assert.deepEqual(await stored(),terminal);
+  await click("Restart campaign");
+  await visible(page.getByRole("heading",{name:"Restart campaign?",exact:true}));
+  await click("Cancel");
+  await visible(page.getByRole("heading",{name:"Bankruptcy",exact:true}));
+  assert.deepEqual(await stored(),terminal);
+  await click("Restart campaign");
+  await click("Restart campaign");
+  await expectBalance("$1,000");
+  await visible(page.getByRole("heading",{name:"Intern dashboard",exact:true}));
+  assert.notEqual((await stored()).id,terminal.id);
+  assert.deepEqual((await stored()).events,[]);
+  assert.deepEqual(errors,[]);
+  console.log("Bankruptcy Chromium verification passed: real failed reports with hired workers, terminal ledger, skip, reduced motion, reload, cancel and confirmed restart.");
 
 } finally {
   await browser?.close();

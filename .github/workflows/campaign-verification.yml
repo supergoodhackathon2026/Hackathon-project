@@ -1,9 +1,9 @@
 name: Campaign verification
 on:
   pull_request:
-    branches: [development/initial-build, development/career-engine, development/campaign-expansion, development/assistant-system]
+    branches: [development/initial-build, development/career-engine, development/campaign-expansion, development/assistant-system, development/patching-integration, integration/playtest-2]
   push:
-    branches: [integration/playtest-2]
+    branches: [integration/playtest-2, integration/playtest-3]
 permissions:
   contents: read
 jobs:
@@ -23,11 +23,11 @@ jobs:
       - run: npm run build
 
       - name: Install browser verification tooling
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.base_ref == 'development/assistant-system'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system'
         run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
       - name: Install Chromium
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.base_ref == 'development/assistant-system'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system'
         run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Verify office in Chromium
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.base_ref == 'development/assistant-system'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/office-browser.mjs
