@@ -1,9 +1,10 @@
 import { initial, transition, transitionHistorical, type State, type Result } from '../game';
-import { jobs } from '../jobs';
+import { jobs, type Career } from '../jobs';
 import { migrate, type Campaign } from '../save';
 import { policyForEnvelope } from '../economy/policy';
 import { promotionProgress } from '../operations/orientation';
 
+export type PromotionEntry = {from:Career;to:Career;jobId:string;attempt:number};
 export type HistoryEntry = {jobId:string;attempt:number;title:string;outcome:string;payment:number;score:number|null;report:Result|null};
 const jobIds=new Set(jobs.map(j=>j.id));
 const settlement=/^([^/]+)\/attempt\/(\d+)$/;
@@ -24,10 +25,12 @@ export function campaignStatistics(state:State,journal?:Campaign|null) {
   // Reconstruct every accepted historical submission from the authoritative journal,
   // including attempts overwritten in the latest-report map. Never mutate supplied state.
   let history=fallback, replayAvailable=false;
+  let promotions:PromotionEntry[]|null=null;
   if(journal)try{
     const c=migrate(journal);
     let current=initial(policyForEnvelope(c).version);
     const entries:HistoryEntry[]=[];
+    const rankChanges:PromotionEntry[]=[];
     for(let i=0;i<c.events.length;i++){
       const action=c.events[i];
       const next=i<(c.legacyWorkThrough??0)?transitionHistorical(current,action):transition(current,action);
@@ -39,11 +42,12 @@ export function campaignStatistics(state:State,journal?:Campaign|null) {
         const report=next.reports[job.id];
         if(!report)throw Error('Missing settlement report');
         entries.push({jobId:job.id,attempt:Number(m[2]),title:job.title,outcome:report.tier,payment:t.amount,score:report.score,report});
+        if(next.career!==current.career)rankChanges.push({from:current.career,to:next.career,jobId:job.id,attempt:Number(m[2])});
       }
       current=next;
     }
     if(JSON.stringify(current)!==JSON.stringify(state))throw Error('Journal and state differ');
-    history=entries;replayAvailable=true;
+    history=entries;promotions=rankChanges;replayAvailable=true;
   }catch{/* Ledger-only fallback; unavailable history is explicitly labeled. */}
   const sum=(items:typeof ledger)=>items.reduce((n,t)=>n+t.amount,0);
   const scores=history.map(h=>h.score);
@@ -62,7 +66,7 @@ export function campaignStatistics(state:State,journal?:Campaign|null) {
     cosmeticPurchases:ledger.filter(t=>t.id.startsWith('cosmetic/')).length,
     balance:state.balance,career:state.career,careerProgress:promotionProgress(state),
     activeCampaignTime:null as number|null,assistantWorkTime:state.workTime,
-    history,replayAvailable,
+    history,replayAvailable,promotions,
   };
 }
 export type CampaignStatistics=ReturnType<typeof campaignStatistics>;
