@@ -1,3 +1,4 @@
+import {ToolEducation} from "../../education/Education";
 import { useState, useRef, useEffect } from "react";
 import {IdentityHelp,FeedbackNotice,type ActionFeedback} from "./IdentityHelp";
 import "./identity.css";
@@ -96,6 +97,7 @@ export function ApplicationAccessPanel({fields,settings,onChange,feedback,disabl
     }}>{field.options.map(value=><option key={value} value={value}>{value}</option>)}</select></label>;
   return <section className="identity-desk identity-access" aria-label="Account authentication and application access">
     <p className="identity-kicker">Account security · access management</p><h2>Authentication and connected applications</h2>
+    <ToolEducation tool="permissions"/>
     {authentication&&<section className="identity-panel">
       <h3>Sign-in security</h3>
       <dl className="identity-facts"><div><dt>Current authentication</dt><dd>{settings.mfa}</dd></div></dl>
