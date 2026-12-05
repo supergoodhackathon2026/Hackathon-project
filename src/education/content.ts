@@ -42,9 +42,11 @@ export const articles:readonly Article[]=[
  a("verification","Verification",G,"Checking evidence and current outcomes against requirements. In Night Shift diagnostics and previews are not authoritative final verification; successful checks can need rechecking after relevant changes.","A fictional administrator tests both restricted and required access before closing a ticket.",["availability","evidence","integrity"])
 ];
 export const articleById=(id:string)=>articles.find(a=>a.id===id);
+/** Integrity and availability are incident-response concepts AND general principles. Cross-list rather than duplicate definitions. */
+export function articleCategories(a:Article):readonly Category[]{return a.id==="integrity"||a.id==="availability"?[a.category,"General principles"]:[a.category]}
 export function searchArticles(query:string,category:Category|"All categories"="All categories"){
  const terms=query.toLowerCase().trim().split(/\s+/).filter(Boolean);
- return articles.filter(a=>(category==="All categories"||a.category===category)&&terms.every(t=>[a.title,a.category,a.definition,a.example,a.keywords??""].join(" ").toLowerCase().includes(t)));
+ return articles.filter(a=>(category==="All categories"||articleCategories(a).includes(category))&&terms.every(t=>[a.title,...articleCategories(a),a.definition,a.example,a.keywords??""].join(" ").toLowerCase().includes(t)));
 }
 export type Introduction={title:string;purpose:string;information:string;controls:string;consequences:string;concepts:readonly string[]};
 export const introductions={
