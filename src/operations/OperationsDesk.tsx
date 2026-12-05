@@ -17,7 +17,7 @@ import {clientBriefings,applicationDescriptions} from "./clientBriefings";
 import {policyFor,priceOfHint} from "../economy/policy";
 import {filingPreview} from "./orientation";
 
-export function OperationsDesk({state,act,readCurrent,activeApplicationId,onApplicationChange}:{state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
+export function OperationsDesk({state,act,readCurrent,interactiveTutorial=true,activeApplicationId,onApplicationChange}:{interactiveTutorial?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
   const session=state.operations!, id=session.jobId, c=scenarios[id], job=findJob(id)!;
   const app=activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
@@ -78,7 +78,7 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   return <WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:verification.map(o=>({id:o.id,title:o.title,achieved:o.status==="verified",verificationStatus:o.status}))}}
     documentation={<details><summary>How to work a ticket</summary><p>Read the client request and inspect the records. Use the applications on the left to change the affected systems. Verify for free as you work. Unchanged successful checks stay visible. Recheck affected objectives and run a final verification before filing. Supervisor hints show their price before purchase.</p></details>}
-    homeContent={<>{id==="nd-014"&&<FirstJobGuide/>}<ClientCommunications tickets={[ticket]} selectedId={id} onSelect={()=>{}} onOpen={()=>open(c.tools[0])} openLabel="Launch tools"/></>}>
+    homeContent={<>{id==="nd-014"&&interactiveTutorial&&<FirstJobGuide/>}<ClientCommunications tickets={[ticket]} selectedId={id} onSelect={()=>{}} onOpen={()=>open(c.tools[0])} openLabel="Launch tools"/></>}>
     <fieldset className="operation-controls" disabled={pending}>
     {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id)} state={s.identity} feedback={s.message} onAction={action=>edit({tool:"Identity desk",action})}/>}
     {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}

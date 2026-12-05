@@ -474,3 +474,8 @@ main:has(>.menu){max-width:1320px;padding:clamp(24px,5vw,72px) max(20px,5vw)}
 .live-monitor .entry{font-variant-numeric:tabular-nums}
 .live-monitor .entry>strong{color:#d2e7d9}
 @media(max-width:540px){.live-monitor>.pagehead{padding:5px 2px 7px}.live-monitor>.stats>div:nth-child(3){border-inline-start:0;padding-inline-start:0}.live-monitor .contract-reputation{padding-left:6px}}
+
+/* Settings stay outside the monitor; the prior campaign view remains mounted but hidden. */
+.campaign-screen{display:contents}.campaign-screen[hidden]{display:none!important}
+.player-settings{max-width:760px;margin:1rem auto}.player-settings fieldset{display:grid;gap:.7rem;min-width:0;border:1px solid currentColor;padding:1rem}.player-settings label{display:block}.player-settings input[type=file]{max-width:100%}.player-settings dl{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.player-settings dd{margin:0;overflow-wrap:anywhere}
+html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,html[data-reduced-motion="true"] *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}

@@ -15,7 +15,7 @@ export type PowerPhase = 'ready' | 'starting' | 'locked';
 /** Controlled gate: no change to job state and no automatic replay on tool switching.
  * A parent can request autoAdvanceMs; by default the player explicitly continues.
  */
-export function WorkstationPowerGate({phase,onContinue,autoAdvanceMs,children}:{phase:PowerPhase;onContinue:()=>void;autoAdvanceMs?:number;children:ReactNode}) {
+export function WorkstationPowerGate({phase,onContinue,autoAdvanceMs,reduceMotion=false,children}:{reduceMotion?:boolean;phase:PowerPhase;onContinue:()=>void;autoAdvanceMs?:number;children:ReactNode}) {
   const button=useRef<HTMLButtonElement>(null);
   const prior=useRef<HTMLElement|null>(null);
   const continued=useRef(false);
@@ -29,10 +29,10 @@ export function WorkstationPowerGate({phase,onContinue,autoAdvanceMs,children}:{
     if(!prior.current&&document.activeElement instanceof HTMLElement)prior.current=document.activeElement;
     button.current?.focus({preventScroll:true});
     if(phase!=='starting'||autoAdvanceMs===undefined||!Number.isFinite(autoAdvanceMs))return;
-    const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const reduced=reduceMotion||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const timer=window.setTimeout(()=>{if(!continued.current){continued.current=true;callback.current();}},reduced?0:Math.max(250,Math.min(2000,autoAdvanceMs)));
     return ()=>window.clearTimeout(timer);
-  },[phase,autoAdvanceMs]);
+  },[phase,autoAdvanceMs,reduceMotion]);
   return <><div className="wsi-power-content" inert={phase!=='ready'} aria-hidden={phase!=='ready'?true:undefined}>{children}</div>
     {phase!=='ready'&&<section className="wsi-power" data-phase={phase} aria-label={phase==='starting'?'Workstation startup':'Workstation locked'}>
       <div className="wsi-power-inner"><NightShiftBrand subtitle="Local training workstation"/><p className="wsi-eyebrow">{phase==='starting'?'SYSTEM STARTUP':'WORKSTATION LOCKED'}</p>

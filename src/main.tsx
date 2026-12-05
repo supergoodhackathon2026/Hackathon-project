@@ -1,5 +1,7 @@
 import { createRoot } from "react-dom/client";
-import { useState } from "react";
+import { useState,useEffect } from "react";
+import {usePreferences} from "./preferences";
+import {PlayerSettings} from "./PlayerSettings";
 import { job as northline, money, findJob, campaignComplete } from "./game";
 import { jobs } from "./jobs";
 import { useCampaign } from "./useCampaign";
@@ -23,7 +25,11 @@ import "./style.css";
 
 function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
-  const { state, campaign, update, warning, readCurrent } = useCampaign(screen !== "menu");
+  const [settingsOpen,setSettingsOpen]=useState(false);
+  const [importEpoch,setImportEpoch]=useState(0);
+  const {preferences,change:changePreferences,warning:preferencesWarning}=usePreferences();
+  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&!settingsOpen);
+  useEffect(()=>{document.documentElement.dataset.reducedMotion=String(preferences.reducedMotion);return()=>{delete document.documentElement.dataset.reducedMotion;};},[preferences.reducedMotion]);
   const [confirm, setConfirm] = useState(false);
   const [contractNotice, setContractNotice] = useState("");
   // UI-only route memory, scoped to campaign + attempt. Not a second save.
@@ -65,13 +71,16 @@ function App() {
             ? "Investigation workstation"
             : state.career + " / " + money(state.balance)}
         </span>
+        {!settingsOpen&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
       </header>
-      <main className={!menu && campaign?.experience && !confirm ? "live-campaign" : undefined}>
+      <main className={!menu && campaign?.experience && !confirm && !settingsOpen ? "live-campaign" : undefined}>
         {warning && (
           <p role="status" className="notice">
             {warning}
           </p>
         )}
+        {settingsOpen&&<PlayerSettings preferences={preferences} onChange={changePreferences} warning={preferencesWarning} hasCampaign={!!campaign} exportSave={exportSave} backupToken={backupToken} importSave={importSave} onClose={()=>setSettingsOpen(false)} onImported={()=>{setImportEpoch(i=>i+1);setApplicationRoute({scope:"",id:null});setConfirm(false);setContractNotice("");setScreen("menu");setSettingsOpen(false);}}/>}
+        <div hidden={settingsOpen} className="campaign-screen">
         {confirm ? (
           <section className="panel confirm">
             <h1>Restart campaign?</h1>
@@ -129,7 +138,7 @@ function App() {
             </aside>
           </div>
         ) : (
-          <CampaignFrame key={campaign!.id} enabled={!!campaign?.experience && screen!=="office"} state={state} act={a=>void update(a)}>
+          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
             {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
               {screen !== "dashboard" && (
@@ -142,12 +151,12 @@ function App() {
               <button onClick={restart}>Restart</button>
             </nav>}
             {state.balance <= 0 ? (
-              <BankruptcyCutscene balance={state.balance} career={state.career} completedJobs={state.completed.length} reputation={state.reputation} onRestart={restart} />
+              <BankruptcyCutscene balance={state.balance} career={state.career} completedJobs={state.completed.length} reputation={state.reputation} onRestart={restart} reduceMotion={preferences.reducedMotion} />
             ) : screen === "office" ? (
               <Office key={campaign!.id} balance={state.balance} office={state.office} economyVersion={state.economyVersion} act={action => void update(action)} />
             ) : screen === "case" && state.status === "active" ? (
               <><ContractTerms contract={state.contracts.accepted} job={job} />
-              {state.operations ? <OperationsDesk key={state.attempt} state={state} act={update} readCurrent={readCurrent} activeApplicationId={selectedApplication} onApplicationChange={id=>setApplicationRoute({scope:routeScope,id})}/> : job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
+              {state.operations ? <OperationsDesk key={state.attempt} state={state} act={update} readCurrent={readCurrent} interactiveTutorial={preferences.interactiveTutorial} activeApplicationId={selectedApplication} onApplicationChange={id=>setApplicationRoute({scope:routeScope,id})}/> : job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
             ) : screen === "case" && state.result ? (
               <section className="panel">
                 <p className="eyebrow">Report review / {job.id.toUpperCase()}</p>
@@ -244,6 +253,7 @@ function App() {
             )}
           </CampaignFrame>
         )}
+        </div>
       </main>
     </>
   );

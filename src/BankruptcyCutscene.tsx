@@ -8,6 +8,7 @@ export type BankruptcyCutsceneProps = {
   completedJobs: number;
   reputation: number;
   onRestart: () => void;
+  reduceMotion?:boolean;
 };
 
 const reducedMotion = "(prefers-reduced-motion: reduce)";
@@ -16,14 +17,15 @@ const dollars = new Intl.NumberFormat("en-US", {
 });
 
 export function BankruptcyCutscene({
-  balance, career, completedJobs, reputation, onRestart,
+  balance, career, completedJobs, reputation, onRestart,reduceMotion=false,
 }: BankruptcyCutsceneProps) {
   const [finished, setFinished] = useState(
-    () => window.matchMedia(reducedMotion).matches,
+    () => reduceMotion||window.matchMedia(reducedMotion).matches,
   );
 
   useEffect(() => {
     if (finished) return;
+    if(reduceMotion){setFinished(true);return;}
     const preference = window.matchMedia(reducedMotion);
     const finishIfReduced = () => { if (preference.matches) setFinished(true); };
     preference.addEventListener("change", finishIfReduced);
@@ -33,7 +35,7 @@ export function BankruptcyCutscene({
       window.clearTimeout(timeout);
       preference.removeEventListener("change", finishIfReduced);
     };
-  }, [finished]);
+  }, [finished,reduceMotion]);
 
   return <section className="bankruptcy-scene panel" aria-label="Career outcome">
     <svg viewBox="0 0 480 134" aria-hidden="true" focusable="false">

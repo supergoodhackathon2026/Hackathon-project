@@ -2,15 +2,17 @@ import {useState,useEffect,useRef,type ReactNode} from "react";
 import {WorkstationViews,type WorkstationView} from "../workstation/transitions/WorkstationViews";
 import {mapWorkstationAppearance} from "../workstation/appearance/mapWorkstationAppearance";
 import {AudioControls} from "../workstation/audio/AudioControls";
-import {DEFAULT_AUDIO,createWorkstationAudio,type AudioSettings,type WorkstationAudio} from "../workstation/audio/workstationAudio";
+import type {Preferences} from "../preferences";
+import {createWorkstationAudio,type AudioSettings,type WorkstationAudio} from "../workstation/audio/workstationAudio";
 import {WorkstationPowerGate} from "../workstation/presentation/Presentation";
 import {Office} from "../OfficeView";
 import type {Action,State} from "../game";
 
-export function CampaignFrame({enabled,state,act,children}:{enabled:boolean;state:State;act:(a:Action)=>void;children:ReactNode}) {
-  const [view,setView]=useState<WorkstationView>("seated");
+export function CampaignFrame({enabled,paused=false,preferences,onPreferencesChange,state,act,children}:{enabled:boolean;paused?:boolean;preferences:Preferences;onPreferencesChange:(p:Preferences)=>void;state:State;act:(a:Action)=>void;children:ReactNode}) {
+  const [view,setView]=useState<WorkstationView>(preferences.defaultView);
   const [phase,setPhase]=useState<"starting"|"ready">("starting");
-  const [settings,setSettings]=useState(DEFAULT_AUDIO);
+  const settings=preferences.audio;
+  useEffect(()=>{setView(preferences.defaultView);},[preferences.defaultView]);
   const audio=useRef<WorkstationAudio|null>(null);
   const last=useRef({career:state.career,completed:state.completed.length});
   useEffect(()=>{
@@ -20,11 +22,13 @@ export function CampaignFrame({enabled,state,act,children}:{enabled:boolean;stat
   },[state.career,state.completed.length]);
   useEffect(()=>()=>{audio.current?.dispose();},[]);
   useEffect(()=>{
-    if(!enabled || state.balance<=0)audio.current?.setSettings({...settings,muted:true});
+    if(!enabled || paused || state.balance<=0)audio.current?.setSettings({...settings,muted:true});
     else audio.current?.setSettings(settings);
-  },[enabled,settings,state.balance<=0]);
+  },[enabled,paused,settings,state.balance<=0]);
+  // A saved unmuted preference is not an autoplay permission. Unlock on a real player gesture.
+  useEffect(()=>{if(!enabled||paused||state.balance<=0||settings.muted)return;const unlock=()=>{if(!audio.current)audio.current=createWorkstationAudio(settings);audio.current.setSettings(settings);void audio.current.unlock();};window.addEventListener("pointerdown",unlock,{once:true});window.addEventListener("keydown",unlock,{once:true});return()=>{window.removeEventListener("pointerdown",unlock);window.removeEventListener("keydown",unlock);};},[enabled,paused,state.balance<=0,settings]);
   function changeAudio(value:AudioSettings){
-    setSettings(value);
+    onPreferencesChange({...preferences,audio:value});
     if(!audio.current)audio.current=createWorkstationAudio(value);
     audio.current.setSettings(value);
     if(!value.muted)void audio.current.unlock().then(ready=>{if(ready)audio.current?.play("application");});
@@ -32,7 +36,7 @@ export function CampaignFrame({enabled,state,act,children}:{enabled:boolean;stat
   if(!enabled||state.balance<=0)return <>{children}</>;
   return <WorkstationViews view={view} onViewChange={setView} appearance={mapWorkstationAppearance(state.office)}
     officeContent={<Office balance={state.balance} office={state.office} act={act} economyVersion={state.economyVersion}/>}>
-    <WorkstationPowerGate phase={phase} autoAdvanceMs={650} onContinue={()=>setPhase("ready")}>
+    <WorkstationPowerGate phase={phase} reduceMotion={preferences.reducedMotion} autoAdvanceMs={650} onContinue={()=>setPhase("ready")}>
       <div className="live-monitor">{children}
         <details className="panel"><summary>Workstation sound</summary><AudioControls settings={settings} onChange={changeAudio}/></details>
       </div>

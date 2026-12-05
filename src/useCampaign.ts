@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { type Action } from "./game";
 import { key, newCampaign, readCampaign, restore, recordAction, type Campaign } from "./save";
 
+import {parseBackup,serializeBackup,type ValidatedSave} from "./saveBackup";
 import { startWorkClock } from "./workClock";
 
 export function useCampaign(playing: boolean) {
@@ -9,6 +10,7 @@ export function useCampaign(playing: boolean) {
   const [campaign, setCampaign] = useState(loaded.campaign);
   const current = useRef(campaign);
   const volatile = useRef(false);
+  const generation=useRef(0);
   const [warning, warn] = useState(loaded.warning);
   function show(value: Campaign | null) {
     current.current = value;
@@ -17,6 +19,7 @@ export function useCampaign(playing: boolean) {
   useEffect(() => {
     function sync(event: StorageEvent) {
       if (event.key !== key && event.key !== null) return;
+      generation.current++;
       const saved = readCampaign();
       volatile.current = false;
       show(saved.campaign);
@@ -26,8 +29,9 @@ export function useCampaign(playing: boolean) {
     return () => window.removeEventListener("storage", sync);
   }, []);
   async function update(action: Action | "reset") {
-    const expectedId = campaign?.id;
+    const expectedId = campaign?.id,expectedGeneration=generation.current;
     function apply(): boolean {
+      if(generation.current!==expectedGeneration)return false;
       const stored = readCampaign();
       const previous = volatile.current ? current.current : stored.campaign;
       if (previous?.id !== expectedId) {
@@ -36,7 +40,7 @@ export function useCampaign(playing: boolean) {
         return false;
       }
       let next: Campaign;
-      if (action === "reset") next = newCampaign();
+      if (action === "reset"){next = newCampaign();generation.current++;}
       else {
         if (!previous) return false;
         const state = restore(previous);
@@ -63,6 +67,22 @@ export function useCampaign(playing: boolean) {
     }
     return navigator.locks ? await navigator.locks.request(key, apply) : apply();
   }
+  // Capture both the current in-memory journal and actual persisted bytes.
+  // Replacing an imported journal is transactional: no volatile fallback on failure.
+  function backupToken(){
+    try{return {raw:localStorage.getItem(key),journal:JSON.stringify(current.current),generation:generation.current};}
+    catch{throw Error("Local storage is unavailable. Import cannot safely replace progress.");}
+  }
+  async function importSave(candidate:ValidatedSave,expected:ReturnType<typeof backupToken>){
+    const next=parseBackup(serializeBackup(candidate.campaign)).campaign;
+    function apply(){
+      const now=backupToken();
+      if(now.raw!==expected.raw||now.journal!==expected.journal||now.generation!==expected.generation)throw Error("Campaign changed after preview. Select the file again before replacing progress.");
+      try{localStorage.setItem(key,JSON.stringify(next));}catch{throw Error("Could not save imported progress. Your current campaign was preserved.");}
+      generation.current++;volatile.current=false;show(next);warn("");
+    }
+    if(navigator.locks)await navigator.locks.request(key,apply);else apply();
+  }
   const state = campaign ? restore(campaign) : null;
   const running = playing && !!state && state.balance > 0 && state.assistants.some(worker => worker.task);
   const dispatch = useRef(update);
@@ -87,7 +107,8 @@ export function useCampaign(playing: boolean) {
     campaign,
     state,
     update,
-    warning,
+    warning,backupToken,importSave,
+    exportSave:()=>{if(!current.current)throw Error("No campaign to export.");return serializeBackup(current.current);},
     readCurrent:()=>current.current?{campaignId:current.current.id,state:restore(current.current)}:null,
   };
 }
