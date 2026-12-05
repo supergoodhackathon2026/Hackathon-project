@@ -15,10 +15,10 @@ describe("identity final polish",()=>{
     for(const name of ["Northline","Morgan","Avery","DocSort","NX-41","Unfamiliar tablet","Lost tablet"])expect(markup).not.toContain(name);
     expect(markup).not.toContain("<details open");
   });
-  it("migrates the existing tutorial preference without resetting a valid paused step",()=>{
+  it("preserves skipped preferences but does not treat legacy instructional steps as practice progress",()=>{
     expect(readGuidePreference(null)).toEqual({mode:"offer",step:0});
     expect(readGuidePreference("dismissed")).toEqual({mode:"dismissed",step:0});
-    for(let n=0;n<7;n++)expect(readGuidePreference("step:"+n)).toEqual({mode:"resume",step:n});
+    for(let n=0;n<7;n++)expect(readGuidePreference("step:"+n)).toEqual({mode:"offer",step:0});
     for(const invalid of ["step:-1","step:7","step:1.5","step:01","unknown"])expect(readGuidePreference(invalid)).toEqual({mode:"offer",step:0});
   });
   it("shows actual session impact and never reports uncommitted predicted state as success",()=>{

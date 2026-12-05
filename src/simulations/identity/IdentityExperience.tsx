@@ -1,20 +1,9 @@
-import { useState, useRef, useEffect } from "react";
+import { useState } from "react";
 import {IdentityHelp,FeedbackNotice,type ActionFeedback} from "./IdentityHelp";
 import "./identity.css";
 
-// Retain the existing preference key and legacy "dismissed" value.
-// A paused step is UI-only, never a campaign event or independent tutorial.
-const preferenceKey="night-shift.identity.guide.v1";
-type GuidePreference={mode:"offer"|"resume"|"dismissed";step:number};
-export function readGuidePreference(value:string|null):GuidePreference {
-  if(value==="dismissed")return {mode:"dismissed",step:0};
-  if(value&&/^step:[0-6]$/.test(value))return {mode:"resume",step:Number(value.slice(5))};
-  return {mode:"offer",step:0};
-}
-function preference():GuidePreference{
-  try{return readGuidePreference(typeof window==="undefined"?null:window.sessionStorage.getItem(preferenceKey));}catch{return readGuidePreference(null);}
-}
-function remember(value:string){try{window.sessionStorage.setItem(preferenceKey,value);}catch{/* Optional browser preference only. */}}
+import {TrainingEntry} from "../training/TrainingRoute";
+export {readGuidePreference} from "../training/TrainingRoute";
 
 export const beginnerSteps= [
   {title:"Read the client ticket",body:"Start on the Desktop. Read the briefing for context, business requirements for the requested outcome, and constraints for services or users that must remain available."},
@@ -26,34 +15,10 @@ export const beginnerSteps= [
   {title:"File your work",body:"After reviewing all required checks, run a current final verification and choose File service report. Filing incomplete work may incur a penalty. Supervisor hints are separate, paid guidance for the actual assignment."},
 ] as const;
 
+// The previous seven-step copy survives as a compact, non-procedural reference.
+// There is only one tutorial progression system: the practice scenario.
 export function FirstJobGuide(){
-  const [initial]=useState(preference);
-  const [mode,setMode]=useState<"offer"|"resume"|"active"|"dismissed">(initial.mode);
-  const [step,setStep]=useState(initial.step);
-  const heading=useRef<HTMLHeadingElement>(null);
-  useEffect(()=>{if(mode==="active")heading.current?.focus();},[mode,step]);
-  function start(){const next=mode==="resume"?step:0;setStep(next);remember("step:"+next);setMode("active");}
-  function move(next:number){setStep(next);remember("step:"+next);}
-  function close(){remember("dismissed");setMode("dismissed");}
-  function pause(){remember("step:"+step);setMode("resume");}
-  if(mode==="dismissed")return <div className="identity-guide-link"><button type="button" onClick={start}>Open beginner tutorial</button></div>;
-  return <section className="identity-guide" aria-label="Optional beginner tutorial">
-    <p className="identity-kicker">First assignment · optional training</p>
-    {mode==="offer"||mode==="resume"?<>
-      <h3>{mode==="resume"?"Continue learning when ready":"New to the workstation?"}</h3>
-      <p>{mode==="resume"?"Your place is saved. Use the ticket and tools at any time.":"Optional, seven short steps on the controls—not the incident solution."}</p>
-      <div className="identity-controls"><button type="button" onClick={start}>{mode==="resume"?"Resume tutorial":"Start tutorial"}</button><button type="button" onClick={close}>Skip tutorial</button></div>
-    </>:<>
-      <p className="identity-muted" aria-live="polite">Step {step+1} of {beginnerSteps.length}</p>
-      <progress aria-label="Tutorial progress" value={step+1} max={beginnerSteps.length}/>
-      <h3 ref={heading} tabIndex={-1}>{beginnerSteps[step].title}</h3><p>{beginnerSteps[step].body}</p>
-      <div className="identity-controls">
-        <button type="button" disabled={step===0} onClick={()=>move(step-1)}>Previous step</button>
-        {step===beginnerSteps.length-1?<button type="button" onClick={close}>Finish tutorial</button>:<button type="button" onClick={()=>move(step+1)}>Next step</button>}
-        <button type="button" onClick={pause}>Pause tutorial</button><button type="button" onClick={close}>Skip tutorial</button>
-      </div>
-    </>}
-  </section>;
+ return <TrainingEntry reference={<details className="identity-help"><summary>Workstation mechanics reference</summary><dl>{beginnerSteps.map(step=><div key={step.title}><dt>{step.title}</dt><dd>{step.body}</dd></div>)}</dl></details>}/>;
 }
 
 export type AccessField={label:string;options:readonly string[];description:string};
