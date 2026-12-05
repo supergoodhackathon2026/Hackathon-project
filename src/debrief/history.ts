@@ -4,7 +4,7 @@ import {policyForEnvelope} from "../economy/policy";
 import {inspect} from "../operations/runtime";
 import {scenarios,identityConfig} from "../operations/scenarios";
 import {findJob} from "../jobs";
-import {servicesFromReport,type DebriefHistory,type DebriefAction,type DebriefMistake} from "./model";
+import {reportKey,servicesFromReport,type DebriefHistory,type DebriefAction,type DebriefMistake} from "./model";
 
 type Concern={title:string;detail:string};
 type Tracked=Concern & {attempt:number};
@@ -137,7 +137,7 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
      installed:Object.entries(progress.installed).map(([device,patch])=>device+": "+patch)
     }:undefined;
     latest={
-     jobId,attempt:after.attempt,mode:after.operations?"operations-v1":patch?"patching":"legacy",
+     jobId,resultKey:reportKey(result),attempt:after.attempt,mode:after.operations?"operations-v1":patch?"patching":"legacy",
      actions:[...actions],mistakes:[...mistakes,...prevented],
      services:servicesFromReport(jobId,result),
      hintCount:after.hints,
