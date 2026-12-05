@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { WorkstationScene, type WorkstationAppearance } from './WorkstationScene';
+import { WorkstationScene } from './WorkstationScene';
 import { WorkstationDesktop, type DesktopApplication } from '../desktop/WorkstationDesktop';
 
-const sample: WorkstationAppearance = {
-  desk:'walnut',lighting:'warm',monitor:'premium',plant:true,
-  plaques:[{id:'fixture-intern',label:'Intern',x:.1,y:.2},{id:'fixture-junior',label:'Junior',x:.9,y:.3}]
-};
+import { DEFAULT_EQUIPPED, type EquippedCosmetics, type CompletionPlaque } from '../../office';
+import { mapWorkstationAppearance } from '../appearance/mapWorkstationAppearance';
+
+const upgrades: EquippedCosmetics = {desk:'desk-carbon',monitor:'monitor-ultrawide',computer:'computer-neon',chair:'chair-leather',wall:'wall-sage',decoration:'decor-lamp'};
+const premium: EquippedCosmetics = {desk:'desk-white',monitor:'monitor-amber',computer:'computer-retro',chair:'chair-violet',wall:'wall-midnight',decoration:'decor-books'};
+const plaques: CompletionPlaque[] = [{id:'fixture-intern',level:1,title:'Intern',completedAt:'2026-12-05',placed:true,x:8,y:14},{id:'fixture-junior',level:2,title:'Junior',completedAt:'2026-12-05',placed:true,x:77,y:28}];
 const apps: DesktopApplication[] = [
   {id:'logs',title:'Authentication logs',description:'Review fictional sign-in evidence.',available:true,category:'Investigation'},
   {id:'accounts',title:'Account manager',description:'Review the example account status.',available:true,category:'Identity'},
@@ -15,6 +17,10 @@ const apps: DesktopApplication[] = [
 /** Isolated development fixture, not a campaign or authoritative simulation. */
 export function WorkstationScenePreview() {
   const [expanded,setExpanded]=useState(false);
+  const [variant,setVariant]=useState<'starter'|'improved'|'premium'>('starter');
+  const [showPlaques,setShowPlaques]=useState(true);
+  const equipped=variant==='starter'?DEFAULT_EQUIPPED:variant==='improved'?upgrades:premium;
+  const sample=mapWorkstationAppearance({equipped,ownedCosmeticIds:Object.values(equipped),plaques:showPlaques?plaques:[]});
   const [active,setActive]=useState<string|null>('logs');
   const [notes,setNotes]=useState('');
   const [verified,setVerified]=useState(false);
@@ -26,6 +32,7 @@ export function WorkstationScenePreview() {
         {id:'notes',title:'Record evidence',achieved:verified},{id:'account',title:'Review account',achieved:accountReviewed}
       ]}}
       homeContent={<><h1>Client communications</h1><p>Preview fixture — no actual job or campaign state.</p>
+        <fieldset><legend>Fixture appearance</legend><label>Workspace <select value={variant} onChange={e=>setVariant(e.target.value as typeof variant)}><option value="starter">Starter</option><option value="improved">Improved</option><option value="premium">Premium</option></select></label><label><input type="checkbox" checked={showPlaques} onChange={e=>setShowPlaques(e.target.checked)} /> Show fixture plaques</label></fieldset>
         <article><h2>Northline · Local training assignment</h2><p>Review the example access event and account status.</p>
           <button type="button" onClick={()=>setActive('logs')}>Open fixture assignment</button></article></>}
       verification={<><button type="button" onClick={()=>setVerified(notes.trim().length>0)}>Verify fixture</button>
