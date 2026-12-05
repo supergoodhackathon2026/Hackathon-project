@@ -3,10 +3,10 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import { applyProcessAction, createSystemState, previewProcessAction, processStatuses } from './model';
 import { trainingSystem } from './fixture';
-import { deliveryPreview, readAutomationSettings } from './automation-view';
+import { deliveryPreview, readAutomationSettings, filterActivity } from './automation-view';
 import { AutomationPolicyConsole } from './AutomationPolicyConsole';
 import { SystemAdminWorkspace } from './SystemAdminWorkspace';
-import { automationCatalog } from '../../operations/scenarios';
+import { automationCatalog, evidenceFor } from '../../operations/scenarios';
 import { begin, perform, inspect, objectiveVerification, automaticReport, type Operation } from '../../operations/runtime';
 
 const initial = () => begin('ai-073',1);
@@ -103,5 +103,38 @@ describe('existing final incident contract',()=>{
     expect(preview.canDeliverWithoutApproval).toBe(false);
     expect(objectiveVerification(changed).filter(o=>o.status==='invalidated').map(o=>o.title)).toEqual(['External delivery permission removed']);
     expect(inspect(changed).readyToSubmit).toBe(false);
+  });
+});
+
+describe('final investigation presentation',()=>{
+  const records=evidenceFor('ai-073');
+  const query={source:'All',identity:'All',text:'',order:'oldest' as const};
+  it('sorts original audit records without mutation and keeps deterministic chronological order',()=>{
+    const reversed=[...records].reverse();
+    const old=JSON.stringify(reversed);
+    const ordered=filterActivity(reversed,query);
+    expect(ordered.map(x=>x.time)).toEqual([...ordered.map(x=>x.time)].sort());
+    expect(filterActivity(reversed,{...query,order:'newest'}).map(x=>x.time)).toEqual([...ordered.map(x=>x.time)].reverse());
+    expect(JSON.stringify(reversed)).toBe(old);
+  });
+  it('combines source, explicit identity and case-insensitive text filters',()=>{
+    const filtered=filterActivity(records,{...query,source:'Permission audit',identity:'bot-review',text:'g-41'});
+    expect(filtered.map(x=>x.id)).toEqual(['A03']);
+    expect(filterActivity(records,{...query,identity:'svc-index'}).map(x=>x.id)).toEqual(['A04','A10']);
+    expect(filterActivity(records,{...query,text:'nonexistent-record'})).toEqual([]);
+  });
+  it('breaks same-time ties by stable record ID',()=>{
+    const a={id:'B',source:'Audit',time:'03:00',title:'Record B',detail:''};
+    const b={...a,id:'A'};
+    expect(filterActivity([a,b],query).map(x=>x.id)).toEqual(['A','B']);
+    expect(filterActivity([a,b],{...query,order:'newest'}).map(x=>x.id)).toEqual(['A','B']);
+  });
+  it('distinguishes blocked and explicitly suspended services in the rendered process view',()=>{
+    const s=perform(initial(),{tool:'Process manager',action:{type:'suspend',processId:'core'}});
+    const html=renderToStaticMarkup(createElement(SystemAdminWorkspace,{catalog:automationCatalog,state:s.state.system,onAction:()=>{}}));
+    expect(html).toContain('Process status totals');
+    expect(html).toContain('Services depending on this process');
+    expect(html).toContain('data-process-status="blocked"');
+    expect(html).toContain('data-process-status="suspended"');
   });
 });
