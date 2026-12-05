@@ -38,3 +38,12 @@
 .ws-desktop :is(button,a,input,select,textarea):focus-visible{outline:2px solid #94dcff;outline-offset:2px;}
 @container (max-width:850px){.ws-desktop .wsd-layout{grid-template-columns:minmax(145px,24%) minmax(0,1fr)}.ws-desktop .wsd-context{grid-column:1/-1;border-top:1px solid #35434d;border-left:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.ws-desktop .wsd-panel{margin:0;}}
 @container (max-width:540px){.ws-desktop .wsd-layout{display:flex;flex-direction:column}.ws-desktop .wsd-nav{border-right:0;border-bottom:1px solid #35434d;display:flex;flex-wrap:wrap;align-items:start;gap:4px}.ws-desktop .wsd-nav-label{width:100%;margin:3px 6px}.ws-desktop .wsd-nav-entry{flex:1 1 125px}.ws-desktop .wsd-nav>.wsd-app{width:auto}.ws-desktop .wsd-header{padding:9px;align-items:flex-start;flex-direction:column;gap:4px}.ws-desktop .wsd-workspace{padding:10px}.ws-desktop .wsd-context{display:block}.ws-desktop .wsd-panel{margin-bottom:8px}}
+
+
+/* #67: prevent long tool content from forcing the grid wider than the screen. */
+.ws-desktop .wsd-workspace,.ws-desktop .wsd-context{max-width:100%;min-width:0;}
+.ws-desktop .wsd-workspace :is(input,select,textarea,img,canvas,svg){max-width:100%;}
+.ws-desktop .wsd-workspace{overflow-x:auto;}
+.ws-desktop .wsd-app:focus-visible{outline-offset:-2px;}
+.ws-desktop .wsd-nav-entry{min-width:0;}
+@container (max-width:540px){.ws-desktop .wsd-app{min-height:44px;}.ws-desktop .wsd-context{overflow-wrap:anywhere;}}
