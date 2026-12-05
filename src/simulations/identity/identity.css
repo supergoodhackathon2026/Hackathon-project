@@ -11,3 +11,11 @@
 .identity-advice{border-left:3px solid #91ac9d;padding:10px 12px;background:#141f1b}
 .identity-session .identity-facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))}
 .identity-desk summary:focus-visible{outline:3px solid #a9efb6;outline-offset:3px}
+
+.identity-guide{margin:0 0 14px;padding:14px;border:1px solid #59756a;border-radius:8px;background:#182a25;color:#ebf2ef;overflow-wrap:anywhere}
+.identity-guide h3{margin:6px 0}.identity-guide p{margin:7px 0}.identity-guide progress{max-width:100%;width:100%;height:8px;accent-color:#a9efb6}
+.identity-guide .identity-controls{margin:10px 0 0}.identity-guide-link{margin:0 0 12px}
+.identity-guide button:focus-visible,.identity-guide-link button:focus-visible{outline:3px solid #a9efb6;outline-offset:3px}
+.identity-access>.identity-panel+.identity-panel{margin-top:12px}.identity-grants{display:grid;gap:10px}
+.identity-grant-header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap}.identity-grant-header p{margin:2px 0}
+.identity-access-control{display:flex;flex-direction:column;align-items:stretch;gap:6px;margin:10px 0;font-size:.88rem}.identity-access-control select{width:100%}
