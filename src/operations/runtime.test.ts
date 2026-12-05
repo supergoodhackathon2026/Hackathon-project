@@ -8,7 +8,7 @@ import {job,jobs} from "../jobs";
 const jobId=job.id;
 const started:Action={type:"start",jobId,experience:"operations-v1"};
 const fresh=transition(initial(),started);
-function command(revision:number,payload:Operation):Action{
+function command(revision:number,payload:Operation):Extract<Action,{type:"operate"}>{
   return {type:"operate",jobId,attempt:1,revision,moduleId:"operations",schemaVersion:1,payload};
 }
 describe("live operations contract",()=>{
