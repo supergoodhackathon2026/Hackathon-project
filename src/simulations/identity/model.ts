@@ -83,7 +83,7 @@ export function validateIdentityState(config: IdentityConfig, state: IdentitySta
     state.accounts.every((a,i)=>!!a && a.id===config.accounts[i].id &&
       typeof a.enabled==="boolean" && typeof a.credentialExposed==="boolean" &&
       Number.isSafeInteger(a.credentialVersion) && a.credentialVersion>=0 &&
-      (!a.credentialExposed || a.credentialVersion===0) &&
+      a.credentialExposed===(a.credentialVersion===0 && config.accounts[i].initial.credentialExposed) &&
       methods.includes(a.mfa) && config.accounts[i].recoveryOptions.some(r=>r.id===a.recoveryId)) &&
     state.sessions.every((s,i)=>!!s && s.id===config.sessions[i].id &&
       s.accountId===config.sessions[i].accountId && typeof s.active==="boolean" &&
