@@ -8,15 +8,17 @@ import {SystemAdminWorkspace} from "../simulations/system-admin/SystemAdminWorks
 import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
 import {ClientCommunications} from "../workstation/presentation/Presentation";
 import {automationCatalog,evidenceFor,identityConfig,scenarios,topologyFor} from "./scenarios";
-import {inspect,objectiveVerification,type Operation} from "./runtime";
+import {objectiveVerification,type Operation} from "./runtime";
 import {clientBriefings,applicationDescriptions} from "./clientBriefings";
-import {policyFor,pricesFor,priceOfHint} from "../economy/policy";
+import {policyFor,priceOfHint} from "../economy/policy";
+import {filingPreview} from "./orientation";
 
-export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<boolean>}) {
+export function OperationsDesk({state,act,activeApplicationId,onApplicationChange}:{state:State;act:(a:Action)=>Promise<boolean>;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
   const session=state.operations!, id=session.jobId, c=scenarios[id], job=findJob(id)!;
-  const [app,open]=useState<string|null>(null), [notice,say]=useState("");
+  const app=activeApplicationId,open=onApplicationChange;
+  const [notice,say]=useState("");
   const [pending,setPending]=useState(false);
-  const s=session.state, checks=inspect(session), verification=objectiveVerification(session);
+  const s=session.state, verification=objectiveVerification(session);
   const scope={jobId:id,revision:session.revision,attempt:state.attempt,moduleId:"operations" as const,schemaVersion:1 as const};
   async function edit(payload:Operation) {
     setPending(true);
@@ -28,7 +30,7 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
   const records=evidenceFor(id);
   const statusText={unverified:"Not yet verified",verified:"Verified successfully",attention:"Needs attention",invalidated:"Previously verified — recheck required"} as const;
   const checkList=<ul className="operation-verification" aria-label="Objective verification results">{verification.map(o=><li key={o.id} data-verification={o.status}>{statusText[o.status]} · {o.title}</li>)}</ul>;
-  const policy=policyFor(state.economyVersion??1),prices=pricesFor(policy,id);
+  const policy=policyFor(state.economyVersion??1),preview=filingPreview(state);
   const hints=c.hints,price=state.hints<hints.length?priceOfHint(policy,id,state.hints,true):0;
   const context=clientBriefings[id];
   const apps=[...c.tools,"Client records","Verify & file","Supervisor hints"].map(title=>({id:title,title,available:true,description:title==="Verify & file"?"Verify for free. Unchanged successes stay visible; filing requires a current final check.":applicationDescriptions[title]}));
@@ -52,7 +54,7 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
     {app==="Client records"&&records.map(r=><details key={r.id}><summary>{r.time} · {r.title}</summary><p>{r.detail}</p></details>)}
     {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
       {checkList}
-      {checks.readyToSubmit?<><p>{checks.score}/100 checks by weight. {checks.score<100?"A failed mandatory check caps the report at 59. An incomplete report costs up to "+money(prices.reward*prices.failureRate)+".":"All required checks passed."}</p>
+      {preview?<><p>{preview.score}/100 report score · {preview.tier}. {preview.delta<0?"Filing now deducts "+money(-preview.delta)+".":"Filing now pays "+money(preview.delta)+"."} {preview.endsCampaign?"This would end your campaign.":preview.delta<0?"Correct the unresolved checks before filing if possible.":"All required checks passed."}</p>
       <button onClick={()=>void act({type:"submit",...scope})}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
     {app==="Supervisor hints"&&<>{hints.slice(0,state.hints).map((h,i)=><p key={h}>Hint {i+1} · {h}</p>)}
       {state.hints<hints.length&&<button disabled={state.balance<price} onClick={()=>{if(window.confirm("Purchase the next hint for "+money(price)+"?"+(price===state.balance?" This ends your campaign.":"")))void act({type:"hint",index:state.hints,...scope})}}>Buy hint · {money(price)}</button>}</>}
