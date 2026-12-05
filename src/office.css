@@ -125,3 +125,15 @@
 .office-library-medal span{width:20px;height:20px;border:1px solid #c9af76;border-radius:50%;background:radial-gradient(circle at 30% 20%,#fae2a3,#a27a3d 70%,#725326);box-shadow:inset 0 0 0 2px #dab87d66,0 2px 3px #0008}
 .office-plaque{background:linear-gradient(145deg,#76664b,#2c2c27);border-color:#c7ae7a}
 @media(max-width:540px){.office-cosmetic{grid-template-columns:90px minmax(0,1fr);gap:10px}.office-swatch{height:84px}.office-heading h2{font-size:1.2rem}}
+
+/* Natural generated wood detail; eliminate the light seam at the plaque plane. */
+.office-scene[data-desk="desk-oak"]{--desk-material:url('./workstation/scene/assets/fidelity/oak-detail.webp');--desk-top:#aa865d;--desk-edge:#785238}
+.office-scene[data-desk="desk-oak"] .office-desk{background-image:linear-gradient(165deg,#fff1d51a,transparent 62%,#1f110b40),var(--desk-material);background-size:auto,384px 128px}
+.office-scene[data-desk="desk-oak"] .office-desk::before{background-size:auto,auto,384px 128px}
+.office-swatch[data-cosmetic="desk-oak"]>span{background-image:url('./workstation/scene/assets/fidelity/oak-detail.webp')}
+.office-scene[data-decoration="decor-lamp"] .office-wall-light{background:none}
+.office-scene[data-decoration="decor-lamp"]::after{content:"";position:absolute;z-index:-1;inset:0 0 29px;pointer-events:none;background:radial-gradient(ellipse at 22% 53%,#ffda9d46,transparent 46%),radial-gradient(ellipse at 18% 30%,#f2d9b016,transparent 54%)}
+.office-scene[data-decoration="decor-lamp"] .office-desk::before{box-shadow:inset 70px 0 65px #ffd7a31f}
+.office-scene .office-desk-leg{box-shadow:3px 3px 4px #121c2060,inset 1px 0 #b2c1bd24}
+.office-scene .office-wall{background-image:none}
+.office-scene .office-monitor,.office-scene .office-computer,.office-scene .office-chair{image-rendering:auto}

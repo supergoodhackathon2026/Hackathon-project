@@ -31,6 +31,8 @@ try{
  const heading=name=>visible(page.getByRole("heading",{name,exact:true}).first());
  const open=async()=>click("Open job");
  const verify=async()=>{await app("Verify & file");await click("Verify configuration");};
+ const assertStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll('.wsd-objectives li')).some(el=>el.textContent.includes(title)&&el.getAttribute('data-verification')===status),{title,status});
+ const panelStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll('.operation-verification li')).some(el=>el.textContent.includes(title)&&el.getAttribute('data-verification')===status),{title,status});
  const file=async reward=>{await verify();await click("File service report");await heading("Exceptional");await visible(page.getByText("100/100 · $"+reward.toLocaleString("en-US")+" settlement",{exact:true}));await click("Return to dashboard");};
  const balance=async value=>visible(page.locator(".mastRight").filter({hasText:"$"+value.toLocaleString("en-US")}));
  const acceptSummit=async reward=>{const offer=page.locator(".contract-offer").filter({hasText:"Summit Assurance Group"});assert.equal(await offer.locator(".contract-terms dd").last().innerText(),"$"+reward.toLocaleString("en-US"));await offer.getByRole("button",{name:"Accept offer",exact:true}).click();};
@@ -53,7 +55,7 @@ try{
        result.plaqueLabels=[...document.querySelectorAll('.office-plaque')].filter(e=>e.getBoundingClientRect().width>0).map(e=>{const p=e.getBoundingClientRect(),title=e.querySelector('strong'),t=title.getBoundingClientRect();return {title:title.textContent,fits:t.top>=p.top-1&&t.bottom<=p.bottom+1&&t.left>=p.left-1&&t.right<=p.right+1&&title.scrollHeight<=title.clientHeight+1};});
        const art=visible('.office-scene')??visible('.ws-scene');if(art){const key=art.classList.contains('office-scene')?'--room-art':'--ws-room-art';const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(m){const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();result.roomImage={width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{result.roomImage={loaded:false};}}}
        
-       if(art){const wide=art.classList.contains('office-scene');const props=wide?['--hf-display-atlas','--hf-tower-atlas','--hf-chair-atlas']:['--hf-tower-atlas','--hf-display-atlas','--ws-keyboard-art','--ws-mouse-art'];result.fidelityAssets=await Promise.all(props.map(async key=>{const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(!m)return {key,loaded:false};const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();return {key,width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{return {key,loaded:false};}}));}
+       if(art){const wide=art.classList.contains('office-scene');const props=wide?['--hf-display-atlas','--hf-tower-atlas','--hf-chair-atlas']:['--hf-tower-atlas','--hf-display-atlas','--ws-keyboard-art','--ws-mouse-art','--hf-stand-art','--ws-desk-material'];result.fidelityAssets=await Promise.all(props.map(async key=>{const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(!m)return {key,loaded:false};const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();return {key,width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{return {key,loaded:false};}}));}
        const shop=visible('.office-cosmetic-grid');if(shop)result.shopArtwork=[...shop.querySelectorAll('.office-swatch>span')].map(e=>getComputedStyle(e).backgroundImage!=='none');
        return result;
      });
@@ -64,8 +66,8 @@ try{
        if(name==='plaques'||name==='premium-office'){assert.ok(data.plaqueLabels?.length>0,JSON.stringify(data));assert.ok(data.plaqueLabels.every(p=>p.fits),'Plaque title exceeds frame: '+JSON.stringify(data.plaqueLabels));}
        if(data.roomImage){assert.equal(data.roomImage.loaded,true,JSON.stringify(data));assert.ok(data.roomImage.width>=768);}
        if(data.fidelityAssets){assert.ok(data.fidelityAssets.every(a=>a.loaded),JSON.stringify(data.fidelityAssets));}
-       if(name==='shop'){assert.ok(data.shopArtwork?.length===3&&data.shopArtwork.every(Boolean),JSON.stringify(data));}
-       if(['dashboard','normal','identity','network','expanded'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
+       if(name.startsWith('shop')){assert.ok(data.shopArtwork?.length===3&&data.shopArtwork.every(Boolean),JSON.stringify(data));}
+       if(['dashboard','normal','identity','network','expanded','verification','premium-seated'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
      await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
      console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,roomImage:data.roomImage,responses:data.localResponses,documentWidth:data.documentWidth}));
    }
@@ -82,6 +84,8 @@ try{
  await page.getByText("Workstation sound",{exact:true}).click();
  // Purchase and equip a cosmetic through the wider office.
  await click("Office management");await click("Cosmetic catalogue");await capture("shop",".office-cosmetic-grid");
+ for(const category of ["Monitor","Computer","Chair","Wall","Decor"]){await page.locator(".office-item-tabs").getByRole("button",{name:category,exact:true}).click();await capture("shop-"+category.toLowerCase(),".office-cosmetic-grid");}
+ await page.locator(".office-item-tabs").getByRole("button",{name:"Desk",exact:true}).click();
  await page.locator(".office-cosmetic").filter({hasText:"Carbon black"}).getByRole("button",{name:"Buy · $550",exact:true}).click();
  await click("My office");await capture("upgraded-office",".office-monitor");await click("Return to workstation");assert.equal(await page.locator(".ws-scene").getAttribute("data-desk"),"carbon");
  await balance(450);
@@ -95,9 +99,30 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"page overflow at "+width);
  }
  await capture("identity",".ws-scene");await page.setViewportSize({width:1366,height:768});await click("Expand computer");await capture("expanded",".ws-scene");
- await click("Accounts");await click("Disable account");await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
+ const managed="Verified devices retain access", rotated="Exposed credential rotated", recovery="Owner controls account recovery";
+ await assertStatus(managed,"unverified");
+ await verify();await assertStatus(managed,"verified");await panelStatus(managed,"verified");
+ await app("Identity desk");await click("Accounts");await click("Reset credentials");
+ await assertStatus(managed,"verified");await assertStatus(rotated,"attention");
+ await app("Verify & file");await panelStatus(managed,"verified");assert.equal(await btn("File service report").count(),0);
+ await verify();await assertStatus(rotated,"verified");
+ await app("Identity desk");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
+ await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"attention");
+ await verify();await assertStatus(recovery,"verified");
+ await app("Client records");await assertStatus(rotated,"verified");
+ await click("Office management");await click("Return to workstation");
+ await assertStatus(managed,"verified");await assertStatus(recovery,"verified");
+ await page.reload();await click("Continue Game");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
+ await app("Identity desk");await click("Accounts");await click("Disable account");
+ await assertStatus(managed,"invalidated");await assertStatus(rotated,"verified");await assertStatus(recovery,"invalidated");
+ await app("Verify & file");await panelStatus(managed,"invalidated");assert.equal(await btn("File service report").count(),0);
+ await capture("verification",".ws-scene");
+ await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
  await app("Identity desk");await click("Accounts");await click("Enable account");await click("Reset credentials");
- await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");await click("Sessions");await click("Restore owner access · Managed laptop");
+ await click("Recovery");await assertStatus(recovery,"attention");await click("Sessions");await click("Restore owner access · Managed laptop");
+ await assertStatus(managed,"attention");await verify();await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
+ const historyBeforeRepeat=await saved();await click("Verify configuration");await visible(page.getByText("Checks still current.",{exact:true}));assert.equal((await saved()).events.filter(e=>e.type==="operate").length,historyBeforeRepeat.events.filter(e=>e.type==="operate").length);
+ console.log("PASS persistent verification across actions, application switches, office, reload and invalidation");
  await app("Supervisor hints");await page.getByRole("button",{name:/^Buy hint/}).click();await visible(page.getByText(/^Hint 1 ·/));
  await click("Office management");await click("Return to workstation");await page.reload();await click("Continue Game");
  await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));
@@ -155,6 +180,9 @@ try{
    const office=page.locator(".office-scene");
    for(const [key,value] of [["desk","desk-white"],["monitor","monitor-ultrawide"],["computer","computer-retro"],["chair","chair-leather"],["wall","wall-sage"],["decoration","decor-lamp"]])assert.equal(await office.getAttribute("data-"+key),value);
    await capture("premium-office",".office-monitor");
+   await click("Dashboard");await heading("Campaign complete");await click("Return to workstation");
+   for(const [key,value] of [["desk","white"],["monitor","ultrawide"],["computer","retro"],["chair","leather"],["wall","sage"],["decoration","lamp"]])assert.equal(await page.locator(".ws-scene").getAttribute("data-"+key),value);
+   await capture("premium-seated",".ws-scene");
    console.log("PASS six actual cosmetic purchases, distinct equipped IDs and premium room rendering");
  }
  // Separate fresh campaign through the actual restart path.

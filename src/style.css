@@ -418,3 +418,7 @@ button:disabled{opacity:.58}
 .live-monitor .contract-bonus,.live-monitor .contract-reputation strong{color:#b4e1c9}
 .live-monitor .notice{color:#ffe0a8}
 @media(max-width:540px){.menu .signal::before{width:min(100%,220px)}.menu .dossier{padding:14px}.live-monitor .stats{padding:8px}.live-monitor .stats>div{padding-inline-start:5px}}
+
+/* Use the available report space without altering the campaign's route or scroll owner. */
+.live-monitor>.campaign-victory.panel{max-width:min(100% - 20px,72rem);margin:10px auto}
+@media(max-width:540px){.live-monitor>.campaign-victory.panel{max-width:none;margin:7px}}

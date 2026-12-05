@@ -10,3 +10,9 @@ All five WebP files are original generated raster artwork for this assignment, n
 | mouse.webp | 110×69 | 1222 | transparent isolated mouse | ce23da3676c68584192e6ef68e9d2a4212922cae |
 
 Total 17652 bytes. Existing room photo plate is generated raster; previous SVGs and three material PNGs are procedural, not photographic. CSS monitor casing and stand remain authored material/lighting; live aperture stays React. Existing SVG art hooks and files remain for owner replacement, with atlas variables layered on top. No remote runtime requests, packages, brands or stock licensing dependency.
+
+
+## Additional source crops
+- `oak-detail.webp`: 384×128, 1630 bytes, Git blob `38a0af79851507e3f76b28ccfc53d7d920999f1a`. Derived from original generated concept 02a98938-d9cb-4316-bf39-00207443d33a, using exposed wood pixels only. Luminance detail normalized, recolored into warm oak and mirrored into a material tile. This is generated-raster-derived material treatment, not a physical photograph.
+- `monitor-stand.webp`: 360×52, 1192 bytes, Git blob `fb02a94fdde4fe8ea5bb6618c2bdcb41410ec012`. Isolated stand crop from b301a3e5-f040-433a-a82f-34d63453cac4; transparent mask and top strip removed, no badge/monitor screen or UI pixels. Used in seated studio and warm amber stand; ultrawide retains its distinct authored base.
+Combined seven files: 20,474 bytes. The 768×512 original generated room plate is retained; more detailed detached decorations and higher-resolution source replacements remain future owner options. Third-generation full-scene concept was not committed; only a wood-material crop from it is used.

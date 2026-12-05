@@ -272,3 +272,9 @@
 .ws-scene .ws-plaque{border-color:#c7ae7a;background:linear-gradient(145deg,#d8c39d,#a88956 65%,#856c46)}
 /* Keep the existing expanded-only decorative visibility rule. */
 .ws-scene[data-expanded="true"] .ws-monitor{background:#202b32}
+
+.ws-scene{--ws-desk-material:url('./assets/fidelity/oak-detail.webp');--hf-stand-art:url('./assets/fidelity/monitor-stand.webp')}
+.ws-scene[data-desk="oak"] .ws-desk,.ws-scene[data-desk="laminate"] .ws-desk,.ws-scene[data-desk="walnut"] .ws-desk{background:linear-gradient(180deg,#17252d70,transparent 32%,#fff1d51a 58%,#20150c40),var(--ws-desk-material) repeat,#a48362;background-size:auto,384px 128px,auto}
+.ws-scene .ws-monitor-stand i{height:48%;left:0;right:0;bottom:0;background:var(--hf-stand-art) center bottom / contain no-repeat;box-shadow:none;border-radius:0;filter:drop-shadow(1px 3px 2px #0d1319a0)}
+.ws-scene[data-monitor="amber"] .ws-monitor-stand i{background:var(--hf-stand-art) center bottom / contain no-repeat;filter:sepia(.6) saturate(.8) brightness(1.12) drop-shadow(1px 3px 2px #0d1319a0)}
+.ws-scene[data-monitor="ultrawide"] .ws-monitor-stand i{background:linear-gradient(150deg,#a1a9a8,#343f45 36%,#1e282d);height:24%;left:2%;right:2%;border-radius:3px;box-shadow:1px 4px 6px #11181c90,inset 0 1px #d5dadd60;filter:none}
