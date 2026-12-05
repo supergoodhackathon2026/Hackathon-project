@@ -113,7 +113,7 @@ try{
  assert.ok(await page.locator(".ws-plaque").count()>0);console.log("PASS 2 network: corrected firewall, Junior promotion, placed plaque");
  // Use the premium quote when eligible; verify the accepted terms on the result.
  const premium=page.locator(".contract-offer").filter({has:page.getByRole("button",{name:"Accept offer",exact:true,disabled:false})}).first();assert.equal(await premium.locator(".contract-terms dd").last().innerText(),"$620");await premium.getByRole("button",{name:"Accept offer",exact:true}).click();
- await app("Identity desk");await click("Sessions");await click("Revoke · Lost tablet");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
+ await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await app("Application grants");await choose("Mailbox authentication","Passkey");await choose("DocSort Demo","Revoked");
  await page.clock.runFor(66000);await file(620);console.log("PASS 3 personal: competing contract, corrected grants and concurrent employee time");
  const archive=async (f,ids)=>{
@@ -126,7 +126,7 @@ try{
  await acceptSummit(1114);await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await heading("Exceptional");await visible(page.getByText("100/100 · $1,114 settlement",{exact:true}));await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
  await acceptSummit(1481);await app("Network map");await click("Inspect Lab administration console");await archive("university-case.json",["U03","U06","U08"]);await choose("Lab administration console","Isolated");await choose("Session C-77","Revoked");await choose("Research share → external transfer","Deny");await choose("Exam platform service","Running");await file(1481);console.log("PASS 6 campus: isolation, research policy, restored exams");
  await acceptSummit(1915);await app("Process manager");await page.locator(".ns-system-processes button").filter({hasText:"Outbound worker"}).click();await click("Suspend process");
- await app("Policy console");await choose("G-41 · external-send","Deny");await choose("External delivery policy","Human review");await choose("Unapproved outbound queue","Quarantined");await file(1915);
+ await app("Policy console");await click("Revoke external-send");await click("Human review");await click("Quarantine pending items");await file(1915);
  await heading("Campaign complete");await visible(page.getByText("Senior Analyst completion",{exact:true}).first());
  const history=await saved();assert.ok(history.events.some(e=>e.type==="work"&&e.to>=65));assert.equal(history.events.filter(e=>e.type==="submit").length,6);
  await page.screenshot({path:dir+"/victory.png"});console.log("PASS 7 automation, required policies, victory and assistant work");

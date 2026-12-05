@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { job as northline, money, findJob, campaignComplete } from "./game";
-import { careers, careerRank, jobs } from "./jobs";
+import { jobs } from "./jobs";
 import { useCampaign } from "./useCampaign";
 import { Patching } from "./simulations/patching/Patching";
 import { Investigation } from "./Investigation";
@@ -14,7 +14,8 @@ import { BankruptcyCutscene } from "./BankruptcyCutscene";
 import { CampaignVictory } from "./CampaignVictory";
 import {OperationsDesk} from "./operations/OperationsDesk";
 import {CampaignFrame} from "./operations/CampaignFrame";
-import {inspect} from "./operations/runtime";
+import {inspect,objectiveVerification} from "./operations/runtime";
+import {promotionProgress} from "./operations/orientation";
 import {clientBriefings} from "./operations/clientBriefings";
 import {economyAdapter} from "./economy/adapter";
 import {policyFor} from "./economy/policy";
@@ -25,6 +26,10 @@ function App() {
   const { state, campaign, update, warning } = useCampaign(screen !== "menu");
   const [confirm, setConfirm] = useState(false);
   const [contractNotice, setContractNotice] = useState("");
+  // UI-only route memory, scoped to campaign + attempt. Not a second save.
+  const [applicationRoute, setApplicationRoute] = useState<{scope:string;id:string|null}>({scope:"",id:null});
+  const routeScope=campaign?.id+"/"+state?.attempt;
+  const selectedApplication=applicationRoute.scope===routeScope?applicationRoute.id:null;
   const menu = !state || (screen === "menu" && state.balance > 0);
   const economy=economyAdapter(policyFor(state?.economyVersion??1));
   const job = economy.findJob(state?.activeJobId ?? null) ?? economy.findJob(northline.id)!;
@@ -142,7 +147,7 @@ function App() {
               <Office key={campaign!.id} balance={state.balance} office={state.office} economyVersion={state.economyVersion} act={action => void update(action)} />
             ) : screen === "case" && state.status === "active" ? (
               <><ContractTerms contract={state.contracts.accepted} job={job} />
-              {state.operations ? <OperationsDesk key={state.attempt} state={state} act={update}/> : job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
+              {state.operations ? <OperationsDesk key={state.attempt} state={state} act={update} activeApplicationId={selectedApplication} onApplicationChange={id=>setApplicationRoute({scope:routeScope,id})}/> : job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
             ) : screen === "case" && state.result ? (
               <section className="panel">
                 <p className="eyebrow">Report review / {job.id.toUpperCase()}</p>
@@ -152,7 +157,7 @@ function App() {
                   settlement
                 </p>
                 <ContractTerms contract={state.result.contract ?? null} job={job} settled />
-                {state.operations && <section><h2>Service verification report</h2><p>{state.result.serviceReport?.summary}</p><p>{state.result.tier==="Failed"?"Client requirements remain open. Revise the configuration and verify again.":"The client accepted the verified service configuration."}</p><ul>{inspect(state.operations).objectives.map(o=><li key={o.id}>{o.achieved?"Passed":"Unresolved"} · {o.feedback}</li>)}</ul></section>}
+                {state.operations && <section><h2>Service verification report</h2><p>{state.result.serviceReport?.summary}</p><p>{state.result.tier==="Failed"?"Client requirements remain open. Revise the configuration and verify again.":"The client accepted the verified service configuration."}</p><ul>{(state.result.serviceReport?.objectives ?? inspect(state.operations).objectives).map(o=><li key={o.id}>{o.achieved?"Passed":"Unresolved"} · {o.feedback}</li>)}</ul></section>}
                 {!state.operations && job.kind==="investigation" && <InvestigationFeedback state={state} job={job} />}
                 {job.kind==="simulation" && <p>{state.simulation?.feedback} · Rejected deployments: {state.simulation?.mistakes}</p>}
                 <div className="actions">
@@ -177,10 +182,9 @@ function App() {
                 </header>
                 <dl className="stats">
                   {[
-                    ["Position", state.career],
-                    ["Balance", money(state.balance)],
+                    ...(!campaign?.experience ? [["Position", state.career], ["Balance", money(state.balance)]] : []),
                     ["Reputation", state.reputation + " / 100"],
-                    ["Completed jobs", state.completed.length],
+                    ["Completed jobs", state.completed.length + " / " + jobs.length],
                   ].map(([k, v]) => (
                     <div key={k}>
                       <dt>{k}</dt>
@@ -188,12 +192,21 @@ function App() {
                     </div>
                   ))}
                 </dl>
+                <section className="panel" aria-label="Promotion progress">
+                  <p className="eyebrow">Career progression</p>
+                  {state.career === "Intern" && <p>{promotionProgress(state).completed} / {promotionProgress(state).required} Intern jobs completed toward Junior promotion.</p>}
+                  {state.career === "Junior" && <p role="status">Promoted to Junior. {promotionProgress(state).completed} / {promotionProgress(state).required} Junior jobs completed toward Senior Analyst promotion.</p>}
+                  {state.career === "Senior Analyst" && <p role="status">Promoted to Senior Analyst.</p>}
+                  {state.career === "Senior Analyst" && !campaignComplete(state) && <p>{promotionProgress(state).completed} / {promotionProgress(state).required} Senior Analyst jobs completed toward campaign completion.</p>}
+                </section>
                 {state.activeJobId && (
                   <section className="panel">
                     <p className="eyebrow">{state.status === "active" ? "Active job" : "Latest filed report"}</p>
                     <h2>{job.title}</h2>
                     <small>{job.company} · {job.difficulty}</small>
                     {state.status === "active" && <p>{state.operations ? clientBriefings[job.id].briefing : job.briefing}</p>}
+                    {state.status === "active" && state.operations && <p>{objectiveVerification(state.operations).filter(o=>o.status==="verified").length} / {objectiveVerification(state.operations).length} objectives verified · {state.operations.state.verified?"Final checks current":"Final verification required"}</p>}
+                    {state.status === "result" && state.result && <p>{state.result.tier} · {state.result.score}/100 · {money(state.result.delta)} settlement</p>}
                     <ContractTerms contract={state.contracts.accepted ?? state.result?.contract ?? null} job={job} settled={state.status === "result"} />
                     <button className="primary" onClick={() => setScreen("case")}>
                       {state.status === "active" ? "Resume job" : "View results"}
@@ -209,11 +222,8 @@ function App() {
                   </>
                 )}
                 <section className="panel">
-                  <p className="eyebrow">Career progression</p>
+                  <p className="eyebrow">Completed assignments</p>
                   {state.office.plaques.length > 0 && <p role="status">Earned plaques: {state.office.plaques.map(p => p.title).join(", ")}. <button onClick={() => setScreen("office")}>View office</button></p>}
-                  {state.career === "Intern" && <p>{state.completed.length} / {careers[0].completedRequired} Intern jobs completed toward Junior promotion.</p>}
-                  {state.career === "Junior" && <p role="status">Promoted to Junior. {jobs.filter(j=>j.career==="Junior" && state.completed.includes(j.id)).length} / {careers[careerRank(state.career)].completedRequired} Junior jobs completed toward Senior Analyst promotion.</p>}
-                  {state.career === "Senior Analyst" && <p role="status">Promoted to Senior Analyst.</p>}
                   {state.completed.map(id => (
                     <p key={id}>{findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100{state.reports[id]?.contract && <> · {state.reports[id]?.contract?.companyName} · Maximum {money(state.reports[id]!.contract!.maxReward)}</>}</p>
                   ))}

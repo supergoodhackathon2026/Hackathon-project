@@ -1,0 +1,21 @@
+.nwa{color:#e5f2f6;background:#121e27;border:1px solid #45606e;border-radius:8px;padding:14px;min-width:0;font-family:system-ui,sans-serif;overflow-wrap:anywhere}
+.nwa *,.nwa-interface *{box-sizing:border-box}
+.nwa h2,.nwa h3,.nwa h4,.nwa-interface h4{margin:0 0 8px;letter-spacing:normal}
+.nwa h2{font-size:1.3rem}.nwa h3{font-size:1rem;margin-top:14px}.nwa h4{font-size:.95rem}
+.nwa p,.nwa-interface p{font-size:.84rem;line-height:1.5;margin:6px 0 12px;color:#c5d4dd}
+.nwa-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap;border-bottom:1px solid #45606e;padding-bottom:8px}
+.nwa-head small{font-size:.7rem;letter-spacing:.08em;color:#a4c5d8}.nwa-live{font-size:.75rem;color:#a9efb6}
+.nwa-interface{background:#192c37;border:1px solid #486675;border-radius:6px;padding:10px;margin:10px 0;min-width:0}
+.nwa-interface label{display:grid;gap:6px;min-width:0;font-size:.84rem}.nwa-interface select{width:100%;min-width:0}
+.nwa-control-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.nwa-table-wrap{overflow:auto;border:1px solid #45606e;border-radius:5px}
+.nwa-table{border-collapse:collapse;width:100%;min-width:510px;font-size:.8rem;text-align:left}
+.nwa-table th{background:#203746;color:#d3e5ef;font-weight:600}
+.nwa-table td,.nwa-table th{border-bottom:1px solid #395260;padding:8px;vertical-align:middle}
+.nwa select,.nwa-interface select{font:inherit;color:#f1f7fa;background:#182c37;border:1px solid #7196a8;border-radius:4px;padding:7px}
+.nwa-table select{min-width:80px}.nwa .nwa-allow{color:#a9efb6}.nwa .nwa-deny{color:#ffb6a7}
+.nwa-enabled{color:#c3dbe7;font-size:.75rem}.nwa-probes{display:grid;gap:5px}
+.nwa .nwa-probe{display:flex;justify-content:space-between;align-items:center;text-align:left;gap:12px;background:#192c37;border:1px solid #486675;padding:9px;min-height:44px}
+.nwa-probe span:first-child{display:grid;gap:3px;min-width:0}.nwa-probe strong{font-size:.85rem}.nwa-probe small{color:#c3dbe7}.nwa-probe[aria-pressed=true]{border-color:#a4c5d8;outline:2px solid #a4c5d8;outline-offset:-3px}
+.nwa-result{margin-top:10px;padding:12px;border-left:3px solid #87b9d4;background:#1b303c}.nwa-note{font-size:.78rem}
+.nwa :focus-visible,.nwa-interface :focus-visible{outline:3px solid #ffd88b;outline-offset:2px}

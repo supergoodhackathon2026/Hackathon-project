@@ -2,33 +2,48 @@ import {useState} from "react";
 import type {State,Action} from "../game";
 import {money,findJob} from "../game";
 import {IdentityDesk} from "../simulations/identity/IdentityDesk";
+import {FirstJobGuide,ApplicationAccessPanel} from "../simulations/identity/IdentityExperience";
 import {EvidenceWorkstation} from "../simulations/incident-response/EvidenceWorkstation";
 import {NetworkTopologyView} from "../simulations/network/NetworkTopologyView";
+import {NetworkAdministration,NetworkInterfaceControls} from "../simulations/network/NetworkAdministration";
+import {isNetworkJob,effectiveZone,isolated,statusFor,probesFor} from "../simulations/network/connectivity";
 import {SystemAdminWorkspace} from "../simulations/system-admin/SystemAdminWorkspace";
+import {AutomationPolicyConsole} from "../simulations/system-admin/AutomationPolicyConsole";
 import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
 import {ClientCommunications} from "../workstation/presentation/Presentation";
 import {automationCatalog,evidenceFor,identityConfig,scenarios,topologyFor} from "./scenarios";
-import {inspect,objectiveVerification,type Operation} from "./runtime";
+import {objectiveVerification,type Operation} from "./runtime";
 import {clientBriefings,applicationDescriptions} from "./clientBriefings";
-import {policyFor,pricesFor,priceOfHint} from "../economy/policy";
+import {policyFor,priceOfHint} from "../economy/policy";
+import {filingPreview} from "./orientation";
 
-export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<boolean>}) {
+export function OperationsDesk({state,act,activeApplicationId,onApplicationChange}:{state:State;act:(a:Action)=>Promise<boolean>;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
   const session=state.operations!, id=session.jobId, c=scenarios[id], job=findJob(id)!;
-  const [app,open]=useState<string|null>(null), [notice,say]=useState("");
+  const app=activeApplicationId,open=onApplicationChange;
+  const [notice,say]=useState("");
   const [pending,setPending]=useState(false);
-  const s=session.state, checks=inspect(session), verification=objectiveVerification(session);
+  const s=session.state, verification=objectiveVerification(session);
   const scope={jobId:id,revision:session.revision,attempt:state.attempt,moduleId:"operations" as const,schemaVersion:1 as const};
   async function edit(payload:Operation) {
     setPending(true);
     try {
     const accepted=await act({type:"operate",...scope,payload});
     say(accepted?"":payload.tool==="verify"?"Checks still current.":"No change applied. Check the selected item and its prerequisites.");
+    return accepted;
     } finally {setPending(false); }
   }
+  async function commitAction(action:Action,rejected:string){
+    setPending(true);
+    try {say(await act(action)?"":rejected);} finally {setPending(false);}
+  }
   const records=evidenceFor(id);
+  const networkId=isNetworkJob(id)?id:null;
+  const topology=networkId?topologyFor(networkId):null;
+  const map=topology?.id==="campus"?{...topology,devices:topology.devices.map(d=>d.id==="backup"?{...d,x:85,y:29,description:"Approved internal archive destination. Preserve the research backup path."}:d.id==="business-switch"?{...d,x:72,y:54,description:"Research network distribution switch."}:d.id==="staff-pc"?{...d,x:53,y:79,description:"Lab management endpoint associated with disputed session C-77.",services:["Lab administration"]}:d.id==="inventory"?{...d,x:85,y:79,description:"Restricted research share. External delivery and institutional backups have distinct policies.",services:["Research files","Archive transfer"]}:d.id==="guest-laptop"?{...d,description:"Exam application on the teaching network; restart the service without disturbing backups.",services:["Exams"]}:d)}:topology;
+  const changeSetting=(key:string,value:string)=>void edit({tool:"settings",key,value});
   const statusText={unverified:"Not yet verified",verified:"Verified successfully",attention:"Needs attention",invalidated:"Previously verified — recheck required"} as const;
   const checkList=<ul className="operation-verification" aria-label="Objective verification results">{verification.map(o=><li key={o.id} data-verification={o.status}>{statusText[o.status]} · {o.title}</li>)}</ul>;
-  const policy=policyFor(state.economyVersion??1),prices=pricesFor(policy,id);
+  const policy=policyFor(state.economyVersion??1),preview=filingPreview(state);
   const hints=c.hints,price=state.hints<hints.length?priceOfHint(policy,id,state.hints,true):0;
   const context=clientBriefings[id];
   const apps=[...c.tools,"Client records","Verify & file","Supervisor hints"].map(title=>({id:title,title,available:true,description:title==="Verify & file"?"Verify for free. Unchanged successes stay visible; filing requires a current final check.":applicationDescriptions[title]}));
@@ -36,15 +51,23 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
   return <WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:verification.map(o=>({id:o.id,title:o.title,achieved:o.status==="verified",verificationStatus:o.status}))}}
     documentation={<details><summary>How to work a ticket</summary><p>Read the client request and inspect the records. Use the applications on the left to change the affected systems. Verify for free as you work. Unchanged successful checks stay visible. Recheck affected objectives and run a final verification before filing. Supervisor hints show their price before purchase.</p></details>}
-    homeContent={<ClientCommunications tickets={[ticket]} selectedId={id} onSelect={()=>{}} onOpen={()=>open(c.tools[0])} openLabel="Launch tools"/>}>
+    homeContent={<>{id==="nd-014"&&<FirstJobGuide/>}<ClientCommunications tickets={[ticket]} selectedId={id} onSelect={()=>{}} onOpen={()=>open(c.tools[0])} openLabel="Launch tools"/></>}>
     <fieldset className="operation-controls" disabled={pending}>
-    {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id)} state={s.identity} feedback={s.message} onAction={action=>void edit({tool:"Identity desk",action})}/>}
+    {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id)} state={s.identity} feedback={s.message} onAction={action=>edit({tool:"Identity desk",action})}/>}
     {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
-    {app==="Network map"&&<NetworkTopologyView topology={topologyFor(id)} state={s.network}
-      deviceStatus={id==="network-021"?{"guest-ap":s.settings.vlan,inventory:s.settings.guest==="Deny"&&s.settings.vlan==="Guest VLAN"?"Guest blocked":"Guest reachable"}:{"staff-pc":s.settings.endpoint,"guest-laptop":s.settings.exam,backup:s.settings.backup}} onAction={action=>void edit({tool:"Network map",action})}/>}
+    {app==="Network map"&&networkId&&map&&<NetworkTopologyView topology={map} state={s.network}
+      traffic={probesFor(networkId,map,s.settings)}
+      deviceStatus={statusFor(networkId,map,s.settings)}
+      effectiveZones={Object.fromEntries(map.devices.map(d=>[d.id,effectiveZone(networkId,s.settings,d.id,d.zoneId)]))}
+      isolatedDevices={map.devices.filter(d=>isolated(networkId,s.settings,d.id)).map(d=>d.id)}
+      inspectorActions={deviceId=><NetworkInterfaceControls jobId={networkId} deviceId={deviceId} settings={s.settings} onChange={changeSetting}/>}
+      onAction={action=>void edit({tool:"Network map",action})}/>}
+    {networkId&&topology&&(app==="Firewall console"||app==="Response console")&&<NetworkAdministration jobId={networkId} topology={topology} settings={s.settings} onChange={changeSetting}/>}
     {app==="Process manager"&&<SystemAdminWorkspace catalog={automationCatalog} state={s.system} onAction={action=>void edit({tool:"Process manager",action})}/>}
-    {app && c.tools.includes(app)&&!["Identity desk","Network map","Process manager","Evidence vault"].includes(app)&&<section>
-      {Object.entries(c.settings).map(([key,field])=><div className="review" key={key}><label>{field.label} <select aria-label={field.label} value={s.settings[key]} onChange={e=>void edit({tool:"settings",key,value:e.target.value})}>{field.options.map(o=><option key={o}>{o}</option>)}</select></label><p>{field.description}</p></div>)}
+    {app==="Policy console"&&id==="ai-073"&&<AutomationPolicyConsole catalog={automationCatalog} system={s.system} settings={s.settings} records={records} disabled={pending} onAction={action=>void edit({tool:"settings",...action})}/>}
+    {app==="Application grants"&&id==="personal-033"&&<ApplicationAccessPanel fields={c.settings} settings={s.settings} feedback={s.message} disabled={pending} onChange={(key,value)=>edit({tool:"settings",key,value})}/>}
+    {app && c.tools.includes(app)&&!["Identity desk","Network map","Process manager","Evidence vault","Application grants"].includes(app)&&!(app==="Policy console"&&id==="ai-073")&&<section>
+      {Object.entries(c.settings).filter(([key])=>!networkId||key==="session").map(([key,field])=><div className="review" key={key}><label>{field.label} <select aria-label={field.label} value={s.settings[key]} onChange={e=>void edit({tool:"settings",key,value:e.target.value})}>{field.options.map(o=><option key={o}>{o}</option>)}</select></label><p>{field.description}</p></div>)}
       {c.timeline.length>0&&<section><h3>Incident timeline</h3><p>Collect and preserve relevant records in the evidence vault. Add them here in event order.</p>
         {s.evidence.preserved.filter(r=>!s.timeline.includes(r.id)).map(r=><button key={r.id} onClick={()=>void edit({tool:"timeline",record:r.id,add:true})}>Append {r.id}</button>)}
         <ol>{s.timeline.map(r=><li key={r}>{r} · {records.find(x=>x.id===r)?.title} <button onClick={()=>void edit({tool:"timeline",record:r,add:false})}>Remove {r}</button></li>)}</ol></section>}
@@ -52,10 +75,12 @@ export function OperationsDesk({state,act}:{state:State;act:(a:Action)=>Promise<
     {app==="Client records"&&records.map(r=><details key={r.id}><summary>{r.time} · {r.title}</summary><p>{r.detail}</p></details>)}
     {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
       {checkList}
-      {checks.readyToSubmit?<><p>{checks.score}/100 checks by weight. {checks.score<100?"A failed mandatory check caps the report at 59. An incomplete report costs up to "+money(prices.reward*prices.failureRate)+".":"All required checks passed."}</p>
-      <button onClick={()=>void act({type:"submit",...scope})}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
+      {preview?<><p>{preview.score}/100 report score · {preview.tier}. {preview.delta<0?"Filing now deducts "+money(-preview.delta)+".":"Filing now pays "+money(preview.delta)+"."} {preview.endsCampaign?"This would end your campaign.":preview.delta<0?"Correct the unresolved checks before filing if possible.":"All required checks passed."}</p>
+      <button onClick={()=>void commitAction({type:"submit",...scope},"Report not filed. Review the current assignment and run verification again.")}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
     {app==="Supervisor hints"&&<>{hints.slice(0,state.hints).map((h,i)=><p key={h}>Hint {i+1} · {h}</p>)}
-      {state.hints<hints.length&&<button disabled={state.balance<price} onClick={()=>{if(window.confirm("Purchase the next hint for "+money(price)+"?"+(price===state.balance?" This ends your campaign.":"")))void act({type:"hint",index:state.hints,...scope})}}>Buy hint · {money(price)}</button>}</>}
+      {state.hints>=hints.length&&<p>All guidance for this assignment has been purchased.</p>}
+      {state.hints<hints.length&&state.balance<price&&<p>Not enough funds for the next hint ({money(price)}).</p>}
+      {state.hints<hints.length&&<button disabled={state.balance<price} onClick={()=>{if(window.confirm("Purchase the next hint for "+money(price)+"?"+(price===state.balance?" This ends your campaign.":"")))void commitAction({type:"hint",index:state.hints,...scope},"Hint not purchased. Review your balance and the available hint.")}}>Buy hint · {money(price)}</button>}</>}
     {notice&&<p role="status">{notice}</p>}
     </fieldset>
   </WorkstationDesktop>;

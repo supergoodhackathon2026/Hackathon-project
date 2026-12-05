@@ -32,3 +32,10 @@
 }
 @keyframes night-shift-power-down { to { opacity: 0; } }
 @keyframes night-shift-lights-out { to { opacity: .15; } }
+
+.bankruptcy-scene.panel{border-color:#697783;border-top:3px solid #c49782;background:#1c2a35;padding:clamp(16px,3vw,28px)}
+.bankruptcy-scene h1{font-size:clamp(1.7rem,4vw,3rem);letter-spacing:-.035em;color:#f0dfd7}
+.bankruptcy-scene svg{background:linear-gradient(#16212caa,#101a24e8),url('./workstation/scene/assets/overhaul/room-photographic.webp') center / cover no-repeat;border-bottom-color:#536573;color:#b1c4cc}
+.bankruptcy-scene__stats{border-block:1px solid #425966;padding:12px 0;gap:12px;margin:16px 0}
+.bankruptcy-scene__stats dt{font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
+.bankruptcy-scene__stats dd{font-variant-numeric:tabular-nums;color:#e6edf1}

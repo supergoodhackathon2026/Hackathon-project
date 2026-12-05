@@ -1,0 +1,23 @@
+.ns-patch-console{max-width:900px;margin:auto;padding:clamp(10px,2vw,24px);font-family:system-ui;color:inherit;min-width:0}
+.ns-patch-console h1,.ns-patch-console h2,.ns-patch-console h3,.ns-patch-console h4{margin:.4rem 0}
+.ns-patch-console p{margin:.5rem 0;line-height:1.5}
+.ns-patch-kicker{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:#bdd2dc}
+.ns-patch-summary{display:flex;flex-wrap:wrap;gap:.5rem;margin:.8rem 0}
+.ns-patch-summary span{border:1px solid #607b86;border-radius:4px;padding:.45rem .7rem}
+.ns-patch-console fieldset{min-width:0;border:1px solid #526975;padding:clamp(8px,2vw,14px)}
+.ns-patch-console legend{padding:0 .4rem;font-weight:600}
+.ns-patch-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.8rem}
+.ns-patch-fleet,.ns-patch-device{min-width:0;border:1px solid #526975;padding:.65rem;border-radius:4px}
+.ns-patch-fleet button{display:block;text-align:left;width:100%;margin:.35rem 0;white-space:normal}
+.ns-patch-fleet button[aria-pressed=true]{border-color:#b6d8e6;background:#3a5565}
+.ns-patch-device dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:.4rem;margin:.75rem 0}
+.ns-patch-device dt{color:#b9cfd9;font-size:.85rem}
+.ns-patch-device dd{margin:0;overflow-wrap:anywhere}
+.ns-patch-advisory,.ns-patch-feedback{border-left:3px solid #76909b;padding:.5rem .8rem;margin:.75rem 0;background:#263b45;color:#edf2f3}
+.ns-patch-note{color:#c4d5dc;font-size:.87rem}
+.ns-patch-releases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.5rem;margin:.65rem 0}
+.ns-patch-releases section{border:1px solid #526975;border-radius:4px;padding:.65rem;min-width:0}
+.ns-patch-release-status{display:block;font-size:.75rem;color:#bdd2dc;font-weight:400}
+.ns-patch-actions{display:flex;flex-wrap:wrap;gap:.5rem}
+.ns-patch-console button:focus-visible{outline:2px solid #b8f4d8;outline-offset:2px}
+@media(max-width:680px){.ns-patch-layout{grid-template-columns:1fr}}

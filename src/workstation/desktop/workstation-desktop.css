@@ -115,3 +115,22 @@
 .live-monitor .wsd-workspace .ns-topology{--ns-line:#57717e;--ns-accent:#b1dcca}
 .live-monitor .wsd-workspace .ns-topology .ns-map-scroll{background:#1b2a33}
 .live-monitor .wsd-workspace .ns-system-admin :is(h2,h3,h4){color:#d5e9e5}
+
+/* Semantic verification states supplied by RD1 remain distinct in every panel. */
+.live-monitor .ws-desktop{background:#172631;color:#eaf2f5}
+.live-monitor .wsd-header{background:#263b49;border-color:#4a6475}
+.live-monitor .wsd-nav,.live-monitor .wsd-context{background:#20313e}
+.live-monitor .wsd-panel{background:#253845;border-color:#405b6c;border-radius:3px}
+.live-monitor .wsd-app{border-radius:3px;line-height:1.25}
+.live-monitor .wsd-app[aria-current="page"]{background:#3b5669;border-color:#8cbdce;box-shadow:inset 3px 0 #b4dce7}
+.live-monitor .wsd-app-icon{color:#b8d3e0}
+.live-monitor .wsd-app-heading{border-bottom-color:#4b6575}
+.live-monitor .wsd-app-heading h2{font-weight:650;color:#eef3f5}
+.live-monitor .wsd-app-heading p{color:#bbcdd6}
+.live-monitor .operation-verification{list-style:none;padding:0;display:grid;gap:4px}
+.live-monitor .operation-verification li{padding:8px 9px;margin:0;background:#22343f;border-left:3px solid #8099a8;border-bottom:1px solid #405a6b;line-height:1.35}
+.live-monitor .operation-verification li[data-verification="verified"]{color:#b7e5cd;border-left-color:#87c6a3;background:#213a36}
+.live-monitor .operation-verification li[data-verification="attention"]{color:#ffcfaa;border-left-color:#e5a77a;background:#3a302b}
+.live-monitor .operation-verification li[data-verification="invalidated"]{color:#f6d39c;border-left-color:#d6b376;background:#35342e}
+.live-monitor .operation-verification li[data-verification="unverified"]{color:#c7d6df}
+.live-monitor .wsd-footer{background:#243743;border-top-color:#415969}
