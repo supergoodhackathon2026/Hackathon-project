@@ -59,6 +59,16 @@ jobs:
           name: integrated-visual-round2
           path: visual-evidence/
           if-no-files-found: error
+      - name: Verify managed network rules and diagnostic probes in the live campaign
+        if: github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2'
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=network-evidence node scripts/network-refinement-browser.mjs
+      - name: Upload combined network refinement evidence
+        if: success() && (github.ref == 'refs/heads/integration/refined-playtest-1' || github.base_ref == 'integration/hands-on-playtest-2')
+        uses: actions/upload-artifact@v4
+        with:
+          name: network-refinement-combined
+          path: network-evidence/
+          if-no-files-found: error
 
   windows-startup:
     runs-on: windows-latest
