@@ -3,11 +3,12 @@ import { useState } from "react";
 import { job, money } from "./game";
 import { useCampaign } from "./useCampaign";
 import { Investigation } from "./Investigation";
+import { Office } from "./Office";
 import "./style.css";
 
 function App() {
   const { state, campaign, update, warning } = useCampaign();
-  const [screen, setScreen] = useState<"menu" | "dashboard" | "case">("menu");
+  const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
   const [confirm, setConfirm] = useState(false);
   const menu = screen === "menu" || !state;
   function fresh() {
@@ -101,6 +102,7 @@ function App() {
           <>
             <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
+              <button onClick={() => setScreen("office")}>Office studio</button>
               {screen === "case" && (
                 <button onClick={() => setScreen("dashboard")}>
                   Dashboard
@@ -108,7 +110,9 @@ function App() {
               )}
               <button onClick={restart}>Restart</button>
             </nav>
-            {state.balance <= 0 ? (
+            {screen === "office" ? (
+              <Office />
+            ) : state.balance <= 0 ? (
               <section className="panel">
                 <p className="eyebrow">Career ended</p>
                 <h1>Bankruptcy</h1>
