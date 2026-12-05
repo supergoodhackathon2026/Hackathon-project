@@ -19,7 +19,7 @@ export function CampaignFrame({enabled,paused=false,preferences,onPreferencesCha
   const snapshot:CueSnapshot={career:state.career,completed:state.completed.length,victory:campaignComplete(state),attempt:state.attempt,application:state.status==="active"?activeApplicationId:null,verified:state.operations&&state.status==="active"?objectiveVerification(state.operations).filter(o=>o.status==="verified").map(o=>o.id):[],recognition:recognitionIds};
   const last=useRef(snapshot);
   useEffect(()=>{
-    const cue=chooseCue(last.current,snapshot);last.current=snapshot;
+    const cue=chooseCue(last.current,snapshot);last.current={...snapshot,recognition:[...new Set([...last.current.recognition,...snapshot.recognition])]};
     if(!enabled||paused||state.balance<=0||settings.muted)return;
     audio.current?.setSettings(settings);
     if(cue)audio.current?.play(cue);

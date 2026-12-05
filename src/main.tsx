@@ -165,7 +165,7 @@ function App() {
             </aside>
           </div>
         ) : (
-          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training||libraryOpen} recognition={recognitionNotice} recognitionIds={recognition.announcement.map(a=>a.id)} activeApplicationId={selectedApplication} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
+          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training||libraryOpen} recognition={recognitionNotice} recognitionIds={achievements.filter(a=>a.unlocked).map(a=>a.id)} activeApplicationId={selectedApplication} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
             {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
               {screen !== "dashboard" && (

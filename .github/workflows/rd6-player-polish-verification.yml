@@ -1,0 +1,46 @@
+name: RD6 player experience presentation verification
+on:
+  push:
+    branches: [development/player-experience-visual-polish]
+permissions:
+  contents: read
+concurrency:
+  group: rd6-player-polish-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/rd6-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/rd6-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Real campaign visual and regression verification
+        env:
+          OFFICE_PLAYWRIGHT_MODULE: ${{ runner.temp }}/rd6-browser/node_modules/playwright/index.mjs
+          VISUAL_BASELINE: '0'
+        run: node scripts/rd6-player-polish-browser.mjs
+      - name: Training, actual settings and backup regressions
+        env:
+          OFFICE_PLAYWRIGHT_MODULE: ${{ runner.temp }}/rd6-browser/node_modules/playwright/index.mjs
+        run: |
+          node scripts/training-browser.mjs
+          node scripts/player-settings-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: player-polish-${{ github.sha }}
+          path: |
+            visual-evidence/
+            training-evidence/
+            settings-evidence/
+          if-no-files-found: error
+          retention-days: 14
