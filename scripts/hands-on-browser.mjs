@@ -149,7 +149,7 @@ try{
  await app("Application grants");
  const grantPanel=page.getByRole("region",{name:"Account authentication and application access"});
  if(tutorialMounted){
-   await visible(grantPanel.getByRole("heading",{name:"Connected applications"}));
+   await visible(grantPanel.getByRole("heading",{name:"Connected applications",exact:true}));
    await visible(grantPanel.getByText("Mail data · contacts",{exact:true}));
  }
  await choose("Mailbox authentication","Passkey");await choose("DocSort Demo","Revoked");
