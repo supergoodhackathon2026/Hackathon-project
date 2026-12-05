@@ -69,6 +69,16 @@ jobs:
           name: network-refinement-combined
           path: network-evidence/
           if-no-files-found: error
+      - name: Play isolated interactive training in the actual combined application
+        if: github.ref == 'refs/heads/integration/player-experience-testing' || github.base_ref == 'integration/total-testing'
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/training-browser.mjs
+      - name: Upload training evidence
+        if: success() && (github.ref == 'refs/heads/integration/player-experience-testing' || github.base_ref == 'integration/total-testing')
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrated-training-evidence
+          path: training-evidence/
+          if-no-files-found: error
       - name: Verify real save downloads, confirmed restore and persistent preferences
         if: github.ref == 'refs/heads/integration/player-experience-testing' || github.base_ref == 'integration/total-testing'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/player-settings-browser.mjs

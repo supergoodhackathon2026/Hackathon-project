@@ -6,6 +6,7 @@ import {initialIdentity,applyIdentity} from "./model";
 import {IdentityDesk} from "./IdentityDesk";
 import {deviceLabel,defaultLogFilters,filterAuthenticationLogs} from "./authentication";
 import {ApplicationAccessPanel,FirstJobGuide,beginnerSteps} from "./IdentityExperience";
+import {TrainingEntryContext} from "../training/TrainingRoute";
 
 describe("identity presentation polish",()=>{
   for(const id of ["nd-014","personal-033"])it("filters and orders original "+id+" records without changing simulation state",()=>{
@@ -44,7 +45,7 @@ describe("identity presentation polish",()=>{
     const content=beginnerSteps.map(s=>s.title+" "+s.body).join(" ");
     for(const word of ["Northline","Morgan","NX-41","tablet","DocSort","Avery"])expect(content).not.toContain(word);
     for(const topic of ["client ticket","application","authentication logs","accounts and sessions","security changes","Verify configuration","File service report"])expect(content.toLowerCase()).toContain(topic.toLowerCase());
-    const html=renderToStaticMarkup(createElement(FirstJobGuide));
+    const html=renderToStaticMarkup(createElement(TrainingEntryContext.Provider,{value:()=>{}},createElement(FirstJobGuide)));
     expect(html).toContain("Start tutorial");expect(html).toContain("Skip tutorial");
   });
   it("renders controlled personal authentication and grants with current scopes and no dispatch at render",()=>{

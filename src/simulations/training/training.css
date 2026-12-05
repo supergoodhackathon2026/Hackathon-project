@@ -1,0 +1,19 @@
+/* Practice-only styles; no changes to campaign geometry or global controls. */
+.training-workspace{max-width:1180px;margin:16px auto;padding:clamp(8px,2vw,18px);color:#edf2f5;min-width:0;overflow-wrap:anywhere}
+.training-guide,.training-result{background:#243843;border:1px solid #627f93;border-radius:6px;padding:14px;margin-bottom:12px}
+.training-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.training-header h1{font-size:1.45rem;margin:5px 0;letter-spacing:0}
+.training-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.training-guide p{margin:7px 0}.training-guide progress{width:100%;height:10px;accent-color:#a6d0b5}
+.training-message{background:#1a2b34;border-left:3px solid #a6d0b5;padding:8px 10px}
+.training-workspace .ws-desktop{border:1px solid #516873;border-radius:5px;min-height:480px;min-width:0}
+.training-workspace .wsd-workspace{min-width:0}
+.training-workspace .training-highlight,.training-workspace [data-practice-cue],.training-ticket-cue .wsi-inbox nav button{outline:2px solid #ffdb82;outline-offset:2px;background:#405362;color:#fff}
+.training-workspace :is(button,select,input,summary,[tabindex]):focus-visible{outline:3px solid #94dcff;outline-offset:3px}
+.training-workspace [data-practice-cue]:focus-visible{outline-color:#94dcff}
+.training-workspace .practice-control-tip{display:block;color:#f5d68a;font-size:.77rem;line-height:1.35;margin-top:5px}
+.training-verification,.training-exercise{background:#243843;border:1px solid #516873;border-radius:5px;padding:12px;margin:8px 0}
+.training-verification li[data-practice-verification="verified"]{color:#a6d0b5}
+.training-verification li[data-practice-verification="invalidated"],.training-verification li[data-practice-verification="attention"]{color:#ffc28e}
+.training-verification ul,.training-result ul{padding-left:20px}
+@media(max-width:520px){.training-workspace{margin:6px auto;padding:6px}.training-guide{padding:10px}.training-header h1{font-size:1.2rem}.training-actions button{min-height:40px}.training-workspace .wsd-workspace{overflow-x:auto}}

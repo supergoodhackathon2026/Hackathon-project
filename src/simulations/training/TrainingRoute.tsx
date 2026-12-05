@@ -1,0 +1,67 @@
+import {createContext,useContext,useRef,useState,useEffect,type ReactNode} from "react";
+import {TrainingWorkspace,type TrainingExit} from "./TrainingWorkspace";
+import {loadPractice,newTraining,practiceKey,transitionTraining,type PracticeJournal,type TrainingAction,type TrainingState} from "./model";
+
+// Existing preference key, retained so players who skipped the earlier guide
+// are never forced through the new practice incident.
+export const guidePreferenceKey="night-shift.identity.guide.v1";
+export function readGuidePreference(value:string|null):{mode:"offer"|"dismissed";step:0}{
+ return {mode:value==="dismissed"?"dismissed":"offer",step:0};
+}
+export function isGuideDismissed(){
+ try{return readGuidePreference(typeof window==="undefined"?null:sessionStorage.getItem(guidePreferenceKey)).mode==="dismissed";}catch{return false;}
+}
+function dismissGuide(){try{sessionStorage.setItem(guidePreferenceKey,"dismissed");}catch{/* UI preference only */}}
+function storeJournal(journal:PracticeJournal){
+ try{sessionStorage.setItem(practiceKey,JSON.stringify(journal));}catch{/* Current tab state still works. */}
+}
+type Progress={journal:PracticeJournal;state:TrainingState};
+function empty():Progress{return {journal:{version:1,events:[]},state:newTraining()};}
+
+export type TrainingLauncher=(restart?:boolean)=>void;
+/** RD3 supplies a route transition. The practice component never sees campaign data. */
+export const TrainingEntryContext=createContext<TrainingLauncher|null>(null);
+export function TrainingEntry({reference}:{reference?:ReactNode}){
+ const start=useContext(TrainingEntryContext);
+ const [dismissed,setDismissed]=useState(isGuideDismissed);
+ const progress=loadPractice();
+ const replay=progress?.state.stage===8;
+ const resumable=!!progress&&progress.state.stage<8&&progress.journal.events.length>0;
+ function skip(){dismissGuide();setDismissed(true);}
+ return <section className={dismissed?"identity-guide-link":"identity-guide"} aria-label="Optional beginner tutorial">
+  {!dismissed&&<><h3>Learn by doing</h3><p>Optional practice incident · seven short interactive stages · no campaign costs or rewards.</p></>}
+  <div className="identity-controls">
+   {start&&<button type="button" onClick={()=>start(replay)}>{replay?"Replay training":resumable?"Resume training":dismissed?"Open beginner tutorial":"Start tutorial"}</button>}
+   {!dismissed&&<button type="button" onClick={skip}>Skip tutorial</button>}
+  </div>
+  {!start&&!dismissed&&<p>Practice opens from the training route when it is connected. The tool reference remains available below.</p>}
+  {reference}
+ </section>;
+}
+
+export type TrainingRouteProps={
+ /** Called only on an accepted practice report, once per completed run. */
+ onComplete?:()=>void;
+ /** Restore the route which opened training. Never settle a campaign job. */
+ onExit:(reason:TrainingExit)=>void;
+ restart?:boolean;
+};
+/** Isolated journal controller. RD3 must suspend campaign work time before mounting. */
+export function TrainingRoute({onExit,onComplete,restart=false}:TrainingRouteProps){
+ const [progress,setProgress]=useState<Progress>(()=>restart?empty():loadPractice()??empty());
+ const current=useRef(progress);
+ useEffect(()=>{storeJournal(current.current.journal);},[]);
+ const [notice,setNotice]=useState("");
+ function commit(next:Progress){current.current=next;setProgress(next);storeJournal(next.journal);}
+ function action(event:TrainingAction):boolean {
+  const previous=current.current;
+  if(previous.journal.events.length>=1000){setNotice("Practice event limit reached. Restart this practice exercise to continue.");return false;}
+  const result=transitionTraining(previous.state,event);
+  if(!result.accepted){setNotice(result.message);return false;}
+  commit({journal:{version:1,events:[...previous.journal.events,event]},state:result.state});setNotice("");
+  if(result.state.stage===8){dismissGuide();onComplete?.();}
+  return true;
+ }
+ function exit(reason:TrainingExit){if(reason!=="pause")dismissGuide();storeJournal(current.current.journal);onExit(reason);}
+ return <TrainingWorkspace state={progress.state} notice={notice} onAction={action} onExit={exit} onRestart={()=>{commit(empty());setNotice("");}}/>;
+}

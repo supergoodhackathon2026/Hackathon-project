@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useState,useEffect } from "react";
 import {usePreferences} from "./preferences";
+import {TrainingEntryContext,TrainingEntry,TrainingRoute} from "./simulations/training/TrainingRoute";
 import {PracticeCenter} from "./practice/PracticeCenter";
 import {deriveAchievements} from "./recognition/achievements";
 import {AchievementCollection,RecognitionNotice,RecognitionAnnouncement,useRecognition,RecognitionSummary} from "./recognition/Recognition";
@@ -30,9 +31,10 @@ function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [practiceOpen,setPracticeOpen]=useState(false);
+  const [training,setTraining]=useState<{restart:boolean}|null>(null);
   const [importEpoch,setImportEpoch]=useState(0);
   const {preferences,change:changePreferences,warning:preferencesWarning}=usePreferences();
-  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&!settingsOpen&&!practiceOpen);
+  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&!settingsOpen&&!practiceOpen&&!training);
   useEffect(()=>{document.documentElement.dataset.reducedMotion=String(preferences.reducedMotion);return()=>{delete document.documentElement.dataset.reducedMotion;};},[preferences.reducedMotion]);
   const [confirm, setConfirm] = useState(false);
   const [contractNotice, setContractNotice] = useState("");
@@ -65,7 +67,7 @@ function App() {
     else fresh();
   }
   return (
-    <>
+    <TrainingEntryContext.Provider value={restart=>setTraining({restart:!!restart})}>
       <RecognitionAnnouncement items={recognition.items}/>
       <header className="mast">
         <span className="brand">
@@ -79,17 +81,18 @@ function App() {
             ? "Investigation workstation"
             : state.career + " / " + money(state.balance)}
         </span>
-        {!settingsOpen&&!practiceOpen&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
+        {!settingsOpen&&!practiceOpen&&!training&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
       </header>
-      <main className={!menu && campaign?.experience && !confirm && !settingsOpen && !practiceOpen ? "live-campaign" : undefined}>
+      <main className={!menu && campaign?.experience && !confirm && !settingsOpen && !practiceOpen && !training ? "live-campaign" : undefined}>
         {warning && (
           <p role="status" className="notice">
             {warning}
           </p>
         )}
         {settingsOpen&&<PlayerSettings preferences={preferences} onChange={changePreferences} warning={preferencesWarning} hasCampaign={!!campaign} exportSave={exportSave} backupToken={backupToken} importSave={importSave} onClose={()=>setSettingsOpen(false)} onImported={()=>{setImportEpoch(i=>i+1);setApplicationRoute({scope:"",id:null});setConfirm(false);setContractNotice("");setScreen("menu");setSettingsOpen(false);}}/>}
+        {training&&<TrainingRoute restart={training.restart} onExit={()=>setTraining(null)}/>}
         {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} onExit={()=>setPracticeOpen(false)}/>}
-        <div hidden={settingsOpen||practiceOpen} inert={settingsOpen||practiceOpen} className="campaign-screen">
+        <div hidden={settingsOpen||practiceOpen||!!training} inert={settingsOpen||practiceOpen||!!training} className="campaign-screen">
         {confirm ? (
           <section className="panel confirm">
             <h1>Restart campaign?</h1>
@@ -128,6 +131,7 @@ function App() {
                   Continue Game
                 </button>
               </div>
+              <TrainingEntry/>
             </section>
             <aside className="dossier">
               <div className="dossierTop">
@@ -147,7 +151,7 @@ function App() {
             </aside>
           </div>
         ) : (
-          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen} recognition={recognitionNotice} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
+          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training} recognition={recognitionNotice} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
             {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
               {screen !== "dashboard" && (
@@ -199,6 +203,7 @@ function App() {
                   <p className="eyebrow">Career workstation</p>
                   <h1>{state.career} dashboard</h1>
                 </header>
+                <TrainingEntry/>
                 <dl className="stats">
                   {[
                     ...(!campaign?.experience ? [["Position", state.career], ["Balance", money(state.balance)]] : []),
@@ -266,7 +271,7 @@ function App() {
         )}
         </div>
       </main>
-    </>
+    </TrainingEntryContext.Provider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);
