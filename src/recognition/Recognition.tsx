@@ -26,7 +26,7 @@ export function AchievementArtwork({achievement}:{achievement:Achievement}){
 export function AchievementCollection({achievements}:{achievements:readonly Achievement[]}){
  const [filter,setFilter]=useState<"all"|"unlocked"|"locked">("all");
  const id=useId(),count=achievements.filter(a=>a.unlocked).length;
- const displayed=achievements.filter(a=>filter==="all"||(filter==="unlocked"===a.unlocked));
+ const displayed=achievements.filter(a=>filter==="all"||((filter==="unlocked")===a.unlocked));
  return <details className="panel nsr-collection">
   <summary><span>Achievement collection</span><span className="nsr-count">{count} / {achievements.length} earned</span></summary>
   <div className="nsr-collection-body" aria-labelledby={id}>
