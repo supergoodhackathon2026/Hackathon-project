@@ -5,7 +5,7 @@ export type DebriefAction = {step:number;attempt:number;description:string};
 export type DebriefMistake = {title:string;detail:string;status:"recovered"|"unresolved"|"prevented";attempt:number};
 export type DebriefService = {label:string;status:"passed"|"unresolved";detail:string};
 export type DebriefHistory = Readonly<{
- jobId:string;attempt:number;mode:"operations-v1"|"patching"|"legacy";
+ jobId:string;resultKey:string;attempt:number;mode:"operations-v1"|"patching"|"legacy";
  actions:readonly DebriefAction[];
  mistakes:readonly DebriefMistake[];
  services:readonly DebriefService[];
@@ -47,3 +47,6 @@ export function scoreExplanation(result:Result,mode?:DebriefHistory["mode"]):str
  if(mode==="legacy")return "Historical investigations scored submitted findings and evidence citations under the original assignment rules.";
  return "The filed score is authoritative. Detailed scoring evidence is unavailable for this report.";
 }
+
+/** Bind optional history to the exact filed result, not merely its job ID. */
+export const reportKey=(r:Result):string=>JSON.stringify([r.score,r.tier,r.delta,r.reputation,r.contract??null,r.serviceReport??null]);
