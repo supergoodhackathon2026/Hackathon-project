@@ -1,7 +1,7 @@
 import { createRoot } from "react-dom/client";
 import { useState } from "react";
 import { job as northline, money, findJob, eligibleJobs, campaignComplete } from "./game";
-import { careers } from "./jobs";
+import { careers, careerRank, jobs } from "./jobs";
 import { useCampaign } from "./useCampaign";
 import { Patching } from "./simulations/patching/Patching";
 import { Investigation } from "./Investigation";
@@ -221,7 +221,8 @@ function App() {
                   <p className="eyebrow">Career progression</p>
                   <h2>{state.career}</h2>
                   {state.career === "Intern" && <p>{state.completed.length} / {careers[0].completedRequired} Intern jobs completed toward Junior promotion.</p>}
-                  {state.career === "Junior" && <p role="status">Promoted to Junior.</p>}
+                  {state.career === "Junior" && <p role="status">Promoted to Junior. {jobs.filter(j=>j.career==="Junior" && state.completed.includes(j.id)).length} / {careers[careerRank(state.career)].completedRequired} Junior jobs completed toward Senior Analyst promotion.</p>}
+                  {state.career === "Senior Analyst" && <p role="status">Promoted to Senior Analyst.</p>}
                   {state.completed.map(id => (
                     <p key={id}>{findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100</p>
                   ))}
