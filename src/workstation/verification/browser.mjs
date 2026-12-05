@@ -35,6 +35,12 @@ try {
     if(width>=1280)assert.equal(await page.locator('.ws-plaque:visible').count(),2);
     assert.ok(await page.locator('.ws-keyboard').evaluate(el=>getComputedStyle(el).pointerEvents==='none'));
     assert.ok(await page.locator('.ws-mouse').evaluate(el=>getComputedStyle(el).pointerEvents==='none'));
+    const assetHooks=await page.locator('.ws-scene').evaluate(async el=>{
+      const style=getComputedStyle(el);
+      const props=['--ws-keyboard-art','--ws-mouse-art','--ws-desk-material','--ws-wall-material'];
+      return Promise.all(props.map(async prop=>{const value=style.getPropertyValue(prop).trim();const match=value.match(/url\(["']?(.*?)["']?\)/);if(!match)return {prop,loaded:false};const image=new Image();image.src=match[1];try{await image.decode();return {prop,loaded:image.naturalWidth>0,width:image.naturalWidth,height:image.naturalHeight};}catch{return {prop,loaded:false};}}));
+    });
+    assert.ok(assetHooks.every(x=>x.loaded),JSON.stringify(assetHooks));
     await shot('starter');
     await notes.fill('Retain this fixture evidence');
     await btn('Verify fixture').click();
@@ -81,7 +87,7 @@ try {
     await shot('expanded');
     await btn('Return to desk view').click();
     await page.getByRole('button',{name:/Presentation preview/}).click();
-    const presentation=page.getByRole('heading',{name:'Presentation preview',exact:true});
+    const presentation=page.locator('.wsi-preview').getByRole('heading',{name:'Presentation preview',exact:true});
     await presentation.waitFor();await presentation.scrollIntoViewIfNeeded();
     await shot('presentation',presentation);
     await btn('Dismiss Security review required').click();
@@ -97,6 +103,9 @@ try {
     await page.screenshot({path:out+'/'+width+'x'+height+'-startup.png',animations:'disabled'});
     await page.keyboard.press('Enter');
     await startup.waitFor({state:'hidden'});
+    await btn('Preview timed startup').click();
+    await startup.waitFor({state:'hidden'});
+    assert.equal(await page.locator('.wsi-power-content').evaluate(el=>el.inert),false);
     await btn('Preview lock screen').click();
     await page.getByRole('region',{name:'Workstation locked'}).waitFor();
     await page.screenshot({path:out+'/'+width+'x'+height+'-lock.png',animations:'disabled'});
@@ -146,7 +155,7 @@ try {
     const resources=await page.evaluate(()=>performance.getEntriesByType('resource').map(e=>({name:e.name,transferSize:e.transferSize,decodedBodySize:e.decodedBodySize})));
     const frameRatio=geometry.frame.width*geometry.frame.height/(geometry.scene.width*geometry.scene.height);
     const screenRatio=geometry.screen.width*geometry.screen.height/(geometry.scene.width*geometry.scene.height);
-    findings.push({width,height,geometry,frameRatio,screenRatio,resources,external,errors,offlineAfterLoad:true,fixtureStatePreserved:true,reducedMotion:true,immersionInteractions:true,audioApiActivated:true});
+    findings.push({width,height,geometry,frameRatio,screenRatio,resources,external,errors,offlineAfterLoad:true,fixtureStatePreserved:true,reducedMotion:true,immersionInteractions:true,audioApiActivated:true,assetHooks});
     console.log('Workstation measurements',JSON.stringify({width,height,frameRatio,screenRatio,resourceCount:resources.length,transferredBytes:resources.reduce((sum,r)=>sum+r.transferSize,0)}));
     await context.close();
     console.log('Verified workstation viewport',width,height);

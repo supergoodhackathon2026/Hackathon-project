@@ -23,6 +23,7 @@ const apps: DesktopApplication[] = [
 /** Isolated development fixture, not a campaign or authoritative simulation. */
 export function WorkstationScenePreview() {
   const [power,setPower]=useState<PowerPhase>('ready');
+  const [autoAdvance,setAutoAdvance]=useState<number|undefined>();
   const [audio,setAudio]=useState<AudioSettings>(DEFAULT_AUDIO);
   const [view,setView]=useState<WorkstationView>('seated');
   const [variant,setVariant]=useState<'starter'|'improved'|'premium'>('starter');
@@ -37,7 +38,7 @@ export function WorkstationScenePreview() {
   const [accountReviewed,setAccountReviewed]=useState(false);
   const controls=<fieldset><legend>Fixture appearance</legend><label>Workspace <select value={variant} onChange={e=>setVariant(e.target.value as typeof variant)}><option value="starter">Starter</option><option value="improved">Improved</option><option value="premium">Premium</option></select></label><label><input type="checkbox" checked={showPlaques} onChange={e=>setShowPlaques(e.target.checked)} /> Show fixture plaques</label><button type="button" onClick={()=>setMovedPlaque(!movedPlaque)} disabled={!showPlaques}>Move fixture plaque</button></fieldset>;
   return <div className="wsf-preview-shell"><WorkstationViews appearance={sample} view={view} onViewChange={setView} officeContent={<><h1>Office management fixture</h1><p>Preview only. Changing appearance does not purchase equipment.</p>{controls}<button type="button" onClick={()=>setView('seated')}>Resume active fixture job</button></>}>
-    <WorkstationPowerGate phase={power} onContinue={()=>setPower('ready')}><WorkstationDesktop applications={apps} activeApplicationId={active} onApplicationChange={setActive}
+    <WorkstationPowerGate phase={power} onContinue={()=>setPower('ready')} autoAdvanceMs={autoAdvance}><WorkstationDesktop applications={apps} activeApplicationId={active} onApplicationChange={setActive}
       job={{title:'Northline · Demonstration',status:'active',objectives:[
         {id:'notes',title:'Record evidence',achieved:verified},{id:'account',title:'Review account',achieved:accountReviewed}
       ]}}
@@ -52,7 +53,7 @@ export function WorkstationScenePreview() {
         <table style={{width:'100%',textAlign:'left'}}><caption>Fictional evidence</caption><thead><tr><th>Event</th><th>Account</th><th>Status</th></tr></thead><tbody><tr><td>Sign-in</td><td>Example-01</td><td>Review</td></tr></tbody></table>
         <label htmlFor="ws-preview-notes">Investigation notes</label>
         <textarea id="ws-preview-notes" style={{display:'block',width:'100%',minHeight:'6rem'}} value={notes} onChange={event=>{setNotes(event.target.value);setVerified(false);}} /></>
-        :active==='presentation'?<ImmersionPreview onPower={setPower} onOpen={()=>setActive(null)} settings={audio} onAudioChange={setAudio}/>:isLayoutId(active)?<LayoutFixture id={active}/>:<><h3>Example account</h3><p>Account: Example-01</p><button type="button" onClick={()=>setAccountReviewed(true)} disabled={accountReviewed}>{accountReviewed?'Reviewed':'Mark reviewed'}</button></>}
+        :active==='presentation'?<ImmersionPreview onPower={(phase,ms)=>{setAutoAdvance(ms);setPower(phase)}} onOpen={()=>setActive(null)} settings={audio} onAudioChange={setAudio}/>:isLayoutId(active)?<LayoutFixture id={active}/>:<><h3>Example account</h3><p>Account: Example-01</p><button type="button" onClick={()=>setAccountReviewed(true)} disabled={accountReviewed}>{accountReviewed?'Reviewed':'Mark reviewed'}</button></>}
     </WorkstationDesktop></WorkstationPowerGate>
   </WorkstationViews></div>;
 }
