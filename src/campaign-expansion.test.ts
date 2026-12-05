@@ -7,7 +7,7 @@ const northline = findJob("nd-014") as InvestigationJob;
 const network = findJob("network-021") as InvestigationJob;
 const personal = findJob("personal-033") as InvestigationJob;
 const breach = findJob("breach-047") as InvestigationJob;
-const investigations = jobs.filter((j): j is InvestigationJob => j.kind==="investigation");
+const investigations = jobs.filter((j): j is InvestigationJob => j.kind==="investigation" && j.career!=="Senior Analyst");
 const juniorJobs = [personal, breach];
 const ids = (state: State) => eligibleJobs(state).map(j => j.id);
 const play = (events: Action[], state = initial()) => events.reduce(transition, state);
