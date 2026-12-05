@@ -58,6 +58,14 @@ try{
    const before=(await saved()).events.filter(e=>e.type!=="work");
    await click("Start tutorial");await visible(tutorial.getByRole("heading",{name:"Read the client ticket"}));
    await click("Next step");await visible(tutorial.getByRole("heading",{name:"Open an application"}));
+   await click("Pause tutorial");await visible(btn("Resume tutorial"));
+   await app("Identity desk");await page.locator(".wsd-app").filter({hasText:"Desktop"}).click();
+   await visible(btn("Resume tutorial"));await click("Resume tutorial");
+   await visible(tutorial.getByRole("heading",{name:"Open an application",exact:true}));
+   await page.reload();await click("Continue Game");
+   await visible(btn("Resume tutorial"));await click("Resume tutorial");
+   await visible(tutorial.getByRole("heading",{name:"Open an application",exact:true}));
+   console.log("PASS tutorial paused step survives app navigation and reload");
    await click("Skip tutorial");await visible(btn("Open beginner tutorial"));
    await click("Open beginner tutorial");
    for(let i=0;i<6;i++)await click("Next step");
@@ -73,6 +81,10 @@ try{
  assert.notEqual(briefing.trim(),requirements.trim());
  await app("Identity desk");
  const logs=page.getByRole("region",{name:"Authentication log viewer"});
+ const help=logs.locator(".identity-help");await help.locator("summary").click();
+ await visible(help.getByText("Authentication and authorization",{exact:true}));
+ await help.locator("summary").click();
+ assert.equal(await help.getAttribute("open"),null);
  const rows=logs.locator("tbody tr");
  const eventsBeforeLogs=(await saved()).events.filter(e=>e.type==="operate").length;
  assert.equal(await rows.count(),3);
@@ -90,6 +102,13 @@ try{
  await btn("Inspect event remote").focus();await page.keyboard.press("Enter");
  await visible(logs.getByRole("article",{name:"Selected authentication event"}));
  await click("Inspect linked session");await visible(page.locator('[data-session-id="tablet"].identity-selected'));
+ const selectedSession=page.locator('[data-session-id="tablet"].identity-selected');
+ assert.equal(await selectedSession.evaluate(el=>document.activeElement===el),true);
+ await click("View linked sign-in · Tablet browser");
+ await visible(logs.getByRole("article",{name:"Selected authentication event"}));
+ assert.equal(await logs.getByRole("article",{name:"Selected authentication event"}).evaluate(el=>document.activeElement===el),true);
+ await shot("identity-event-detail",".identity-event");
+ console.log("PASS linked event/session round trip and keyboard focus");
  assert.equal((await saved()).events.filter(e=>e.type==="operate").length,eventsBeforeLogs);
  console.log("PASS authentication log filters, chronology, search, event inspection and linked session; no mutations");
  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
@@ -111,6 +130,9 @@ try{
  await assertStatus(managed,"unverified");
  await verify();await assertStatus(managed,"verified");await panelStatus(managed,"verified");
  await app("Identity desk");await click("Accounts");await click("Reset credentials");
+ await visible(page.locator('.identity-feedback[data-feedback="changed"]'));
+ await visible(page.getByText(/Credentials rotated.*Existing sessions were not revoked/));
+ await shot("identity-credential-feedback",".identity-feedback");
  await assertStatus(managed,"verified");await assertStatus(rotated,"attention");
  await app("Verify & file");await panelStatus(managed,"verified");assert.equal(await btn("File service report").count(),0);
  await verify();await assertStatus(rotated,"verified");
@@ -127,6 +149,8 @@ try{
  await page.reload();await click("Continue Game");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
  if(tutorialMounted){await visible(btn("Open beginner tutorial"));assert.equal(await btn("Start tutorial").count(),0);}
  await app("Identity desk");await click("Accounts");await click("Disable account");
+ await visible(page.locator('.identity-feedback[data-feedback="interruption"]'));
+ await shot("identity-account-interruption",".identity-feedback");
  await assertStatus(managed,"invalidated");await assertStatus(rotated,"verified");await assertStatus(recovery,"invalidated");
  await app("Verify & file");await panelStatus(managed,"invalidated");assert.equal(await btn("File service report").count(),0);
  await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
@@ -134,8 +158,11 @@ try{
  await app("Identity desk");await click("Accounts");await click("Enable account");await click("Reset credentials");
  await click("Sessions");const beforeRejected=(await saved()).events.filter(e=>e.type==="operate").length;
  await click("Restore owner access · Tablet browser");await visible(page.getByText(/No change applied: Owner confirmation/));
+ await visible(page.locator('.identity-feedback[data-feedback="rejected"]'));await shot("identity-rejected-restore",".identity-feedback");
  assert.equal((await saved()).events.filter(e=>e.type==="operate").length,beforeRejected);
  await click("Recovery");await assertStatus(recovery,"attention");await click("Sessions");await click("Restore owner access · Managed laptop");
+ await visible(page.locator('.identity-feedback[data-feedback="restored"]'));
+ console.log("PASS confirmed action feedback: change, interruption, rejection and restored access");
 
  await assertStatus(managed,"attention");await verify();await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
  const historyBeforeRepeat=await saved();await click("Verify configuration");await visible(page.getByText("Checks still current.",{exact:true}));assert.equal((await saved()).events.filter(e=>e.type==="operate").length,historyBeforeRepeat.events.filter(e=>e.type==="operate").length);
@@ -164,9 +191,17 @@ try{
    await visible(grantPanel.getByText("Mail data · contacts",{exact:true}));
  }
  await choose("Mailbox authentication","Passkey");await choose("DocSort Demo","Revoked");
+ await visible(page.locator('.identity-feedback[data-feedback="interruption"]'));
+ await visible(grantPanel.getByText(/application no longer has access/i));
+ await app("Identity desk");await click("Security settings");
+ await visible(page.getByText("See Application grants",{exact:true}));
+ await app("Application grants");
+ console.log("PASS permission receipt and no stale mailbox authentication display");
  await assertStatus("Approved calendar sync works","verified");
  if(tutorialMounted)await visible(grantPanel.getByText("No current application access",{exact:true}));
  await choose("Calendar Desk","Full mailbox");await assertStatus("Approved calendar sync works","invalidated");
+ await visible(page.locator('.identity-feedback[data-feedback="changed"]'));
+ await shot("identity-grant-scope-change",".identity-feedback");
  await choose("Calendar Desk","Calendar read");await assertStatus("Approved calendar sync works","invalidated");
  await verify();await assertStatus("Approved calendar sync works","verified");
  await assertStatus("Mailbox requires strong authentication","verified");
