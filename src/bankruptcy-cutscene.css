@@ -39,3 +39,18 @@
 .bankruptcy-scene__stats{border-block:1px solid #425966;padding:12px 0;gap:12px;margin:16px 0}
 .bankruptcy-scene__stats dt{font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
 .bankruptcy-scene__stats dd{font-variant-numeric:tabular-nums;color:#e6edf1}
+
+/* Use the same muted room plate for the closing office sequence.
+   Keep the existing illustrated final exterior, timer, skip/restart and motion preferences. */
+.bankruptcy-scene.panel{max-width:58rem;border-color:#65747e;border-top:3px solid #bc9785;background:linear-gradient(140deg,#243541,#192832);box-shadow:0 12px 28px #080f1960}
+.bankruptcy-scene svg{border:1px solid #50616c;background:linear-gradient(100deg,#101b28bb,#111d2ce8),url('./workstation/scene/assets/overhaul/room-photographic.webp') center 60% / cover no-repeat;color:#bacad1}
+.bankruptcy-scene svg:not(:has(.bankruptcy-scene__office)){background:linear-gradient(140deg,#263541,#131f2b 75%);color:#9cabb4}
+.bankruptcy-scene h1{font-weight:700;letter-spacing:-.025em;color:#f3e3da}
+.bankruptcy-scene [aria-live] p{color:#d0dce1}
+.bankruptcy-scene__stats{background:#172631a0;padding:13px 10px;border-color:#536673}
+.bankruptcy-scene__stats>div{min-width:0}
+.bankruptcy-scene__stats dt{font-size:.68rem;color:#aebec9}
+.bankruptcy-scene__stats dd{font-size:clamp(1rem,2vw,1.2rem);overflow-wrap:anywhere}
+.bankruptcy-scene__stats>div:first-child dd{color:#f3c5b4}
+.bankruptcy-scene button{min-height:42px;min-width:160px}
+@media(max-width:540px){.bankruptcy-scene__stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bankruptcy-scene button{width:100%}}

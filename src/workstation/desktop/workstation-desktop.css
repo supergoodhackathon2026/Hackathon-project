@@ -134,3 +134,40 @@
 .live-monitor .operation-verification li[data-verification="invalidated"]{color:#f6d39c;border-left-color:#d6b376;background:#35342e}
 .live-monitor .operation-verification li[data-verification="unverified"]{color:#c7d6df}
 .live-monitor .wsd-footer{background:#243743;border-top-color:#415969}
+
+/* Shared professional tool presentation. Scope to the live workstation; retain
+   each tool's authoritative DOM, table relationships, and status semantics. */
+.live-monitor .ws-desktop{font:400 13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;--tool-line:#4b6677;--tool-panel:#243744;--tool-ink:#e7f0f3;--tool-muted:#bacdd8;--tool-active:#3e6074;--tool-positive:#b4e3c9;--tool-attention:#f5c69e;--tool-recheck:#efcf97}
+.live-monitor .wsd-header{background:linear-gradient(180deg,#2d4352,#263a48);border-bottom-color:#547181}
+.live-monitor .wsd-header strong{font-size:16px;letter-spacing:-.01em}
+.live-monitor .wsd-app-heading{background:#20323f;padding:8px 9px;border-bottom-color:var(--tool-line);margin-bottom:10px}
+.live-monitor .wsd-app-heading h2{color:var(--tool-ink);font-size:16px;line-height:1.2}
+.live-monitor .wsd-app-heading p{font-size:12px;line-height:1.42;color:var(--tool-muted)}
+.live-monitor .wsd-nav-label{letter-spacing:.075em;color:#b5cbd8}
+.live-monitor .wsd-app[aria-current="page"]{background:var(--tool-active);border-color:#a1c4d3}
+.live-monitor .wsd-app:focus-visible,.live-monitor .wsd-workspace :is(button,select,input,textarea):focus-visible{outline:2px solid #bde7f8;outline-offset:2px}
+.live-monitor .wsd-objectives li{padding:7px 0;border-color:#456170}
+.live-monitor .wsd-objectives li[data-verification="verified"]{color:var(--tool-positive)}
+.live-monitor .wsd-objectives li[data-verification="attention"]{color:var(--tool-attention)}
+.live-monitor .wsd-objectives li[data-verification="invalidated"]{color:var(--tool-recheck)}
+.live-monitor .wsd-objectives li[data-verification="unverified"]{color:#d8e5ec}
+.live-monitor .wsd-objectives li[data-verification="verified"] small{color:#b3d7c6}
+.live-monitor .wsd-objectives li[data-verification="attention"] small{color:#f0c7aa}
+.live-monitor .wsd-objectives li[data-verification="invalidated"] small{color:#e6cda5}
+.live-monitor .wsd-objectives li[data-verification="unverified"] .wsd-pending{color:#9eb5c4}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin,.ir-evidence){color:var(--tool-ink);background:#21333f;border-color:var(--tool-line)}
+.live-monitor .wsd-workspace :is(.identity-panel,.identity-session,.ns-map-region,.ns-inspector,.ns-system-processes,.ns-system-inspection,.ir-detail){background:var(--tool-panel);border-color:var(--tool-line)}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin,.ir-evidence) :is(h2,h3,h4){color:#eaf1f4;letter-spacing:-.015em}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) th{background:#304856;color:#d4e6ef;text-align:left;font-size:11px;font-weight:650;letter-spacing:.02em}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) :is(th,td){padding:7px 8px;border-bottom-color:var(--tool-line)}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) tbody tr:nth-child(even){background:#1a2c3660}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin,.ir-evidence) button[aria-pressed="true"]{border-color:#a6c9da;background:var(--tool-active);color:#f0f6f8}
+.live-monitor .wsd-workspace .ir-records button{border-color:#4a6373;background:#273c49}
+.live-monitor .wsd-workspace .ir-records button[aria-pressed="true"]{border-color:#a6c9da;background:var(--tool-active)}
+.live-monitor .wsd-workspace .ir-content{background:#182b35;border-color:var(--tool-line)}
+.live-monitor .wsd-workspace .ns-count,.live-monitor .wsd-workspace .ns-seen{color:#b4dec8}
+.live-monitor .wsd-workspace .ns-map-scroll{background:#1a2d38;border-color:#4b6677}
+.live-monitor .wsd-workspace .ns-system-processes button{border-color:#526c7b}
+.live-monitor .wsd-workspace .identity-feedback{border-left-color:#a4d7bc}
+@container(max-width:540px){.live-monitor .wsd-app-heading{padding:7px}.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) :is(th,td){padding:6px}.live-monitor .wsd-objectives li{padding:6px 0}}

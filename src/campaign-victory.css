@@ -47,3 +47,19 @@
 .campaign-victory__stats dd{font-size:1.15rem;color:#d8ede1;font-variant-numeric:tabular-nums}
 .campaign-victory__plaques{list-style:none;display:flex;flex-wrap:wrap;gap:7px;padding:0;margin:8px 0 16px;color:#f0d9ac}
 .campaign-victory__plaques li{padding:7px 9px;border:1px solid #aa9161;background:linear-gradient(140deg,#544b37,#302e28);border-radius:2px;line-height:1.35;font-size:.83rem}
+
+/* Recognition document, backed by an empty frame asset; names remain live. */
+.campaign-victory.panel{border-color:#7f949b;border-top:3px solid #c9b07b;background:linear-gradient(105deg,#213442f9 5%,#162630e9 70%,#182830f2),url('./workstation/scene/assets/overhaul/room-photographic.webp') center / cover no-repeat}
+.campaign-victory__seal{width:3.5rem;margin-bottom:9px}
+.campaign-victory h1{color:#f2f5f5;font-weight:720;letter-spacing:-.03em}
+.campaign-victory p{max-width:68ch;color:#cbdbe2}
+.campaign-victory__stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:8px;border-block-color:#536c79;background:#182a3480;padding:13px 10px;margin-block:16px}
+.campaign-victory__stats>div{min-width:0;border-inline-start:1px solid #4b6370;padding-inline-start:9px}
+.campaign-victory__stats>div:first-child{border:0;padding-inline-start:0}
+.campaign-victory__stats dt{font-size:.68rem;letter-spacing:.045em;color:#b5cbd6}
+.campaign-victory__stats dd{font-size:clamp(.98rem,1.5vw,1.22rem);color:#e4f0f1;overflow-wrap:anywhere}
+.campaign-victory__stats>div:nth-child(2) dd{color:#c1e8cf}
+.campaign-victory__plaques{gap:9px}
+.campaign-victory__plaques li{display:grid;place-items:center;min-width:116px;min-height:56px;padding:11px 14px;background:#2a2925 url('./workstation/scene/assets/fidelity/plaque.webp') center / 100% 100% no-repeat;border:1px solid #b89a63;text-align:center;color:#f7e5ba;text-shadow:0 1px 2px #000;font-size:.78rem}
+.campaign-victory .actions button{min-height:39px}
+@media(max-width:540px){.campaign-victory__stats{grid-template-columns:repeat(2,minmax(0,1fr))}.campaign-victory__stats>div:nth-child(odd){border:0;padding-inline-start:0}.campaign-victory__plaques li{min-width:100px;min-height:50px}.campaign-victory .actions button{flex:1 1 130px}}

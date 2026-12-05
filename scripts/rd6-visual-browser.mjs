@@ -60,7 +60,7 @@ try{
      if(!baseline){assert.ok(data.documentWidth<=width+1,'document overflow '+name+' '+width);
        if(['office','upgraded-office','plaques','premium-office'].includes(name)){assert.ok(data['.office-monitor']?.visibleFraction>.98,JSON.stringify(data));const monitor=data['.office-monitor'],chair=data['.office-chair'];assert.ok(chair.y>=monitor.y+monitor.height*.78-1,'Chair overlaps screen: '+JSON.stringify(data));}
        if(name==='plaques'||name==='premium-office'){assert.ok(data.plaqueLabels?.length>0,JSON.stringify(data));assert.ok(data.plaqueLabels.every(p=>p.fits),'Plaque title exceeds frame: '+JSON.stringify(data.plaqueLabels));}
-       if(selector){assert.equal(data.roomImage?.loaded,true,JSON.stringify(data));assert.deepEqual([data.roomImage.width,data.roomImage.height],[768,512]);}
+       if(selector){assert.equal(data.roomImage?.loaded,true,JSON.stringify(data));assert.deepEqual([data.roomImage.width,data.roomImage.height],[960,640]);}
        if(['dashboard','normal','identity','network','expanded'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
      await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
      console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,roomImage:data.roomImage,responses:data.localResponses,documentWidth:data.documentWidth}));
@@ -91,7 +91,7 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"page overflow at "+width);
  }
  await capture("identity",".ws-scene");await page.setViewportSize({width:1366,height:768});await click("Expand computer");await capture("expanded",".ws-scene");
- await click("Accounts");await click("Disable account");await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
+ await app("Identity desk");await click("Accounts");await click("Disable account");await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
  await app("Identity desk");await click("Accounts");await click("Enable account");await click("Reset credentials");
  await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");await click("Sessions");await click("Restore owner access · Managed laptop");
  await app("Supervisor hints");await page.getByRole("button",{name:/^Buy hint/}).click();await visible(page.getByText(/^Hint 1 ·/));
