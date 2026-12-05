@@ -1,3 +1,4 @@
+import {ToolEducation} from "../../education/Education";
 import { useState } from "react";
 import { evidenceIntegrity, filterRecords, type EvidenceAction, type EvidenceRecord, type EvidenceState } from "./evidence";
 import "./evidence.css";
@@ -45,6 +46,7 @@ export function EvidenceWorkstation({ records, state, onAction }: EvidenceWorkst
   function clear() {setQuery(""); setSource(""); setFolder("");}
   return <section className="ir-evidence" aria-label="Evidence workstation">
     <header><h2>Evidence workstation</h2><p>Inspect fictional audit records and preserve relevant snapshots before remediation. Match identifiers across sources.</p></header>
+    <ToolEducation tool="evidence"/>
     <div className="ir-controls" role="group" aria-label="Evidence views">
       {([["all","All records"],["log","Event logs"],["file","File explorer"],["collection","Evidence collection"]] as const).map(([key,label]) =>
         <button key={key} type="button" aria-pressed={view===key} onClick={()=>changeView(key)}>{label}</button>)}
