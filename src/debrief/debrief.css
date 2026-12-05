@@ -1,0 +1,32 @@
+.ns-debrief{display:grid;gap:1rem;color:inherit;min-width:0;max-width:100%;overflow-wrap:anywhere}
+.ns-debrief h2,.ns-debrief h3,.ns-debrief h4,.ns-debrief p{margin:0}
+.ns-debrief h2{font-size:clamp(1.15rem,2vw,1.65rem)}
+.ns-debrief h3{font-size:1rem}.ns-debrief h4{font-size:.9rem}
+.ns-debrief p{line-height:1.55}
+.ns-db-header{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:start;border-bottom:1px solid #647985;padding-bottom:1rem}
+.ns-db-header>div:first-child{display:grid;gap:.3rem;min-width:0}
+.ns-db-kicker{font-size:.75rem;letter-spacing:.08em;text-transform:uppercase}
+.ns-db-score{display:grid;gap:.2rem;min-width:9rem;border:1px solid #647985;border-radius:.45rem;padding:.65rem .85rem}
+.ns-db-score strong{font-size:2rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.ns-db-score small{font-size:.9rem;font-weight:400}
+.ns-db-score>span:first-child{font-weight:700}
+.ns-db-note{font-size:.88rem;padding:.7rem;border-left:3px solid #7e9eac}
+.ns-db-finance{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,11rem),1fr));gap:.6rem}
+.ns-db-finance>div,.ns-db-section,.ns-db-technical{display:grid;gap:.55rem;border:1px solid #647985;border-radius:.45rem;padding:.8rem;min-width:0}
+.ns-db-finance strong{font-size:1.25rem;font-variant-numeric:tabular-nums}
+.ns-db-finance p,.ns-db-section p,.ns-db-technical p{font-size:.88rem}
+.ns-db-checks,.ns-db-mistakes{padding:0;margin:0;list-style:none;display:grid;gap:.4rem}
+.ns-db-checks li{display:grid;grid-template-columns:minmax(5rem,auto) minmax(0,1fr) auto;align-items:start;gap:.55rem;padding:.5rem 0;border-top:1px solid #64798555}
+.ns-db-checks small{font-size:.76rem}
+.ns-db-description{display:block;margin-top:.2rem}
+.ns-debrief [data-check]{font-size:.75rem;font-weight:650;line-height:1.4;padding:.15rem .4rem;border:1px solid currentColor;border-radius:.25rem;width:fit-content}
+.ns-debrief [data-check="passed"]{color:inherit;border-color:#49977f}
+.ns-debrief [data-check="unresolved"],.ns-debrief [data-check="prevented"]{color:inherit;border-color:#b88749}
+.ns-db-mistakes li,.ns-db-lesson{display:grid;gap:.35rem;padding:.5rem 0;border-top:1px solid #64798555}
+.ns-db-technical summary{cursor:pointer;font-weight:650}
+.ns-db-technical[open]>*:not(summary){margin-top:.65rem}
+.ns-db-technical ol{padding-inline-start:1.4rem}
+.ns-db-technical li{margin:.35rem 0}
+.ns-db-technical li small{display:block}
+.ns-debrief :focus-visible{outline:2px solid #7e9eac;outline-offset:3px}
+@media(max-width:480px){.ns-db-checks li{grid-template-columns:1fr}.ns-db-score{width:100%}.ns-db-header{gap:.6rem}}
