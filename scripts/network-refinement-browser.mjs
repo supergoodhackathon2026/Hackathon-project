@@ -101,7 +101,7 @@ try{
  await visible(page.locator(".ns-line-permitted").first());
  await page.screenshot({path:dir+"/network-job2-topology.png"});
  await app("Firewall console");await choose("Guest → inventory","Deny");
- await visible(page.getByRole("region",{name:"Rule inspection"}).getByText(/Same-segment traffic bypasses/));
+ await visible(page.getByRole("status",{name:"Rule inspection"}).getByText(/Same-segment traffic bypasses/));
  const beforeDiagnostics=await saved();
  await btn("Inspect rule Guest → inventory").focus();await page.keyboard.press("Enter");
  await btn("Test Inventory from Guest network").focus();await page.keyboard.press("Enter");
