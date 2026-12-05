@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import {spawn} from "node:child_process";
 import {mkdir} from "node:fs/promises";
-import {chromium} from "playwright";
+import {pathToFileURL} from "node:url";
+const {chromium}=await import(process.env.OFFICE_PLAYWRIGHT_MODULE?pathToFileURL(process.env.OFFICE_PLAYWRIGHT_MODULE).href:"playwright");
 const origin="http://127.0.0.1:4195",dir="rd4-debrief-screenshots";
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4195","--strictPort"],{stdio:"inherit"});
 let browser;
@@ -10,7 +11,7 @@ try{
  let ready=false;
  for(let i=0;i<100;i++){try{if((await fetch(origin)).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}
  assert.ok(ready,"Fixture server unavailable");
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
  const page=await browser.newPage({viewport:{width:1366,height:900}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
  await page.goto(origin+"/src/debrief/verification/index.html");
