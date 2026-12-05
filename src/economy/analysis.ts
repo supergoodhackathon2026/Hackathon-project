@@ -11,7 +11,7 @@ export type Scenario = {
  cosmetics?:readonly {afterJobs:number;id:string}[];
  // Time allocation for each job, including any failed attempts: fixed analytical assumption.
 };
-type Worker={id:"kit"|"dev";completed:number;task?:{end:number;reward:number}};
+type Worker={id:"kit"|"dev";completed:number;earned:number;hiredAt:number;firstAssignedAt?:number;breakEvenAt?:number;task?:{end:number;reward:number}};
 export function simulate(policy:EconomyPolicy,scenario:Scenario){
  const a=economyAdapter(policy), completed:string[]=[], workers:Worker[]=[];
  const owned=new Set<string>(Object.values(DEFAULT_EQUIPPED));
@@ -27,6 +27,7 @@ export function simulate(policy:EconomyPolicy,scenario:Scenario){
   const options=a.jobs.filter(j=>completed.includes(j.id)&&careerRank(j.career)<careerRank(careerFor(completed))&&careerRank(j.career)<=e.maxJobRank);
   if(!options.length){w.task=undefined;return;}
   const j=options[w.completed%options.length],terms=a.assignmentTerms(w.id,j);
+  w.firstAssignedAt??=at;
   w.task={end:at+terms.duration,reward:terms.reward};
  }
  function advance(to:number){
@@ -36,7 +37,9 @@ export function simulate(policy:EconomyPolicy,scenario:Scenario){
   if(workers.some(w=>w.task))workSeconds+=to-now;
   for(const w of workers)while(w.task&&w.task.end<=to){
    const end=w.task.end;
-   balance+=w.task.reward;income+=w.task.reward;w.completed++;assign(w,end);
+   balance+=w.task.reward;income+=w.task.reward;w.earned+=w.task.reward;w.completed++;
+   if(w.earned>=policy.employees[w.id].cost)w.breakEvenAt??=end;
+   assign(w,end);
   }
   now=to;
  }
@@ -44,7 +47,7 @@ export function simulate(policy:EconomyPolicy,scenario:Scenario){
   for(const h of scenario.hires??[])if(h.afterJobs===afterJobs&&!stopped){
    const employee=a.employees.find(e=>e.id===h.id)!;
    if(workers.some(w=>w.id===h.id)||!spend(employee.cost)){skipped++;continue;}
-   hireSpend+=employee.cost;const w:Worker={id:h.id,completed:0};workers.push(w);if(!stopped)assign(w,now);
+   hireSpend+=employee.cost;const w:Worker={id:h.id,completed:0,earned:0,hiredAt:now};workers.push(w);if(!stopped)assign(w,now);
   }
   for(const c of scenario.cosmetics??[])if(c.afterJobs===afterJobs&&!stopped){
    const item=a.cosmetics.find(x=>x.id===c.id);if(!item)throw Error("Unknown cosmetic");
@@ -81,7 +84,7 @@ export function simulate(policy:EconomyPolicy,scenario:Scenario){
   for(const w of workers)if(!w.task)assign(w,now);
   shop(completed.length);snapshot();
  }
- return {balance,earned,income,hintSpend,failedSpend,hireSpend,cosmeticSpend,skipped,workSeconds,completed:completed.length,bankrupt:stopped,owned:owned.size,history};
+ return {balance,earned,income,hintSpend,failedSpend,hireSpend,cosmeticSpend,skipped,workSeconds,completed:completed.length,bankrupt:stopped,owned:owned.size,history,workers:workers.map(({task,...w})=>({...w,net:w.earned-policy.employees[w.id].cost}))};
 }
 export const scenarios:Readonly<Record<string,Omit<Scenario,"minutes">>>={
  perfect:{},
