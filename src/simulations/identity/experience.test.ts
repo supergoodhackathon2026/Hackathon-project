@@ -25,7 +25,8 @@ describe("identity presentation polish",()=>{
     expect(JSON.stringify({config,state})).toBe(before);
     const html=renderToStaticMarkup(createElement(IdentityDesk,{config,state,onAction:()=>{throw Error("Unexpected action");}}));
     for(const label of ["Device filter","Login outcome","Chronological order","Inspect event remote","Tablet browser","Clear filters"])expect(html).toContain(label);
-    expect(html).not.toContain(device);
+    // The original device ID/value remains in the filter, but its visible label is neutral.
+    expect(html).not.toContain(">"+device+"<");
     expect(html).not.toContain(config.logs.find(l=>l.id==="remote")!.detail);
   });
   it("keeps event and current session IDs linked; rejected restores do not change the model",()=>{

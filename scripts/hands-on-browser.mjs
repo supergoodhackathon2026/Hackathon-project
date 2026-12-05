@@ -49,7 +49,9 @@ try{
  await open();
  // Optional introductory guide: the adapter is mounted only in the integration test build.
  const tutorial=page.getByRole("region",{name:"Optional beginner tutorial"});
+ if(process.env.IDENTITY_EXPERIENCE_ADAPTER==="1")await visible(tutorial);
  const tutorialMounted=await tutorial.count()>0;
+ if(process.env.IDENTITY_EXPERIENCE_ADAPTER==="1")assert.equal(tutorialMounted,true,"required tutorial adapter missing");
  if(tutorialMounted){
    const before=(await saved()).events.filter(e=>e.type!=="work");
    await click("Start tutorial");await visible(tutorial.getByRole("heading",{name:"Read the client ticket"}));
