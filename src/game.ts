@@ -1,3 +1,4 @@
+import { initialContracts, transitionContracts, settlementForReport, afterReport, type ContractAction, type ContractState, type AcceptedContract } from "./contracts/contracts";
 import { awardCompletedPlaques, initialOffice, transitionOffice, type OfficeAction, type OfficeState } from "./office-state";
 import { hire, advance, assignIdle, type WorkTime, type Assistant } from "./assistants";
 import { act as patchAct, initialState as patchInitial, evaluate as patchEvaluate, type Progress, type Action as PatchAction } from "./simulations/patching/model";
@@ -11,6 +12,7 @@ export const money = (value: number) =>
 // All new UI actions carry a job ID, preventing stale cross-job submissions and charges.
 export type Action = (
   | WorkTime
+  | ContractAction
   | OfficeAction
   | { type: "hire"; employeeId: string }
   | { type: "start" | "retry" }
@@ -21,8 +23,9 @@ export type Action = (
   | { type: "simulation"; attempt:number; step:number; action:PatchAction }
 ) & { jobId?: string };
 export type Transaction = { id: string; label: string; amount: number };
-export type Result = { score: number; tier: string; delta: number; reputation: number };
+export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract };
 export type State = {
+  contracts: ContractState;
   office: OfficeState;
   assistants: Assistant[];
   workTime: number;
@@ -45,7 +48,7 @@ export type State = {
 };
 export function initial(): State {
   return {
-    office: initialOffice(), assistants: [], workTime: 0, career: "Intern", balance: 1000, reputation: 0, completed: [],
+    contracts: initialContracts(), office: initialOffice(), assistants: [], workTime: 0, career: "Intern", balance: 1000, reputation: 0, completed: [],
     activeJobId: null, status: "available", attempt: 0, hints: 0,
     answers: {}, pins: [], ledger: [{ id: "opening", label: "Starting balance", amount: 1000 }],
     result: null, reports: {},
@@ -76,6 +79,15 @@ export function campaignComplete(s: State) {
 }
 export function transition(s: State, a: Action): State {
   if (!a || typeof a !== "object" || s.balance <= 0) return s;
+  if (a.type === "acceptContract" || a.type === "declineContract") {
+    const contracts = transitionContracts(s.contracts, s, a);
+    if (contracts === s.contracts) return s;
+    if (a.type === "declineContract") return { ...s, contracts };
+    const started = transition(s, { type: "start", jobId: a.jobId });
+    if (started === s || started.status !== "active" || started.activeJobId !== a.jobId ||
+        started.attempt !== contracts.accepted?.initialAttempt) return s;
+    return { ...started, contracts };
+  }
   if (a.type === "work") return advance(s, a);
   if (a.type === "hire") return hire(s, a.employeeId);
   if (a.type === "buyCosmetic" || a.type === "equipCosmetic" || a.type === "placePlaque" || a.type === "removePlaque")
@@ -84,7 +96,7 @@ export function transition(s: State, a: Action): State {
   const definition = findJob(id);
   if (!definition) return s;
   if (a.type === "start") {
-    if (s.status === "active" || (s.status === "result" && s.result?.tier === "Failed") ||
+    if (s.contracts.accepted || s.status === "active" || (s.status === "result" && s.result?.tier === "Failed") ||
         !eligibleJobs(s).some(j => j.id === id)) return s;
     return { ...s, activeJobId: id, status: "active", attempt: s.attempt + 1,
       answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
@@ -111,12 +123,20 @@ export function transition(s: State, a: Action): State {
     return settle(next, {score,tier:tier.name,delta:amount,reputation:tier.reputation});
   }
   function settle(current:State,scored:Result):State {
-    const amount=Math.max(-current.balance,scored.delta);
+    // Historical uncontracted reports retain the exact original settlement. Both
+    // job kinds share one ledger transaction; patching retains its fixed mistake penalty.
+    const policy = definition!.kind === "simulation" && current.simulation
+      ? { kind: "patching" as const, mistakes: current.simulation.mistakes, penalty: definition!.config.penalty }
+      : undefined;
+    const quoted = settlementForReport(current.contracts, current, definition!, current.attempt, scored.score, scored.tier, policy);
+    if (quoted === null) return s;
+    const amount=Math.max(-current.balance,current.contracts.accepted ? quoted : scored.delta);
     const next=applyTransaction(current,{id:id+"/attempt/"+current.attempt,label:definition!.title+" · "+scored.tier+" report",amount});
     if(next===current)return s;
-    const result={...scored,delta:amount};
+    const result={...scored,delta:amount,...(current.contracts.accepted ? {contract:current.contracts.accepted} : {})};
     const completed=result.tier==="Failed"?current.completed:[...current.completed,id];
-    return assignIdle({...next,status:"result",result,completed,career:careerFor(completed),office:result.tier==="Failed"?current.office:awardCompletedPlaques(current.office,completed,definition!.date),reports:{...current.reports,[id]:result},reputation:Math.max(0,Math.min(100,current.reputation+result.reputation))});
+    const settled: State = {...next,status:"result",result,completed,career:careerFor(completed),office:result.tier==="Failed"?current.office:awardCompletedPlaques(current.office,completed,definition!.date),reports:{...current.reports,[id]:result},reputation:Math.max(0,Math.min(100,current.reputation+result.reputation))};
+    return assignIdle({...settled,contracts:afterReport(current.contracts,current,settled,id,current.attempt)});
   }
   switch (a.type) {
     case "answer": {

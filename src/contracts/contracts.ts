@@ -135,21 +135,28 @@ export function isBound(accepted: AcceptedContract, context: ContractContext): b
 // Calculate a replacement settlement, not an additional bonus transaction.
 // Failed-report penalties intentionally retain the original authored maximum.
 // Successful/partial payouts use the accepted maximum and existing scoring rules.
-export function calculateReward(job: ContractJob, accepted: AcceptedContract | null, score: number, tier: string): number {
+export type SettlementPolicy = { kind: "patching"; mistakes: number; penalty: number };
+export function calculateReward(job: ContractJob, accepted: AcceptedContract | null, score: number, tier: string, policy?: SettlementPolicy): number {
   if (!Number.isInteger(score) || score < 0 || score > 100 ||
       job.tiers.find(t => score >= t.minimum)?.name !== tier ||
       !validAmount(job.maxReward) || (accepted && (accepted.jobId !== job.id || !validAmount(accepted.maxReward))))
     throw Error("Invalid contract settlement");
   if (tier === "Failed") return Math.round(-job.maxReward * job.failureRate);
   const maximum = accepted?.maxReward ?? job.maxReward;
+  if (policy?.kind === "patching") {
+    if (!Number.isSafeInteger(policy.mistakes) || policy.mistakes < 0 ||
+        !Number.isSafeInteger(policy.penalty) || policy.penalty < 0 ||
+        !Number.isSafeInteger(policy.penalty * policy.mistakes)) throw Error("Invalid patching settlement");
+    return Math.max(0, maximum - policy.penalty * policy.mistakes);
+  }
   return Math.round(maximum * (tier === "Partial" ? job.partialRate : score / 100));
 }
 export function settlementForReport(state: ContractState, context: ContractContext, job: ContractJob,
-    attempt: number, score: number, tier: string): number | null {
+    attempt: number, score: number, tier: string, policy?: SettlementPolicy): number | null {
   if (context.balance <= 0 || context.status !== "active" || context.activeJobId !== job.id ||
       context.attempt !== attempt || context.completed.includes(job.id) ||
       (state.accepted && !isBound(state.accepted, context))) return null;
-  return calculateReward(job, state.accepted, score, tier);
+  return calculateReward(job, state.accepted, score, tier, policy);
 }
 
 // Call only after the authoritative reducer has settled the existing report
