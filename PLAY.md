@@ -26,9 +26,17 @@ Start as an Intern with $1,000 and 0 reputation. Northline's original conclusion
 ## Engine extension contracts
 
 - `src/jobs.ts` defines the job schema, validated catalog, prerequisites and career requirements. Add fictional JSON jobs with stable unique IDs, validated objectives, evidence, hints and reward configuration. For a different simulation type, extend the discriminated job definition with its own objective data, validation, deterministic evaluator and UI; do not make it use investigation-specific evidence fields.
-- `careers` configures position ordering and number of completed player jobs required at each position. `eligibleJobs` enforces prerequisites and career rank, and `careerFor` counts unique known player job IDs. Future assistant assignments must never append to player completions.
-- `src/game.ts` owns the authoritative transitions and ledger. All new job actions carry a job ID; the globally increasing attempt ID prevents stale report submissions. Future cosmetics, assistant hiring/income and contract settlements should use `applyTransaction` from validated reducer actions with unique stable transaction IDs. No UI may directly change the balance.
+- `careers` configures position ordering and number of completed player jobs required at each position. `eligibleJobs` enforces prerequisites and career rank, and `careerFor` counts unique known player job IDs. Assistant assignments use a separate completion count.
+- `src/game.ts` owns the authoritative transitions and ledger. All new job actions carry a job ID; the globally increasing attempt ID prevents stale report submissions. Assistant purchases and income use `applyTransaction` from validated reducer actions with unique stable transaction IDs. No UI may directly change the balance.
 - A promotion is observable by comparing the previous and next career in a validated transition. Future plaque awards should use stable career IDs and idempotent state updates; placement remains a separate UI concern. Contract eligibility may consume career and reputation independently.
 - `src/save.ts` retains the historical browser storage slot but writes schema version 2. V1 action histories migrate to explicitly scoped Northline events; version 2 replays the complete campaign. Unknown or invalid saves are rejected. Migration is persisted on the next accepted action. Historical job definitions and economic rules must remain stable or gain an explicit save migration. Clearing site data removes the campaign.
 
-The prototype has two playable Intern jobs; Junior is an earned position but Junior content, office/cosmetics, plaques, assistants, competing contracts and non-investigation handlers are not implemented here.
+The prototype has two playable Intern jobs; Junior is an earned position but Junior content, office/cosmetics, plaques, competing contracts and non-investigation handlers are not implemented here.
+
+## Assistants
+
+On the dashboard, expand **Assistants** to hire Kit ($250) or Dev ($600) once per campaign. An Intern can hire early; the employee stays idle until a previously completed job is below the player's rank. Employees automatically rotate eligible jobs, independently of player reports. Their earnings only change the balance and ledger. An exact-balance hire ends the campaign.
+
+Initial tuning is in `src/assistants.ts`. Kit covers Intern jobs; Dev covers up to Junior once the player has surpassed that rank. Base durations are 60 and 40 active seconds respectively. Developing jobs take 1.25× as long; higher career tiers multiply the base by rank plus one. Payouts are 10% of the job's maximum reward, rounded to whole dollars. The employee panel shows the current assignment, remaining seconds, payout and completion count.
+
+Time advances in whole seconds during visible campaign play. The menu, hidden tab and closed browser earn nothing. Reload and Continue resume the saved whole-second checkpoint. Repeated progress updates replace the trailing time window in the save journal. Existing v1 and v2 campaigns start with an empty employee inventory.

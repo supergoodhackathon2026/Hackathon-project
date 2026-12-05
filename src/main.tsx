@@ -4,6 +4,7 @@ import { job as northline, money, findJob, eligibleJobs, campaignComplete } from
 import { careers } from "./jobs";
 import { useCampaign } from "./useCampaign";
 import { Investigation } from "./Investigation";
+import { Staff } from "./Staff";
 import "./style.css";
 
 function App() {
@@ -226,6 +227,7 @@ function App() {
                     <p key={id}>{findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100</p>
                   ))}
                 </section>
+                <Staff state={state} hire={employeeId => void update({ type: "hire", employeeId })} />
                 <details className="panel">
                   <summary>
                     Financial transactions ({state.ledger.length})
