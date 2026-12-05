@@ -1,7 +1,7 @@
 name: RD4 educational debrief verification
 on:
   push:
-    branches: [development/educational-debriefing]
+    branches: [development/educational-debriefing, integration/player-experience-testing, integration/total-testing-2]
 permissions:
   contents: read
 jobs:

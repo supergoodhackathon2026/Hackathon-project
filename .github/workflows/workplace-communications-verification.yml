@@ -1,7 +1,7 @@
 name: Workplace communications verification
 on:
   push:
-    branches: [development/workplace-communications]
+    branches: [development/workplace-communications, integration/player-experience-testing, integration/total-testing-2]
 permissions:
   contents: read
 jobs:

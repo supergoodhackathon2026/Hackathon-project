@@ -69,7 +69,7 @@ try{
  await panel.getByRole("button",{name:"Client",exact:true}).click();
  assert.equal((await messageIds()).length,4);await readMessage("client/nd-014/requirements");
  assert.equal(await message("client/nd-014/requirements").locator(".wc-read").innerText(),"Read");
- await shot("communications-client",".wc-inbox");
+ for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){await page.setViewportSize({width,height});await shot("communications-client-"+width+"x"+height,".wc-inbox");assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"inbox page overflow "+width);}await page.setViewportSize({width:1366,height:768});
  await panel.getByRole("button",{name:"General guidance",exact:true}).click();
  await panel.getByRole("button",{name:"Why does service availability matter?",exact:true}).focus();await page.keyboard.press("Enter");
  await panel.getByRole("button",{name:"Read Service availability",exact:true}).click();

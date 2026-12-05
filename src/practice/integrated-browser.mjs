@@ -21,7 +21,7 @@ try{
  const inside=name=>center().getByRole('button',{name,exact:true});
  const app=title=>center().locator('.wsd-app').filter({has:page.getByText(title,{exact:true})}).click();
  const show=async(locator)=>locator.waitFor({state:'visible'});
- const shot=async name=>page.screenshot({path:dir+'/'+name+'.png',fullPage:true,animations:'disabled'});
+ const shot=async name=>{const original=page.viewportSize();for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){await page.setViewportSize({width,height});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Practice page overflow '+name+' '+width);await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',fullPage:true,animations:'disabled'});}await page.setViewportSize(original);};
  const raw=()=>page.evaluate(key=>localStorage.getItem(key),key);
  const restored=()=>page.evaluate(async key=>{const {restore}=await import('/src/save.ts');return restore(JSON.parse(localStorage.getItem(key)));},key);
  const same=async(before,expected)=>{assert.equal(await raw(),before,'Campaign journal must be byte-identical');assert.deepEqual(await restored(),expected,'All authoritative fields must match');};
@@ -97,6 +97,14 @@ try{
  assert.equal(await center().locator('tbody tr').count(),2);
  await inside('Clear history filters').click();
  await shot('04-victory-history-promotions');
+ await center().getByLabel('Assignment',{exact:true}).selectOption('nd-014');
+ assert.equal(await inside('Open educational report').count(),1,'Only latest filed assignment links to canonical debrief');
+ await inside('Open educational report').click();
+ await show(page.getByRole('heading',{name:'Historical report review',exact:true}));
+ await show(page.getByRole('article',{name:'Job debrief'}));
+ await same(victory,victoryState);await shot('04b-historical-report');
+ await click('Return to dashboard');await show(page.getByRole('heading',{name:'Campaign complete',exact:true}));
+ await click('Practice & statistics');await show(inside('Start practice'));await same(victory,victoryState);
  await inside('Completed-job practice').click();
  await select.selectOption('ai-073');await inside('Start practice').click();
  await app('Process manager');

@@ -1,7 +1,7 @@
 # Night Shift — teammate setup and total testing guide
 
 Repository: https://github.com/supergoodhackathon2026/Hackathon-project
-Testing branch: integration/player-experience-testing. Use the exact commit approved in the cumulative review PR (see README). This replaces the obsolete recurring-development instructions copied from coordination/teammate-prompt. **Testing only; do not create scheduled tasks, modify or merge this branch, or edit Description.md.** The original coordination document remains untouched.
+Testing branch: integration/total-testing-2. Use the exact commit approved in the cumulative review PR (see README). This replaces the obsolete recurring-development instructions copied from coordination/teammate-prompt. **Testing only; do not create scheduled tasks, modify or merge this branch, or edit Description.md.** The original coordination document remains untouched.
 
 ## 1. Project overview
 Night Shift is a local browser-based fictional cybersecurity career game. Complete seven assignments, progress from Intern to Junior to Senior Analyst, inspect simulated systems, make targeted changes and verify your work. Earn rewards, hire deterministic local assistants, personalize your office and earn plaques. No real cybersecurity operations, external AI, accounts or paid services are required during gameplay.
@@ -18,7 +18,7 @@ The repository is private. Sign in to GitHub with your authorized account and ac
 ## 4. First-time Windows setup
 Open PowerShell in the folder where you want the repository. Copy these commands:
 ```powershell
-git clone --branch integration/player-experience-testing --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
+git clone --branch integration/total-testing-2 --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
 Set-Location Hackathon-project
 git rev-parse HEAD
 node --version
@@ -32,7 +32,7 @@ Compare the reported SHA with the owner-approved review PR; if instructed to pin
 Stop any running Vite server using Ctrl+C. In the existing repository:
 ```powershell
 git status
-git fetch origin integration/player-experience-testing
+git fetch origin integration/total-testing-2
 git switch --detach FETCH_HEAD
 git rev-parse HEAD
 npm.cmd ci
@@ -71,7 +71,12 @@ New Game uses revised economy policy 2; historical campaigns preserve policy 1, 
 
 ## 11. Spoiler-free manual testing checklist
 - [ ] Clean startup, menu, New Game and Continue Game.
-- [ ] Optional tutorial: pause, resume, skip and reopen.
+- [ ] Interactive training: wrong-device feedback, repair, actual verification, pause/resume, skip/replay, explicit career entry; no campaign changes.
+- [ ] Workplace inbox: client and supervisor messages, no duplicate milestone deliveries, knowledge library search, session-only read status.
+- [ ] Educational debrief, actual score/settlement, historical report and read-only career-history review.
+- [ ] Completed-job practice entry/exit from dashboard and victory, restart/reload, feedback, filters, no campaign or assistant changes.
+- [ ] Achievements, notifications, local audio, mute/volume persistence and reduced motion.
+- [ ] Save export/import round trip, malformed/oversized/unsupported file rejection, cancellation, backup before confirmed replacement.
 - [ ] Job 1 Northline: identity tools, authentication and sessions.
 - [ ] Job 2 Cedar Grove: network topology, firewall and diagnostics.
 - [ ] Job 3 personal cybersecurity: access and permissions.
@@ -84,7 +89,7 @@ New Game uses revised economy policy 2; historical campaigns preserve policy 1, 
 - [ ] Wider office, seated workstation, expanded monitor, shop purchases and equipped art; plaque placement/movement and both promotions.
 - [ ] Active job reload, victory, completed-save reload; separate fresh profile for bankruptcy and confirmed restart.
 - [ ] Narrow window, keyboard controls, optional audio and offline interaction after loading.
-- [ ] Record real campaign duration, breaks and confusing/repetitive steps. Intended 20–40 minutes is a target, not measured human acceptance.
+- [ ] Both owner and teammate: record real campaign duration, breaks and confusing/repetitive steps. Intended 20–40 minutes is a target, not measured human acceptance.
 
 ## 12. Bug report format
 Send to the owner or an agreed GitHub issue. Do not independently modify or merge total-testing.
@@ -111,4 +116,14 @@ Fictional simplified models, not real forensic/security tools. Deterministic emp
 ## Local save backups and preferences
 Open **Settings & saves** from the header. This pauses assistant work time without discarding the current assignment. Export Save downloads the campaign journal as JSON (format night-shift.save, wrapper version 1); no unrelated browser storage is included. Import Save accepts the wrapper and raw historical schema 1/2/3 journals, up to 2 MiB and 10,000 events. The preview shows career, balance, job progress and economy. Confirm only if you want to overwrite the current campaign; cancel, rejected files, or failed storage writes leave it untouched. Historical events replay under their original policy. Local validation is not anti-cheat or tamper-proof. Save backups are separate from preferences.
 
-Master mute/volume, sound effects, ambient audio, reduced motion, default monitor view, tutorial offer and contextual guidance preferences are stored in a single local versioned record; restore defaults does not reset progress. Browser audio still needs a real gesture. Contextual guidance is reserved for the upcoming controlled educational integration. System reduced-motion preferences remain honored. Training/practice integrations are pending verified developer handoffs; do not assume these modes are available until the cumulative PR confirms them.
+Master mute/volume, sound effects, ambient audio, reduced motion, default monitor view, tutorial offer and contextual guidance preferences are stored in a single local versioned record; restore defaults does not reset progress. Browser audio still needs a real gesture. Contextual guidance and training preferences are active. System reduced-motion preferences remain honored. Review exact-head evidence in the cumulative testing PR; automated verification is not owner acceptance.
+
+## Player experience
+
+- Interactive Training is a separate seven-stage fictional incident. Actual accepted actions advance the guide; incorrect choices give repair instructions. Pause, resume, skip, restart or replay, then explicitly begin or continue your career. Completing training does not create or settle a paid job.
+- Workplace inbox includes locally authored fictional client and supervisor communications. Messages are derived from actual campaign state and recorded report outcomes, not live messages or runtime AI. Read/unread flags are session-only and reset on reload or frame remount. The reference library and predefined general guidance are free; paid campaign hints remain separate.
+- Educational debriefs show filed scores, actual financial outcomes, successful and unresolved checks, service availability and recorded actions where available. Review the latest filed report for an assignment from the dashboard or career history; older attempts retain recorded details where replay supports them. Viewing reports never settles a job again.
+- Practice & statistics groups completed jobs by career. Practice is isolated, memory-only and discarded on exit/reload; it does not affect campaign finances, progression, hints, achievements or assistant work. Career history supports assignment, career and result filters; promotions and statistics derive from the authoritative journal. No fabricated human play time.
+- Thirteen campaign-derived achievements and recognition notifications, original local sound effects, and persistent settings remain available. Sound honors mute/volume and requires a browser gesture; no external audio service.
+
+No API keys, external subscriptions, runtime AI providers or paid services are needed. All content and behavior are locally authored and deterministic. Assistant work is paused in training, practice, settings, the knowledge library and historical report review. Export a backup before switching builds or origins; preferences are separate from campaign backups.

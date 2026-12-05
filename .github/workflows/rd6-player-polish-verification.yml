@@ -1,7 +1,7 @@
 name: RD6 player experience presentation verification
 on:
   push:
-    branches: [development/player-experience-visual-polish]
+    branches: [development/player-experience-visual-polish, integration/player-experience-testing, integration/total-testing-2]
 permissions:
   contents: read
 concurrency:

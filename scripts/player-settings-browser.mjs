@@ -29,7 +29,7 @@ try{
  await select(JSON.stringify({version:9,id:"bad",events:[]}));await status("Unsupported campaign save version");assert.deepEqual(await saved(),before);
  await select(JSON.stringify({...before,events:[...before.events,{type:"hire",employeeId:"unknown"}]}));await status("Campaign history contains an invalid");assert.deepEqual(await saved(),before);
  const historical={version:1,id:"backup-historical",events:[{type:"start"}]};
- await select(JSON.stringify(historical));await heading("Review imported campaign");await page.screenshot({path:dir+"/import-preview.png"});await click("Cancel import");assert.deepEqual(await saved(),before);
+ await select(JSON.stringify(historical));await heading("Review imported campaign");for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){await page.setViewportSize({width,height});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Import preview overflow "+width);await page.screenshot({path:dir+"/import-preview-"+width+"x"+height+".png",fullPage:true});}await page.setViewportSize({width:1366,height:768});await click("Cancel import");assert.deepEqual(await saved(),before);
  await page.getByRole("checkbox",{name:"Master mute"}).uncheck();await page.getByRole("slider",{name:"Master volume",exact:true}).focus();await page.keyboard.press("Home");await page.keyboard.press("ArrowRight");
  await page.getByRole("checkbox",{name:"Reduce motion (also honors system setting)"}).check();
  await page.getByLabel("Default monitor view").selectOption("expanded");

@@ -1,7 +1,7 @@
 name: RD5 practice experience refinement
 on:
   push:
-    branches: [development/practice-experience-refinement]
+    branches: [development/practice-experience-refinement, integration/player-experience-testing, integration/total-testing-2]
 permissions:
   contents: read
 jobs:
