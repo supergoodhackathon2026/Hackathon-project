@@ -4,18 +4,23 @@ import {IdentityHelp,FeedbackNotice,identityImpact,prepareIdentityAction,feedbac
 import { defaultLogFilters, deviceLabel, filterAuthenticationLogs, type LogFilters } from "./authentication";
 import "./identity.css";
 
+export type IdentityInspection={type:"inspectEvent"|"inspectSession";id:string};
+export type IdentityCue={target:string;text:string};
 export type IdentityDeskProps = {
   config: IdentityConfig; state: IdentityState;
   onAction: (action: IdentityAction) => void | Promise<boolean>;
   /** Optional current mailbox authentication from the authoritative operations setting. */
   authenticationLabel?: string;
   feedback?: string; disabled?: boolean;
+  /** Optional practice-only observation and guidance. No operation is dispatched by inspection. */
+  onInspection?: (event:IdentityInspection)=>void;
+  cue?: IdentityCue;
 };
 const views = ["Authentication logs","Accounts","Sessions","Recovery","Security settings"] as const;
 type View = typeof views[number];
 const method=(m:string)=>m==="off"?"Password only":m==="passkey"?"Passkey":"Authenticator";
 
-export function IdentityDesk({config,state,onAction,feedback,disabled=false,authenticationLabel}:IdentityDeskProps) {
+export function IdentityDesk({config,state,onAction,feedback,disabled=false,authenticationLabel,onInspection,cue}:IdentityDeskProps) {
   const [view,setView]=useState<View>("Authentication logs");
   const [filters,setFilters]=useState<LogFilters>(defaultLogFilters);
   const [selected,setSelected]=useState(config.accounts[0]?.id ?? "");
@@ -23,15 +28,20 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
   const [sessionId,setSessionId]=useState<string|null>(null);
   const [receipt,setReceipt]=useState<ReturnType<typeof prepareIdentityAction>|null>(null);
   const [focusTarget,setFocusTarget]=useState<"event"|"session"|"account"|null>(null);
+  const root=useRef<HTMLElement>(null);
   const eventRef=useRef<HTMLElement>(null),sessionRef=useRef<HTMLElement>(null),accountRef=useRef<HTMLElement>(null);
   useEffect(()=>{if(focusTarget){const ref=focusTarget==="event"?eventRef:focusTarget==="session"?sessionRef:accountRef;ref.current?.focus();setFocusTarget(null);}},[focusTarget,view,eventId,sessionId,selected]);
+  const cueTarget=cue?.target;
+  useEffect(()=>{if(cueTarget){const el=Array.from(root.current?.querySelectorAll<HTMLElement>("[data-practice-cue]")??[]).find(node=>node.dataset.practiceCue===cueTarget);el?.scrollIntoView({block:"nearest",inline:"nearest"});}},[cueTarget,view,eventId,sessionId,selected]);
+  function guide(target:string){return cue?.target===target?{"data-practice-cue":target,title:cue.text}:{};}
+  function tip(target:string){return cue?.target===target?<small className="practice-control-tip">{cue.text}</small>:null;}
   const account=state.accounts.find(a=>a.id===selected) ?? state.accounts[0];
   const definition=config.accounts.find(a=>a.id===account?.id);
   const records=filterAuthenticationLogs(config,filters);
   const event=records.find(l=>l.id===eventId);
   const eventSession=state.sessions.find(s=>s.id===event?.sessionId);
   const deviceOptions=[...new Set(config.logs.map(l=>l.device))].sort();
-  function choose(id:string,target:View,session:string|null=null) {setSelected(id);setSessionId(session);setView(target);setReceipt(null);setFocusTarget(target==="Sessions"?"session":"account");}
+  function choose(id:string,target:View,session:string|null=null) {setSelected(id);setSessionId(session);setView(target);setReceipt(null);setFocusTarget(target==="Sessions"?"session":"account");if(session&&target==="Sessions")onInspection?.({type:"inspectSession",id:session});}
   const accountSessions=state.sessions.filter(s=>s.accountId===account?.id);
   const authentication=config.id==="personal-033"&&account?.id==="owner"?(authenticationLabel??"See Application grants"):method(account?.mfa??"off");
   function changeFilter<K extends keyof LogFilters>(key:K,value:LogFilters[K]) {setFilters(old=>({...old,[key]:value}));setEventId(null);}
@@ -43,11 +53,11 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
     const result=onAction(action);
     if(result)void result.then(ok=>{if(!ok&&next.expected)setReceipt(current=>current===next?{expected:null,feedback:{kind:"rejected",message:"The workstation did not accept the change. Review the current configuration."}}:current);}).catch(()=>setReceipt(current=>current===next?{expected:null,feedback:{kind:"rejected",message:"Change not confirmed. Review the current configuration."}}:current));
   }
-  return <section className="identity-desk" aria-label="Identity administration">
+  return <section ref={root} className="identity-desk" aria-label="Identity administration">
     <header><p className="identity-kicker">Identity administration · simulation</p><h2>{config.title}</h2>
       <details><summary>Assignment context</summary><p>{config.briefing}</p></details></header>
     <nav aria-label="Identity tools" className="identity-nav">
-      {views.map(item=><button key={item} type="button" aria-pressed={view===item} onClick={()=>{setView(item);setReceipt(null);}}>{item}</button>)}
+      {views.map(item=><button key={item} type="button" {...guide("view:"+item)} aria-pressed={view===item} onClick={()=>{setView(item);setReceipt(null);}}>{item}</button>)}
     </nav>
     {view==="Authentication logs" ? <section className="identity-panel" aria-label="Authentication log viewer">
       <h3>Authentication records</h3>
@@ -75,7 +85,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
         <tbody>{records.map(l=>{const linked=state.sessions.find(s=>s.id===l.sessionId);return <tr key={l.id} data-event-id={l.id} className={eventId===l.id?"identity-selected":undefined}>
           <td><time>{l.time}</time></td><td><button type="button" onClick={()=>choose(l.accountId,"Accounts")}>{config.accounts.find(a=>a.id===l.accountId)?.label}</button></td>
           <td>{deviceLabel(config,l.device)}</td><td><span className="identity-status" data-outcome={l.outcome}>{l.outcome==="allowed"?"Allowed":"Denied"}</span></td>
-          <td>{l.sessionId??"Not issued"}{linked&&<small className="identity-session-state" data-active={linked.active}>{linked.active?"Active":"Revoked"}</small>}</td><td><button type="button" aria-pressed={eventId===l.id} onClick={()=>{setEventId(l.id);setFocusTarget("event");}}>Inspect event {l.id}</button></td>
+          <td>{l.sessionId??"Not issued"}{linked&&<small className="identity-session-state" data-active={linked.active}>{linked.active?"Active":"Revoked"}</small>}</td><td><button type="button" {...guide("event:"+l.id)} aria-pressed={eventId===l.id} onClick={()=>{setEventId(l.id);setFocusTarget("event");onInspection?.({type:"inspectEvent",id:l.id});}}>Inspect event {l.id}</button>{tip("event:"+l.id)}</td>
         </tr>;})}</tbody>
       </table></div>
       {!records.length&&<div className="identity-empty"><p>No matching records. Try another search or broaden the filters.</p><button type="button" onClick={()=>{setFilters(defaultLogFilters);setEventId(null);}}>Reset search and filters</button></div>}
@@ -86,13 +96,13 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
           <div><dt>Session ID</dt><dd>{event.sessionId??"Not issued"}</dd></div><div><dt>Current session</dt><dd>{eventSession?eventSession.active?"Active":"Revoked":"No session"}</dd></div></dl>
         <p><strong>Source record:</strong> {event.detail}</p>
         <div className="identity-controls"><button type="button" onClick={()=>choose(event.accountId,"Accounts")}>Inspect linked account</button>
-          {eventSession&&<button type="button" onClick={()=>choose(event.accountId,"Sessions",eventSession.id)}>Inspect linked session</button>}</div>
+          {eventSession&&<><button type="button" {...guide("linked:"+event.id)} onClick={()=>choose(event.accountId,"Sessions",eventSession.id)}>Inspect linked session</button>{tip("linked:"+event.id)}</>}</div>
       </article>}
       <IdentityHelp topics={["authentication","sessions"]}/>
     </section>:<>
-      <div className="identity-controls"><label>Inspect account <select value={account?.id??""} onChange={e=>{setSelected(e.target.value);setSessionId(null);setReceipt(null);}}>
+      <div className="identity-controls"><label>Inspect account <select {...guide("account-select")} value={account?.id??""} onChange={e=>{setSelected(e.target.value);setSessionId(null);setReceipt(null);}}>
         {config.accounts.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}
-      </select></label></div>
+      </select></label>{tip("account-select")}</div>
       {account&&definition&&<section ref={accountRef} tabIndex={-1} className="identity-panel" aria-label={"Selected account "+definition.label}>
         <h3>{definition.label}</h3><p className="identity-muted">{definition.role} · Account {account.id}</p>
         <details><summary>Account owner notes</summary><p>{definition.notes}</p></details>
@@ -104,7 +114,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
             <div><dt>Authentication</dt><dd>{authentication}</dd></div></dl>
           <p className="identity-advice">{account.enabled?identityImpact(state,{type:"setAccountEnabled",accountId:account.id,enabled:false}):"Enabling the account does not automatically reconnect its devices."}</p>
           <div className="identity-controls">
-            <button type="button" disabled={disabled} onClick={()=>dispatch({type:"setAccountEnabled",accountId:account.id,enabled:!account.enabled})}>{account.enabled?"Disable account":"Enable account"}</button>
+            <button type="button" {...guide("account-toggle:"+account.id)} disabled={disabled} onClick={()=>dispatch({type:"setAccountEnabled",accountId:account.id,enabled:!account.enabled})}>{account.enabled?"Disable account":"Enable account"}</button>{tip("account-toggle:"+account.id)}
             <button type="button" disabled={disabled} onClick={()=>dispatch({type:"resetCredentials",accountId:account.id})}>Reset credentials</button>
             <button type="button" onClick={()=>setView("Sessions")}>Manage sessions</button>
           </div>
@@ -118,10 +128,10 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
             return <article key={s.id} ref={sessionId===s.id?sessionRef:undefined} tabIndex={-1} aria-label={"Session "+s.id+" · "+label} className={"identity-session"+(sessionId===s.id?" identity-selected":"")} data-session-id={s.id}>
               <h4>{label} {sessionId===s.id&&<small className="identity-selected-label">Selected session</small>}</h4><dl className="identity-facts"><div><dt>Location</dt><dd>{detail.location}</dd></div><div><dt>Signed in (UTC)</dt><dd>{detail.started}</dd></div><div><dt>Session</dt><dd>{s.id}</dd></div><div><dt>Current access</dt><dd>{s.active?"Active":"Revoked"}</dd></div></dl>
               {s.active&&<p className="identity-muted">{identityImpact(state,{type:"revokeSession",sessionId:s.id})}</p>}
-              <button type="button" disabled={disabled} onClick={()=>dispatch(s.active?{type:"revokeSession",sessionId:s.id}:{type:"restoreSession",sessionId:s.id})}>
+              <button type="button" {...guide("session-action:"+s.id)} disabled={disabled} onClick={()=>dispatch(s.active?{type:"revokeSession",sessionId:s.id}:{type:"restoreSession",sessionId:s.id})}>
                 {s.active?"Revoke":"Restore owner access"} · {label}
-              </button>
-              {config.logs.some(l=>l.sessionId===s.id)&&<button type="button" onClick={()=>{setFilters({...defaultLogFilters,search:s.id});setEventId(config.logs.find(l=>l.sessionId===s.id)!.id);setView("Authentication logs");setReceipt(null);setFocusTarget("event");}}>View linked sign-in · {label}</button>}
+              </button>{tip("session-action:"+s.id)}
+              {config.logs.some(l=>l.sessionId===s.id)&&<button type="button" onClick={()=>{setFilters({...defaultLogFilters,search:s.id});setEventId(config.logs.find(l=>l.sessionId===s.id)!.id);setView("Authentication logs");setReceipt(null);setFocusTarget("event");onInspection?.({type:"inspectEvent",id:config.logs.find(l=>l.sessionId===s.id)!.id});}}>View linked sign-in · {label}</button>}
             </article>;
           })}</div>
           <IdentityHelp topics={["sessions","revocation"]}/>
