@@ -1,26 +1,42 @@
 import { useState } from 'react';
 import { WorkstationScene, type WorkstationAppearance } from './WorkstationScene';
+import { WorkstationDesktop, type DesktopApplication } from '../desktop/WorkstationDesktop';
 
 const sample: WorkstationAppearance = {
-  desk: 'walnut', lighting: 'warm', monitor: 'premium', plant: true,
-  plaques: [{id:'fixture-intern',label:'Intern',x:0.1,y:0.2},{id:'fixture-junior',label:'Junior',x:0.9,y:0.3}]
+  desk:'walnut',lighting:'warm',monitor:'premium',plant:true,
+  plaques:[{id:'fixture-intern',label:'Intern',x:.1,y:.2},{id:'fixture-junior',label:'Junior',x:.9,y:.3}]
 };
+const apps: DesktopApplication[] = [
+  {id:'logs',title:'Authentication logs',description:'Review fictional sign-in evidence.',available:true,category:'Investigation'},
+  {id:'accounts',title:'Account manager',description:'Review the example account status.',available:true,category:'Identity'},
+  {id:'network',title:'Network topology',description:'Review the example network.',available:false,unavailableReason:'Not assigned to this fixture'}
+];
 
-/** Isolated functional fixture; not registered as an application route. */
+/** Isolated development fixture, not a campaign or authoritative simulation. */
 export function WorkstationScenePreview() {
-  const [expanded, setExpanded] = useState(false);
-  const [notes, setNotes] = useState('');
-  const [verified, setVerified] = useState(false);
+  const [expanded,setExpanded]=useState(false);
+  const [active,setActive]=useState<string|null>('logs');
+  const [notes,setNotes]=useState('');
+  const [verified,setVerified]=useState(false);
+  const [hint,setHint]=useState(false);
+  const [accountReviewed,setAccountReviewed]=useState(false);
   return <WorkstationScene appearance={sample} expanded={expanded} onExpandedChange={setExpanded}>
-    <div style={{padding:'1rem',maxWidth:'64rem',margin:'auto'}}>
-      <h1>Incident workspace</h1>
-      <p>Preview fixture — no actual job or campaign state.</p>
-      <label htmlFor="ws-preview-notes">Investigation notes</label>
-      <textarea id="ws-preview-notes" style={{display:'block',width:'100%',minHeight:'6rem'}}
-        value={notes} onChange={event => setNotes(event.target.value)} />
-      <button type="button" onClick={() => setVerified(notes.trim().length > 0)}>Verify fixture</button>
-      <p role="status">{verified ? 'Fixture notes verified.' : 'Awaiting verification.'}</p>
-      <div style={{minHeight:'35vh'}}><h2>Evidence</h2><p>Local simulated evidence placeholder.</p></div>
-    </div>
+    <WorkstationDesktop applications={apps} activeApplicationId={active} onApplicationChange={setActive}
+      job={{title:'Northline · Demonstration',status:'active',objectives:[
+        {id:'notes',title:'Record evidence',achieved:verified},{id:'account',title:'Review account',achieved:accountReviewed}
+      ]}}
+      homeContent={<><h1>Client communications</h1><p>Preview fixture — no actual job or campaign state.</p>
+        <article><h2>Northline · Local training assignment</h2><p>Review the example access event and account status.</p>
+          <button type="button" onClick={()=>setActive('logs')}>Open fixture assignment</button></article></>}
+      verification={<><button type="button" onClick={()=>setVerified(notes.trim().length>0)}>Verify fixture</button>
+        <p role="status">{verified?'Fixture notes verified.':'Awaiting verification.'}</p></>}
+      hints={<><button type="button" onClick={()=>setHint(true)} disabled={hint}>Reveal example hint</button>{hint&&<p>Record the event before verifying.</p>}</>}
+      documentation={<details><summary>Fixture guide</summary><p>Switch apps using the launcher; progress here is local preview state.</p></details>}>
+      {active==='logs'?<><p>Preview fixture — no actual job or campaign state.</p>
+        <table style={{width:'100%',textAlign:'left'}}><caption>Fictional evidence</caption><thead><tr><th>Event</th><th>Account</th><th>Status</th></tr></thead><tbody><tr><td>Sign-in</td><td>Example-01</td><td>Review</td></tr></tbody></table>
+        <label htmlFor="ws-preview-notes">Investigation notes</label>
+        <textarea id="ws-preview-notes" style={{display:'block',width:'100%',minHeight:'6rem'}} value={notes} onChange={event=>{setNotes(event.target.value);setVerified(false);}} /></>
+        :<><h3>Example account</h3><p>Account: Example-01</p><button type="button" onClick={()=>setAccountReviewed(true)} disabled={accountReviewed}>{accountReviewed?'Reviewed':'Mark reviewed'}</button></>}
+    </WorkstationDesktop>
   </WorkstationScene>;
 }
