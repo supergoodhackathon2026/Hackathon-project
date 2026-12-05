@@ -2,12 +2,13 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { employees, eligibleWork } from "./assistants";
 import { initial, job, jobs, transition, type Action } from "./game";
 import { newCampaign, recordAction, restore } from "./save";
+import type { InvestigationJob } from "./jobs";
 import { startWorkClock } from "./workClock";
 
 const kit: Action = { type: "hire", employeeId: "kit" };
 const dev: Action = { type: "hire", employeeId: "dev" };
 const windowOf = (from: number, to: number): Action => ({ type: "work", from, to });
-const promotion = jobs.filter(j => j.kind === "investigation" && j.career === "Intern").flatMap((j, index): Action[] => [
+const promotion = jobs.filter((j): j is InvestigationJob => j.kind === "investigation" && j.career === "Intern").flatMap((j, index): Action[] => [
   { type: "start", jobId: j.id },
   ...j.questions.map(q => ({ type: "answer" as const, jobId: j.id, id: q.id, value: q.answer })),
   ...j.citations.map(id => ({ type: "pin" as const, jobId: j.id, id, pinned: true })),
