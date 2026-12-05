@@ -33,8 +33,8 @@ const second: JobDefinition = {
 const unique = (ids: string[]) => new Set(ids).size === ids.length;
 const integer = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const nonempty = (s: string) => typeof s === "string" && s.trim().length > 0;
-export function validateJobs(definitions: readonly JobDefinition[]) {
-  if (!Array.isArray(definitions) || !definitions.length ||
+export function validateJobs(definitions: readonly JobDefinition[]): readonly JobDefinition[] {
+  if (!Array.isArray(definitions as unknown) || !definitions.length ||
       !unique(definitions.map(j => j.id))) throw Error("Invalid or duplicate job IDs");
   const seen = new Set<string>();
   for (const j of definitions) {
