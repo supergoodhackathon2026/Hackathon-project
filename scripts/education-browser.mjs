@@ -280,6 +280,7 @@ try{
    await page.getByLabel("Search records").fill("no-such-evidence");await visible(page.getByText("No matching records. Clear filters or choose another view.",{exact:true}));await click("Clear filters");
    for(const id of ids){const title=data.records.find(r=>r.id===id).title;await page.locator(".ir-records button").filter({hasText:title}).click();await click("Collect evidence");await click("Preserve snapshot");}
    await app("Response console");
+   await visible(page.getByRole("region",{name:"Incident timeline guidance"}));await visible(page.getByRole("region",{name:"Endpoint containment guidance"}));
    const chronology=".ir-chronology > li",order=()=>page.locator(chronology).evaluateAll(rows=>rows.map(row=>row.getAttribute("data-record-id")));
    const waitOrder=expected=>page.waitForFunction(expected=>JSON.stringify(Array.from(document.querySelectorAll(".ir-chronology > li")).map(row=>row.getAttribute("data-record-id")))===JSON.stringify(expected),expected);
    const reversed=[...ids].reverse(),appended=[];
