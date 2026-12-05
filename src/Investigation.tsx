@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { money, type Action, type State } from "./game";
-import type { JobDefinition } from "./jobs";
+import type { InvestigationJob } from "./jobs";
 
-type Props = { state: State; job: JobDefinition; act: (action: Action) => void };
+type Props = { state: State; job: InvestigationJob; act: (action: Action) => void };
 export function Investigation({ state, job, act }: Props) {
   const [view, setView] = useState("Evidence");
   const [source, setSource] = useState("All sources");
