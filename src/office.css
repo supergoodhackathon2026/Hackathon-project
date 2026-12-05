@@ -71,3 +71,11 @@
 .office-scene .office-shelf{bottom:7%;right:9%}
 @media(max-width:850px){.office-scene{--room-h:clamp(320px,55svh,470px)}}
 @media(max-width:420px){.office-scene{--room-h:355px}.office-scene .office-chair{width:72px}}
+
+/* Plaque footprint is unchanged. Keep the title legible rather than stacking a
+   medal, level and title into a short responsive frame. Level remains in details. */
+.office-scene .office-plaque{display:grid;grid-template-columns:minmax(0,22%) minmax(0,1fr);gap:2px;padding:1px 2px;align-items:center;justify-items:center;border-width:2px}
+.office-scene .office-plaque small{display:none}
+.office-scene .office-plaque .office-medallion{width:min(100%,12px);aspect-ratio:1;margin:0}
+.office-scene .office-plaque strong{display:block;min-width:0;max-width:100%;font-size:clamp(6px,.70vw,10px);line-height:1.08;overflow-wrap:anywhere;text-align:center}
+@media(max-width:540px){.office-scene .office-plaque{grid-template-columns:minmax(0,1fr);padding:1px;border-width:1px}.office-scene .office-plaque .office-medallion{display:none}.office-scene .office-plaque strong{font-size:6px;line-height:1.08}}

@@ -48,6 +48,7 @@ try{
        const result={viewport:[innerWidth,innerHeight],documentWidth:document.documentElement.scrollWidth,documentHeight:document.documentElement.scrollHeight};
        for(const s of ['.office-monitor','.office-floor','.office-wall','.office-chair','.ws-monitor','.ws-screen','.wsv-office-decor','.ws-views','.mast']){const el=visible(s);if(el)result[s]={...rect(el),...clipping(el)};}
        const screen=visible('.ws-screen');if(screen){const b=screen.getBoundingClientRect();result.screenHits=[.15,.5,.85].flatMap(x=>[.15,.5,.85].map(y=>{const hit=document.elementFromPoint(b.left+b.width*x,b.top+b.height*y);return !!hit&&screen.contains(hit);}));}
+       result.plaqueLabels=[...document.querySelectorAll('.office-plaque')].filter(e=>e.getBoundingClientRect().width>0).map(e=>{const p=e.getBoundingClientRect(),title=e.querySelector('strong'),t=title.getBoundingClientRect();return {title:title.textContent,fits:t.top>=p.top-1&&t.bottom<=p.bottom+1&&t.left>=p.left-1&&t.right<=p.right+1&&title.scrollHeight<=title.clientHeight+1};});
        const art=visible('.office-scene')??visible('.ws-scene');if(art){const key=art.classList.contains('office-scene')?'--room-art':'--ws-room-art';const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(m){const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();result.roomImage={width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{result.roomImage={loaded:false};}}}
        
        return result;
@@ -56,6 +57,7 @@ try{
      geometry.push({name,width,height,...data});
      if(!baseline){assert.ok(data.documentWidth<=width+1,'document overflow '+name+' '+width);
        if(['office','upgraded-office','plaques','premium-office'].includes(name)){assert.ok(data['.office-monitor']?.visibleFraction>.98,JSON.stringify(data));const monitor=data['.office-monitor'],chair=data['.office-chair'];assert.ok(chair.y>=monitor.y+monitor.height*.78-1,'Chair overlaps screen: '+JSON.stringify(data));}
+       if(name==='plaques'||name==='premium-office'){assert.ok(data.plaqueLabels?.length>0,JSON.stringify(data));assert.ok(data.plaqueLabels.every(p=>p.fits),'Plaque title exceeds frame: '+JSON.stringify(data.plaqueLabels));}
        if(selector){assert.equal(data.roomImage?.loaded,true,JSON.stringify(data));assert.deepEqual([data.roomImage.width,data.roomImage.height],[768,512]);}
        if(['dashboard','normal','identity','network','expanded'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
      await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
