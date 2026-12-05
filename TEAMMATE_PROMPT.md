@@ -1,7 +1,7 @@
 # Night Shift — teammate setup and total testing guide
 
 Repository: https://github.com/supergoodhackathon2026/Hackathon-project
-Testing branch: integration/total-testing. Use the exact commit approved in the cumulative review PR (see README). This replaces the obsolete recurring-development instructions copied from coordination/teammate-prompt. **Testing only; do not create scheduled tasks, modify or merge this branch, or edit Description.md.** The original coordination document remains untouched.
+Testing branch: integration/player-experience-testing. Use the exact commit approved in the cumulative review PR (see README). This replaces the obsolete recurring-development instructions copied from coordination/teammate-prompt. **Testing only; do not create scheduled tasks, modify or merge this branch, or edit Description.md.** The original coordination document remains untouched.
 
 ## 1. Project overview
 Night Shift is a local browser-based fictional cybersecurity career game. Complete seven assignments, progress from Intern to Junior to Senior Analyst, inspect simulated systems, make targeted changes and verify your work. Earn rewards, hire deterministic local assistants, personalize your office and earn plaques. No real cybersecurity operations, external AI, accounts or paid services are required during gameplay.
@@ -18,7 +18,7 @@ The repository is private. Sign in to GitHub with your authorized account and ac
 ## 4. First-time Windows setup
 Open PowerShell in the folder where you want the repository. Copy these commands:
 ```powershell
-git clone --branch integration/total-testing --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
+git clone --branch integration/player-experience-testing --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
 Set-Location Hackathon-project
 git rev-parse HEAD
 node --version
@@ -32,7 +32,7 @@ Compare the reported SHA with the owner-approved review PR; if instructed to pin
 Stop any running Vite server using Ctrl+C. In the existing repository:
 ```powershell
 git status
-git fetch origin integration/total-testing
+git fetch origin integration/player-experience-testing
 git switch --detach FETCH_HEAD
 git rev-parse HEAD
 npm.cmd ci
@@ -107,3 +107,8 @@ Do not share tokens, authentication details, unrelated personal data or browser 
 
 ## 13. Known limitations
 Fictional simplified models, not real forensic/security tools. Deterministic employees and simulated rogue automation are not genuine AI. Generated graphical assets are locally bundled; some details remain procedural or illustrated; higher-resolution owner pack not included. Actual visual quality, human timing and Jobs 4–7 owner acceptance remain outstanding; automated success is not manual acceptance. Event rules, actual AI requirement, licensing/public submission remain owner decisions. See [PLAY.md](PLAY.md), [RELEASE-AUDIT.md](RELEASE-AUDIT.md) and cumulative total-testing review PR for exact verification and any outstanding blockers. Do not treat a moving branch or draft PR as unconditional approval.
+
+## Local save backups and preferences
+Open **Settings & saves** from the header. This pauses assistant work time without discarding the current assignment. Export Save downloads the campaign journal as JSON (format night-shift.save, wrapper version 1); no unrelated browser storage is included. Import Save accepts the wrapper and raw historical schema 1/2/3 journals, up to 2 MiB and 10,000 events. The preview shows career, balance, job progress and economy. Confirm only if you want to overwrite the current campaign; cancel, rejected files, or failed storage writes leave it untouched. Historical events replay under their original policy. Local validation is not anti-cheat or tamper-proof. Save backups are separate from preferences.
+
+Master mute/volume, sound effects, ambient audio, reduced motion, default monitor view, tutorial offer and contextual guidance preferences are stored in a single local versioned record; restore defaults does not reset progress. Browser audio still needs a real gesture. Contextual guidance is reserved for the upcoming controlled educational integration. System reduced-motion preferences remain honored. Training/practice integrations are pending verified developer handoffs; do not assume these modes are available until the cumulative PR confirms them.

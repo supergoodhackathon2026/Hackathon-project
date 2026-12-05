@@ -11,6 +11,7 @@ export function useCampaign(playing: boolean) {
   const current = useRef(campaign);
   const volatile = useRef(false);
   const generation=useRef(0);
+  const playingRef=useRef(playing);playingRef.current=playing;
   const [warning, warn] = useState(loaded.warning);
   function show(value: Campaign | null) {
     current.current = value;
@@ -31,7 +32,7 @@ export function useCampaign(playing: boolean) {
   async function update(action: Action | "reset") {
     const expectedId = campaign?.id,expectedGeneration=generation.current;
     function apply(): boolean {
-      if(generation.current!==expectedGeneration)return false;
+      if(generation.current!==expectedGeneration||(action!=="reset"&&action.type==="work"&&!playingRef.current))return false;
       const stored = readCampaign();
       const previous = volatile.current ? current.current : stored.campaign;
       if (previous?.id !== expectedId) {

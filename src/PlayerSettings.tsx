@@ -1,4 +1,4 @@
-import {useState,useRef} from "react";
+import {useState,useRef,useEffect} from "react";
 import {AudioControls} from "./workstation/audio/AudioControls";
 import {defaults,type Preferences} from "./preferences";
 import {parseBackup,MAX_SAVE_BYTES,type ValidatedSave} from "./saveBackup";
@@ -6,7 +6,8 @@ import {money,campaignComplete} from "./game";
 type Token={raw:string|null;journal:string;generation:number};
 export function PlayerSettings({preferences,onChange,warning,hasCampaign,exportSave,backupToken,importSave,onClose,onImported}:{preferences:Preferences;onChange:(p:Preferences)=>void;warning:string;hasCampaign:boolean;exportSave:()=>string;backupToken:()=>Token;importSave:(v:ValidatedSave,t:Token)=>Promise<void>;onClose:()=>void;onImported:()=>void}){
  const [preview,setPreview]=useState<{save:ValidatedSave;token:Token}|null>(null),[status,setStatus]=useState(""),[busy,setBusy]=useState(false);
- const file=useRef<HTMLInputElement>(null),request=useRef(0);
+ const file=useRef<HTMLInputElement>(null),request=useRef(0),heading=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{const prior=document.activeElement as HTMLElement|null;heading.current?.focus();return()=>{if(prior?.isConnected)prior.focus();};},[]);
  function download(){try{const raw=exportSave(),url=URL.createObjectURL(new Blob([raw],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="night-shift-save.json";document.body.append(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),1000);setStatus("Save exported. Keep the JSON file somewhere safe.");}catch(e){setStatus(e instanceof Error?e.message:"Export failed.");}}
  async function read(f:File|undefined){
   const id=++request.current;setPreview(null);setStatus("");if(!f)return;
@@ -16,7 +17,7 @@ export function PlayerSettings({preferences,onChange,warning,hasCampaign,exportS
   finally{if(id===request.current)setBusy(false);if(file.current)file.current.value="";}
  }
  async function confirm(){if(!preview||busy)return;setBusy(true);try{await importSave(preview.save,preview.token);setPreview(null);onImported();}catch(e){setStatus(e instanceof Error?e.message:"Import failed.");setPreview(null);}finally{setBusy(false);}}
- return <section className="panel player-settings" aria-label="Settings and saves"><h1>Settings &amp; saves</h1><p>Campaign work time is paused here. Your current assignment stays intact.</p>
+ return <section className="panel player-settings" aria-label="Settings and saves"><h1 ref={heading} tabIndex={-1}>Settings &amp; saves</h1><p>Campaign work time is paused here. Your current assignment stays intact.</p>
  <fieldset disabled={busy}><legend>Preferences</legend>
  <AudioControls settings={preferences.audio} onChange={audio=>onChange({...preferences,audio})}/>
  <label><input type="checkbox" checked={preferences.reducedMotion} onChange={e=>onChange({...preferences,reducedMotion:e.target.checked})}/> Reduce motion (also honors system setting)</label>

@@ -365,7 +365,7 @@ p{color:#d0dce0}
 #root:has(>main.live-campaign .ws-views){height:100svh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 #root:has(>main.live-campaign .ws-views)>.mast{flex:none}
 main.live-campaign:has(.ws-views){display:flex;flex-direction:column;flex:1;min-height:0;width:100%;margin:0;padding:0}
-main.live-campaign:has(.ws-views)>.ws-views{height:auto;flex:1;min-height:0;max-height:none}
+main.live-campaign:has(.ws-views)>.campaign-screen>.ws-views{height:auto;flex:1;min-height:0;max-height:none}
 main.live-campaign:has(.ws-views)>.notice{flex:none;margin:5px 12px}
 @media(max-width:540px){.mast{padding:8px 10px}.brand{font-size:13px;gap:6px}.mark{padding:3px 6px}.mastRight{font-size:.7rem}.live-monitor>.stats{margin:7px;gap:8px}.live-monitor>.panel,.live-monitor>.pagehead,.live-monitor>.contract-board{margin:7px}.live-monitor>.topnav button{padding:7px 9px}}
 
@@ -425,7 +425,7 @@ button:disabled{opacity:.58}
 
 /* Night Shift title environment: local room plate, no generated screen or text.
    Scoped to the menu route and existing controls. */
-#root:has(>main>.menu){min-height:100svh;background:linear-gradient(90deg,#101e2a 0%,#13222deb 33%,#12202da8 63%,#14222ed1),url('./workstation/scene/assets/overhaul/room-photographic.webp') center / cover no-repeat}
+#root:has(>main>.campaign-screen:not([hidden])>.menu){min-height:100svh;background:linear-gradient(90deg,#101e2a 0%,#13222deb 33%,#12202da8 63%,#14222ed1),url('./workstation/scene/assets/overhaul/room-photographic.webp') center / cover no-repeat}
 main:has(>.menu){max-width:1320px;padding:clamp(24px,5vw,72px) max(20px,5vw)}
 .menu{min-height:calc(100svh - 210px);gap:clamp(24px,7vw,110px);grid-template-columns:minmax(0,1.15fr) minmax(0,.9fr)}
 .menu>section{position:relative;min-width:0;padding-block:18px}
@@ -479,3 +479,5 @@ main:has(>.menu){max-width:1320px;padding:clamp(24px,5vw,72px) max(20px,5vw)}
 .campaign-screen{display:contents}.campaign-screen[hidden]{display:none!important}
 .player-settings{max-width:760px;margin:1rem auto}.player-settings fieldset{display:grid;gap:.7rem;min-width:0;border:1px solid currentColor;padding:1rem}.player-settings label{display:block}.player-settings input[type=file]{max-width:100%}.player-settings dl{display:grid;grid-template-columns:1fr 1fr;gap:.4rem}.player-settings dd{margin:0;overflow-wrap:anywhere}
 html[data-reduced-motion="true"] *,html[data-reduced-motion="true"] *::before,html[data-reduced-motion="true"] *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+
+.mast{flex-wrap:wrap;gap:8px}.mast>button{font-size:.8rem;padding:6px 10px}.player-settings h1:focus{outline:2px solid currentColor;outline-offset:3px}
