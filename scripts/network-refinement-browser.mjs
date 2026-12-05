@@ -94,10 +94,15 @@ try{
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await visible(page.getByText("$500 once · 65s per beginner assignment",{exact:true}));await click("Hire Kit Rowan");await click("Confirm hire");await balance(230);
  console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
  await open();await app("Network map");await click("Inspect Guest access point");
+ await page.getByRole("button",{name:/Inventory · Guest network/}).click();
+ await visible(page.locator(".ns-line-permitted").first());
  await page.screenshot({path:dir+"/network-job2-topology.png"});
  await app("Firewall console");await choose("Guest → inventory","Deny");
  await click("Test Inventory from Guest network");await visible(page.getByText(/Same-segment traffic bypasses/));
  await app("Network map");await choose("Guest access port","Guest VLAN");
+ await page.getByRole("button",{name:/Inventory · Guest network/}).click();
+ await visible(page.locator(".ns-line-blocked").first());
+ await page.screenshot({path:dir+"/network-job2-blocked-path.png"});
  await app("Firewall console");await click("Test Inventory from Guest network");
  await visible(page.getByRole("heading",{name:"Inventory · Blocked",exact:true}));
  await page.screenshot({path:dir+"/network-job2-firewall.png"});
