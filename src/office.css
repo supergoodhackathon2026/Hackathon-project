@@ -53,3 +53,29 @@
 .office-swatch{border-radius:3px}
 @media(max-width:850px){.office-layout{grid-template-columns:1fr}.office-scene .office-wall{height:clamp(150px,23vw,210px)}.office-scene .office-floor{height:clamp(218px,37vw,330px)}}
 @media(max-width:420px){.office-scene .office-wall{height:145px}.office-scene .office-floor{height:218px}.office-scene .office-monitor{width:58%}.office-scene .office-desk{top:56%}.office-scene .office-chair{width:77px}.office-scene .office-shelf::before{height:35px}.office-wall-label{font-size:8px;top:5px;left:5px}.office-plaque{border-width:2px}.office-plaque small{font-size:6px}.office-plaque strong{font-size:7px}}
+
+/* Generated room plate, verified local bytes; no furniture or interactive content baked in. */
+.office-scene{--room-art:url('./workstation/scene/assets/overhaul/room-photographic.webp');--room-h:clamp(310px,calc(100svh - 300px),580px)}
+.office-scene::before{background-image:linear-gradient(var(--room-tint),var(--room-tint)),var(--room-art),url('./workstation/scene/assets/overhaul/room-architecture.svg');background-position:center;background-size:100% 100%;background-repeat:no-repeat}
+.office-scene[data-wall="wall-sage"]{--room-tint:#8bba7842}.office-scene[data-wall="wall-midnight"]{--room-tint:#20486566}
+.office-scene .office-wall{height:calc(var(--room-h) * .38)}
+.office-scene .office-floor{height:calc(var(--room-h) * .62)}
+.office-scene .office-monitor{width:min(58%,300px,calc(var(--room-h) * .53))}
+.office-scene .office-chair{width:min(clamp(72px,13vw,155px),calc(var(--room-h) * .23))}
+.office-scene .office-computer{width:min(23%,116px,calc(var(--room-h) * .19))}
+.office-scene .office-decor{width:min(22%,111px,calc(var(--room-h) * .19))}
+.office-scene .office-desk-leg{height:calc(var(--room-h) * .20)}
+.office-scene .office-wall-label{background:#1a292fb0}
+.office-scene .office-floor .office-rug{background:radial-gradient(ellipse,#18242980 0 46%,#27363b55 50%,transparent 75%);opacity:.7}
+.office-scene .office-desk{box-shadow:0 8px 11px #10171999}
+.office-scene .office-shelf{bottom:7%;right:9%}
+@media(max-width:850px){.office-scene{--room-h:clamp(320px,55svh,470px)}}
+@media(max-width:420px){.office-scene{--room-h:355px}.office-scene .office-chair{width:72px}}
+
+/* Plaque footprint is unchanged. Keep the title legible rather than stacking a
+   medal, level and title into a short responsive frame. Level remains in details. */
+.office-scene .office-plaque{display:grid;grid-template-columns:minmax(0,22%) minmax(0,1fr);gap:2px;padding:1px 2px;align-items:center;justify-items:center;border-width:2px}
+.office-scene .office-plaque small{display:none}
+.office-scene .office-plaque .office-medallion{width:min(100%,12px);aspect-ratio:1;margin:0}
+.office-scene .office-plaque strong{display:block;min-width:0;max-width:100%;font-size:clamp(6px,.70vw,10px);line-height:1.08;overflow-wrap:anywhere;text-align:center}
+@media(max-width:540px){.office-scene .office-plaque{grid-template-columns:minmax(0,1fr);padding:1px;border-width:1px}.office-scene .office-plaque .office-medallion{display:none}.office-scene .office-plaque strong{font-size:6px;line-height:1.08}}

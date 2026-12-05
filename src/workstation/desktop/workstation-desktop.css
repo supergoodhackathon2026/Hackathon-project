@@ -105,3 +105,13 @@
 .live-monitor .wsd-workspace .identity-desk th,.live-monitor .wsd-workspace .identity-desk td{padding:7px 8px}
 @container(max-width:850px){.live-monitor .wsd-workspace .ns-layout{grid-template-columns:minmax(0,1fr)}}
 @container(max-width:580px){.live-monitor .wsd-workspace :is(.ir-split,.ns-system-layout){grid-template-columns:minmax(0,1fr)}.live-monitor .wsd-workspace .identity-controls{align-items:flex-start;flex-direction:column}.live-monitor .wsd-workspace .identity-controls label{max-width:100%}}
+
+.live-monitor .wsd-workspace .identity-desk,.live-monitor .wsd-workspace .ns-topology,.live-monitor .wsd-workspace .ns-system-admin{background:#20323b;border-color:#4a6471;color:#edf2f3}
+.live-monitor .wsd-workspace .identity-panel,.live-monitor .wsd-workspace .identity-session,.live-monitor .wsd-workspace .ns-inspector,.live-monitor .wsd-workspace .ns-system-processes,.live-monitor .wsd-workspace .ns-system-inspection{background:#253843;border-color:#516873}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin) h2{font-size:1.3rem;letter-spacing:-.02em}
+.live-monitor .wsd-workspace .identity-desk :is(th,td){border-bottom-color:#4d636d}
+.live-monitor .wsd-workspace .identity-kicker{font-family:system-ui,sans-serif;color:#b0d1dc}
+.live-monitor .wsd-workspace .identity-feedback{background:#2d433e;border-left-color:#a6d0b5}
+.live-monitor .wsd-workspace .ns-topology{--ns-line:#57717e;--ns-accent:#b1dcca}
+.live-monitor .wsd-workspace .ns-topology .ns-map-scroll{background:#1b2a33}
+.live-monitor .wsd-workspace .ns-system-admin :is(h2,h3,h4){color:#d5e9e5}

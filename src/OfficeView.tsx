@@ -113,7 +113,6 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
           <div className="office-scene" data-desk={equipped.desk} data-monitor={equipped.monitor} data-computer={equipped.computer} data-chair={equipped.chair} data-wall={equipped.wall} data-decoration={equipped.decoration}>
             <div className="office-wall" ref={wallRef} style={{ backgroundColor: style.wall }}>
               <div className="office-wall-light" />
-              <span className="office-wall-label">CAREER MILESTONES · DRAG TO ARRANGE</span>
               {plaques.filter((plaque) => plaque.placed).map((plaque) => (
                 <button key={plaque.id} className={"office-plaque" + (selectedPlaque === plaque.id ? " is-selected" : "")}
                   style={{ left: (preview?.id === plaque.id ? preview.position.x : plaque.x) + "%", top: (preview?.id === plaque.id ? preview.position.y : plaque.y) + "%" }} onClick={() => setSelectedPlaque(plaque.id)}
@@ -125,7 +124,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
                     act({ type: "placePlaque", plaqueId: plaque.id, x: plaque.x + delta.x, y: plaque.y + delta.y });
                   }}
                   onPointerDown={(event) => startDrag(event, plaque)} onPointerMove={moveDrag} onPointerUp={endDrag}
-                  onPointerCancel={endDrag} onLostPointerCapture={endDrag} aria-label={plaque.title + " plaque, drag or use arrow keys to move"}>
+                  onPointerCancel={endDrag} onLostPointerCapture={endDrag} title={plaque.title} aria-label={plaque.title + " plaque, drag or use arrow keys to move"}>
                   <span className="office-medallion" aria-hidden="true" /><small>LEVEL {plaque.level}</small><strong>{plaque.title}</strong>
                 </button>
               ))}
@@ -141,7 +140,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
               <div className="office-chair" style={{ backgroundColor: style.chair }}><i /></div>
               <div className="office-rug" />
             </div>
-            <div className="office-scene-caption"><span>YOUR WORKSPACE</span><span>ALL UPGRADES ARE COSMETIC</span></div>
+            <div className="office-scene-caption"><span>DRAG PLAQUES TO ARRANGE</span><span>ALL UPGRADES ARE COSMETIC</span></div>
           </div>
           <aside className="office-sidepanel">
             <p className="office-kicker">Currently equipped</p><h3>Room details</h3>
