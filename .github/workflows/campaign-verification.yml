@@ -98,3 +98,8 @@ jobs:
         run: |
           $env:OFFICE_PLAYWRIGHT_MODULE = "$env:RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs"
           node scripts/windows-startup.mjs
+      - name: Verify production preview, offline interaction and same-origin save on Windows
+        shell: pwsh
+        run: |
+          $env:OFFICE_PLAYWRIGHT_MODULE = "$env:RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs"
+          node scripts/production-preview.mjs

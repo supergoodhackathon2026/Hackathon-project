@@ -31,6 +31,10 @@ export function OperationsDesk({state,act,activeApplicationId,onApplicationChang
     say(accepted?"":payload.tool==="verify"?"Checks still current.":"No change applied. Check the selected item and its prerequisites.");
     } finally {setPending(false); }
   }
+  async function commitAction(action:Action,rejected:string){
+    setPending(true);
+    try {say(await act(action)?"":rejected);} finally {setPending(false);}
+  }
   const records=evidenceFor(id);
   const networkId=isNetworkJob(id)?id:null;
   const topology=networkId?topologyFor(networkId):null;
@@ -71,9 +75,11 @@ export function OperationsDesk({state,act,activeApplicationId,onApplicationChang
     {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
       {checkList}
       {preview?<><p>{preview.score}/100 report score · {preview.tier}. {preview.delta<0?"Filing now deducts "+money(-preview.delta)+".":"Filing now pays "+money(preview.delta)+"."} {preview.endsCampaign?"This would end your campaign.":preview.delta<0?"Correct the unresolved checks before filing if possible.":"All required checks passed."}</p>
-      <button onClick={()=>void act({type:"submit",...scope})}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
+      <button onClick={()=>void commitAction({type:"submit",...scope},"Report not filed. Review the current assignment and run verification again.")}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
     {app==="Supervisor hints"&&<>{hints.slice(0,state.hints).map((h,i)=><p key={h}>Hint {i+1} · {h}</p>)}
-      {state.hints<hints.length&&<button disabled={state.balance<price} onClick={()=>{if(window.confirm("Purchase the next hint for "+money(price)+"?"+(price===state.balance?" This ends your campaign.":"")))void act({type:"hint",index:state.hints,...scope})}}>Buy hint · {money(price)}</button>}</>}
+      {state.hints>=hints.length&&<p>All guidance for this assignment has been purchased.</p>}
+      {state.hints<hints.length&&state.balance<price&&<p>Not enough funds for the next hint ({money(price)}).</p>}
+      {state.hints<hints.length&&<button disabled={state.balance<price} onClick={()=>{if(window.confirm("Purchase the next hint for "+money(price)+"?"+(price===state.balance?" This ends your campaign.":"")))void commitAction({type:"hint",index:state.hints,...scope},"Hint not purchased. Review your balance and the available hint.")}}>Buy hint · {money(price)}</button>}</>}
     {notice&&<p role="status">{notice}</p>}
     </fieldset>
   </WorkstationDesktop>;

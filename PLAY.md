@@ -1,62 +1,61 @@
-# Night Shift
+# Night Shift — local demonstration and player guide
 
-A local cybersecurity career prototype built with React, TypeScript and Vite. Investigate fictional incidents and advance from Intern to Junior to Senior Analyst. All timestamps are UTC.
+A local React/TypeScript/Vite cybersecurity career simulation. All cases, services, identities and records are fictional; no real targets, scanning, credential access or AI service. Event times use UTC.
 
-## Run locally
+## Quick start (Windows PowerShell)
 
-Use Node.js 22.12 or newer. From the repository root run:
+Use a supported Node.js 22 release at least 22.12 (the repository engine requires >=22.12; CI uses Node 22). Install dependencies from the repository root while online. Obtain the approved exact commit from PR #87 rather than assuming the moving branch is approved.
 
-    npm ci
-    npm run dev
+```powershell
+node --version
+npm.cmd --version
+npm.cmd ci
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
 
-Open the local URL printed by Vite. Run `npm test` for the Vitest suite. Run `npm run build` and `npm run preview` to serve the production build. Dependencies require internet access during installation; gameplay runs locally.
+Open the printed local URL, normally http://127.0.0.1:5173. If your existing save is on http://localhost:5173, continue using that exact hostname and port instead. Do not open the HTML file directly. Stop the running server with Ctrl+C.
 
-## Play
+## Production demonstration (recommended for rehearsal)
 
-Choose **New Game** and open Northline Dispatch's **After-hours access**. Compare shift and authentication records with file events and correspondence. Pin two supporting records, enter all four findings in **Report** and submit. **Hints** shows each price before confirming a purchase. The final hint reveals the solution without submitting it.
+```powershell
+npm.cmd ci
+npm.cmd test
+npm.cmd run build
+npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
+```
 
-Return to the dashboard after a partial, successful or exceptional report. Open Cedar Grove Books' **Guest network exposure**, review its access policy, connection logs and firewall policy, pin the two supporting records, and submit its three findings. The second job has higher rewards and hint costs. Two completed Intern jobs promote the player to Junior. The campaign continues with two progressively harder Junior investigations. Failed reports can be revised while funds remain; previously purchased hints remain available for that job.
+Open http://127.0.0.1:4173. The server uses the locally built dist/ directory. For a previously saved demonstration on port 5173, stop the dev server and use --port 5173 instead, preserving the exact original hostname. A port conflict is an error; stop the existing server, do not silently switch ports. On macOS/Linux the equivalent command is npm without .cmd. No public deployment is required. Installing dependencies requires internet; serving an already built application and playing after loading do not require internet. Keep the local server running; the game is not a service-worker-installed offline app. Offline cold boot/reload with loopback unavailable is not promised.
 
-As Junior, open **Private account security review** for Avery Marlowe. Compare the client's access requirements, authentication settings and third-party app grants, and distinguish a denied sign-in from a confirmed compromise. Submit four findings and two supporting records. Then open Harbor Vale Logistics' **Customer data breach**. Correlate identity and export logs, establish the actual transfer scope, and choose targeted containment. Submit five findings and two supporting records.
+## Save preservation
 
-Next complete the Security update rollout, then Campus network incident and Rogue automation incident. Five primary completions promote the player to Senior Analyst; seven finish the campaign. Maximum rewards in order are $400, $550, $800, $1,100, $1,200, $1,600 and $2,100. Final hints reveal solutions without submitting.
+Continue Game restores the journal in the same browser profile and origin (scheme, hostname and port). localhost and 127.0.0.1 are different origins, as are ports 5173 and 4173. Use a separate browser profile for a fresh demonstration rather than clearing a valuable save. New Game/Restart requires confirmation when a save exists and replaces it. Do not use private browsing for a campaign you want to preserve. Older builds cannot read new v3 journals; use a separate profile to test older commits. No server-side save. If the game reports storage unavailable, keep the tab open; progress may only survive in memory.
 
-**Continue Game** restores progress on the same browser and origin. **Restart** replaces the campaign after confirmation. The dashboard displays completed job results, position, available jobs and the shared financial ledger.
+## Hands-on campaign
 
-## Prototype rules
+Start as an Intern with $1,000. Read the client ticket, inspect records in the relevant applications, make targeted changes and preserve legitimate services. Use the optional beginner tutorial on Job 1. Verify & file runs free checks, retains successful checks until affected by a change, and requires a current final verification before filing. The displayed settlement preview is derived from the actual reducer. Paid hints are optional and progressively specific. A failed mandatory check in operations-mode produces a failed report (score capped at 59); the base penalty is 30% of the original reward, capped by remaining funds. Correct mistakes before filing; failed reports can be retried while funds remain. The patching job has its own deployment and scoring mechanics. Historical questionnaire campaigns retain their original report mechanics.
 
-Start as an Intern with $1,000 and 0 reputation. Northline's original conclusions contribute 50 points, citations 30 and file impact 20. Exceptional (95+) and successful (80+) reports pay a proportional share of the job maximum. Partial (60+) pays 35%. These outcomes close the job. Failed reports cost up to 30% and may be revised while funds remain. Bankruptcy at $0 ends the campaign. Reputation is independent of career advancement.
+| Job | Career | New campaign base maximum |
+|---|---|---:|
+| After-hours access | Intern | $300 |
+| Guest network exposure | Intern | $420 |
+| Private account security review | Junior | $600 |
+| Customer data breach | Junior | $800 |
+| Security update rollout | Junior | $950 |
+| Campus network incident | Senior Analyst | $1,250 |
+| Rogue automation incident | Senior Analyst | $1,600 |
 
-## Engine extension contracts
+Two Intern jobs promote to Junior, three Junior jobs promote to Senior Analyst, and completing both advanced jobs wins the campaign. One plaque per completed career tier. The original assignment is always available when eligible; optional competing contract terms lock on acceptance, do not pay upfront, and remain subject to authoritative report settlement. Reputation affects offers, not promotion. Bankruptcy at zero funds ends the campaign; confirmed restart replaces it.
 
-- `src/jobs.ts` defines the job schema, validated catalog, prerequisites and career requirements. Add fictional JSON jobs with stable unique IDs, validated objectives, evidence, hints and reward configuration. For a different simulation type, extend the discriminated job definition with its own objective data, validation, deterministic evaluator and UI; do not make it use investigation-specific evidence fields.
-- `careers` configures position ordering and number of completed player jobs required at each position. `eligibleJobs` enforces prerequisites and career rank, and `careerFor` counts unique known player job IDs. Assistant assignments use a separate completion count.
-- `src/game.ts` owns the authoritative transitions and ledger. All new job actions carry a job ID; the globally increasing attempt ID prevents stale report submissions. Assistant purchases and income use `applyTransaction` from validated reducer actions with unique stable transaction IDs. No UI may directly change the balance.
-- A promotion is observable by comparing the previous and next career in a validated transition. Future plaque awards should use stable career IDs and idempotent state updates; placement remains a separate UI concern. Contract eligibility may consume career and reputation independently.
-- `src/save.ts` retains the historical browser storage slot but writes schema version 2. V1 action histories migrate to explicitly scoped Northline events; version 2 replays the complete campaign. Unknown or invalid saves are rejected. Migration is persisted on the next accepted action. Historical job definitions and economic rules must remain stable or gain an explicit save migration. Clearing site data removes the campaign.
+## Office and assistants
 
-The campaign contains two Intern, three Junior and two Senior Analyst jobs. Older two-job saves continue into Junior investigations.
+Use Office management to visit the wider office, Return to workstation to sit down, and Expand computer for a larger live workspace. Office also opens the dedicated studio. Buy/equip cosmetic items and place/move/remove earned plaques using pointer or arrow keys. Cosmetics never affect job rules. The shared ledger tracks purchases and reports.
 
-## Assistants
+New campaigns hire Kit for $500 (65 base active seconds) or Dev for $850 (45 base active seconds). Assistants rotate completed lower-rank jobs, with a base payout fraction of 11% and existing difficulty/career duration factors; they do not complete player assignments. Visible campaign play advances the clock; menu, hidden tab and closed browser earn nothing. Existing v1/v2 saves retain historical prices and payout rules (Kit $250, Dev $600, historical 10%). See ECONOMY-BALANCING.md for exact policy and analytical assumptions.
 
-On the dashboard, expand **Assistants** to hire Kit ($250) or Dev ($600) once per campaign. An Intern can hire early; the employee stays idle until a previously completed job is below the player's rank. Employees automatically rotate eligible jobs, independently of player reports. Their earnings only change the balance and ledger. An exact-balance hire ends the campaign.
+## Demonstration checklist
 
-Initial tuning is in `src/assistants.ts`. Kit covers Intern jobs; Dev covers up to Junior once the player has surpassed that rank. Base durations are 60 and 40 active seconds respectively. Developing jobs take 1.25× as long; higher career tiers multiply the base by rank plus one. Payouts are 10% of the job's maximum reward, rounded to whole dollars. The employee panel shows the current assignment, remaining seconds, payout and completion count.
+Rehearse clean startup and same-origin Continue Game. Show a client ticket, inspect an actual tool, make and correct a mistake, run free verification, file a report, compare the ledger, switch office views, and reload. Complete all seven jobs for a full rehearsal, including promotions, plaques, victory and completed-save reload. Test bankruptcy/restart separately. Human 20–40 minute target requires a timed owner run; automated browser scripts use known answers and an accelerated clock. See PR #87 for exact-head results, screenshot evidence and limitations. See RELEASE-AUDIT.md for educational scope, provenance and unresolved event requirements.
+ 
+## Developer contracts
 
-Time advances in whole seconds during visible campaign play. The menu, hidden tab and closed browser earn nothing. Reload and Continue resume the saved whole-second checkpoint. Repeated progress updates replace the trailing time window in the save journal. Existing saves without employee actions start with an empty employee inventory; historical hires and assignments are replayed.
-
-## Office studio
-
-Use **Office** from campaign navigation. Buy and equip cosmetics with the shared ledger, or place, drag, move with arrow keys and remove earned plaques without a charge. Active investigations and patching resume after leaving the office; assistant work continues during visible play. The fifth job, Security update rollout, follows the corporate breach. Complete it to earn the Junior plaque and unlock Senior Analyst. Finish both advanced jobs for the final plaque. See `src/office.integration.md` for the event contract.
-
-## Seven-job save compatibility
-
-Valid v1 and v2 action journals replay in the existing storage slot. Five-job saves earn the same two plaques, preserve placements, balances, transaction IDs and in-flight assistant tasks, and open the university at Senior Analyst rank. The optional validated `legacyWorkThrough` index marks pre-expansion entries. These entries use the old assistant career cap (Junior) so past payouts, timing and purchases cannot be reinterpreted. New entries use the expanded eligibility; clock compaction cannot cross the boundary. New campaigns start with boundary zero. Historical prices, rewards and authored hints remain unchanged. Older builds cannot safely replay newly expanded journals; use a separate browser profile for downgrade testing.
-
-Bankruptcy uses the authoritative zero-balance terminal state. The cutscene can be skipped or bypassed by reduced-motion preference. Reload restores terminal status immediately; only confirmed restart replaces the journal.
-
-## Company contracts
-Compare deterministic company offers for unlocked jobs. Accepting locks terms, no upfront payment; original assignments remain available, failed reports retain accepted terms and base penalties, successful settlement uses one authoritative ledger entry. See src/contracts/INTEGRATION.md.
-
-## Campaign victory
-Completing all seven primary jobs shows the campaign summary with final position, balance, reputation, plaques and employee count. Return to office or restart with confirmation. Bankruptcy takes precedence over victory.
+See SIMULATION-CONTRACT.md and REFINED-INTEGRATION.md for stable controlled interfaces and journal semantics. game.ts is the authoritative reducer/ledger, save.ts preserves versioned journal replay, economy/policy.ts selects the historical or revised policy, and operations/runtime.ts owns current verification. Do not mutate prices or historical event semantics without explicit versioning. The old storage key night-shift.campaign.v1 is intentional; new campaigns use envelope v3/economyVersion 2, historical v1/v2 use policy 1. Historical work-time boundaries preserve earlier assistant behavior. No second wallet, save or progression system.

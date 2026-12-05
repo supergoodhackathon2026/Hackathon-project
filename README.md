@@ -1,15 +1,10 @@
-# Hackathon-project
+# Night Shift
 
-Shared workspace for our hackathon team.
+A seven-job, local-first fictional cybersecurity career game using React, TypeScript and Vite. Work through hands-on security investigations, earn promotions, manage a simulated office and complete the campaign. No live security operations or runtime AI provider.
 
-## GitHub integration test
+- [Local startup, production demonstration and save preservation](PLAY.md)
+- [Integration contract](REFINED-INTEGRATION.md)
+- [Economy policy and analysis](ECONOMY-BALANCING.md)
+- [Educational accuracy and release audit](RELEASE-AUDIT.md)
 
-This README was updated through ChatGPT to verify repository write access.
-
-## Project status
-
-The initial playable build contains one beginner cybersecurity investigation.
-
-## Play the initial build
-
-See [PLAY.md](PLAY.md) for local startup, controls, scoring and save behavior.
+Use the exact owner-approved commit in the cumulative review PR for testing. Main and older frozen playtests are not automatically updated. No public deployment or judging compliance is implied.
