@@ -2,7 +2,9 @@ import {describe,it,expect} from "vitest";
 import {initial,transition,type Action} from "../game";
 import {restore} from "../save";
 import {jobs} from "../jobs";
-import {historicalPolicy,revisedPolicy} from "./policy";
+import {historicalPolicy,revisedPolicy,policyForEnvelope} from "./policy";
+import {generateOffers,initialContracts} from "../contracts/contracts";
+import {economyAdapter} from "./adapter";
 import {simulate,scenarios} from "./analysis";
 import type {Action as PatchAction} from "../simulations/patching/model";
 
@@ -38,11 +40,29 @@ describe("economic audit",()=>{
    expect(restore({version:2,id:"historical-audit",legacyWorkThrough:0,events})).toEqual(state);
   }
  });
+ it("preserves historical purchase, hire, accepted quote and hint journal",()=>{
+  let state=initial();const events:Action[]=[];
+  const send=(event:Action)=>{const next=transition(state,event);expect(next).not.toBe(state);state=next;events.push(event);};
+  send({type:"buyCosmetic",cosmeticId:"desk-carbon"});
+  send({type:"hire",employeeId:"kit"});
+  const a=economyAdapter(historicalPolicy);
+  const quote=generateOffers(state,initialContracts(),a.jobs,a.companies).find(o=>o.companyId==="fieldstone")!;
+  send({type:"acceptContract",jobId:quote.jobId,offerId:quote.id,quotedMaxReward:quote.maxReward,experience:"operations-v1"});
+  expect(state.contracts.accepted?.maxReward).toBe(420);
+  send({type:"hint",jobId:quote.jobId,index:0,revision:state.operations!.revision});
+  expect(state.balance).toBe(605);
+  const envelope={version:2,id:"historical-mixed",experience:"operations-v1",legacyWorkThrough:0,events};
+  expect(policyForEnvelope(envelope)).toBe(historicalPolicy);
+  const restored=restore(JSON.parse(JSON.stringify(envelope)));
+  expect(restored).toEqual(state);expect(restored.office.ownedCosmeticIds).toContain("desk-carbon");expect(restored.hints).toBe(1);
+  expect(restored.assistants[0].task).toBeNull();
+  expect(restored.ledger.map(t=>t.amount)).toEqual([1000,-120,-250,-25]);
+ });
  it("prints the reproducible 20/30/40-minute comparison",()=>{
   for(const minutes of [20,30,40] as const){
    for(const [name,scenario] of Object.entries(scenarios)){
     const o=simulate(historicalPolicy,{minutes,...scenario}),n=simulate(revisedPolicy,{minutes,...scenario});
-    console.log("ECONOMY_AUDIT",JSON.stringify({minutes,name,oldBalance:o.balance,newBalance:n.balance,oldJobIncome:o.earned,newJobIncome:n.earned,oldAssistantIncome:o.income,newAssistantIncome:n.income,oldHints:o.hintSpend,newHints:n.hintSpend,oldFailures:o.failedSpend,newFailures:n.failedSpend,oldHires:o.hireSpend,newHires:n.hireSpend,oldCosmetics:o.cosmeticSpend,newCosmetics:n.cosmeticSpend,oldSkipped:o.skipped,newSkipped:n.skipped,oldCompleted:o.completed,newCompleted:n.completed}));
+    console.log("ECONOMY_AUDIT",JSON.stringify({minutes,name,oldBalance:o.balance,newBalance:n.balance,oldJobIncome:o.earned,newJobIncome:n.earned,oldAssistantIncome:o.income,newAssistantIncome:n.income,oldHints:o.hintSpend,newHints:n.hintSpend,oldFailures:o.failedSpend,newFailures:n.failedSpend,oldHires:o.hireSpend,newHires:n.hireSpend,oldCosmetics:o.cosmeticSpend,newCosmetics:n.cosmeticSpend,oldSkipped:o.skipped,newSkipped:n.skipped,oldCompleted:o.completed,newCompleted:n.completed,oldWorkers:o.workers,newWorkers:n.workers}));
    }
   }
  });
