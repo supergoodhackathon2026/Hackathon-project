@@ -19,10 +19,16 @@ try{
  await report.waitFor();
  const ids=await choose.locator("option").evaluateAll(options=>options.map(o=>o.value));
  const actual=[];
+ const saved=await page.evaluate(()=>sessionStorage.getItem("rd4-debrief-test-journals"));
+ const ledger=await page.getByLabel("Fixture ledger").textContent();
+ assert.ok(saved&&ledger);
  for(const id of ids){
   await choose.selectOption(id);
   const before=await page.getByLabel("Fixture result").innerText(),result=JSON.parse(before);
   assert.ok((await report.innerText()).includes(result.tier));
+  await report.getByRole("heading",{name:"Improve next time"}).waitFor();
+  assert.equal(await page.getByLabel("Fixture ledger").textContent(),ledger);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem("rd4-debrief-test-journals")),saved);
   await report.locator("summary").focus();await page.keyboard.press("Enter");
   assert.ok(await report.locator("details").evaluate(el=>el.open));
   assert.equal(await page.getByLabel("Fixture result").innerText(),before);
@@ -35,10 +41,15 @@ try{
   await report.screenshot({path:dir+"/"+id+".png"});
   actual.push({id,score:result.score,tier:result.tier,settlement:result.delta});
  }
- await page.reload();await choose.selectOption("breach-047");
+ await choose.selectOption("breach-047");
  const before=await page.getByLabel("Fixture result").innerText();
+ await page.reload();await choose.selectOption("breach-047");
+ assert.equal(await page.getByLabel("Fixture result").innerText(),before);
+ assert.equal(await page.getByLabel("Fixture ledger").textContent(),ledger);
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem("rd4-debrief-test-journals")),saved);
  await page.setViewportSize({width:390,height:844});
- assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Mobile horizontal overflow");
+ const geometry=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth,overflow:[...document.querySelectorAll("body *")].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>e.tagName+"."+e.className).slice(0,15)}));
+ assert.ok(geometry.scroll<=geometry.width+1,"Mobile horizontal overflow: "+JSON.stringify(geometry));
  await report.screenshot({path:dir+"/mobile-breach.png"});
  assert.equal(await page.getByLabel("Fixture result").innerText(),before);
  assert.deepEqual(errors,[]);
