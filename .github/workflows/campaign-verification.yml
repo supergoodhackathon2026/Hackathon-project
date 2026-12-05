@@ -103,3 +103,8 @@ jobs:
         run: |
           $env:OFFICE_PLAYWRIGHT_MODULE = "$env:RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs"
           node scripts/production-preview.mjs
+      - name: Verify documented npm.cmd CLI development and production first-job access
+        shell: pwsh
+        run: |
+          $env:OFFICE_PLAYWRIGHT_MODULE = "$env:RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs"
+          node scripts/documented-startup.mjs

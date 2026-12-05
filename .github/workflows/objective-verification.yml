@@ -1,7 +1,7 @@
 name: Objective verification persistence
 on:
   pull_request:
-    branches: [integration/hands-on-playtest-1, integration/hands-on-playtest-2]
+    branches: [integration/hands-on-playtest-1, integration/hands-on-playtest-2, integration/refined-playtest-1]
     paths:
       - 'src/operations/**'
       - 'src/workstation/desktop/**'
