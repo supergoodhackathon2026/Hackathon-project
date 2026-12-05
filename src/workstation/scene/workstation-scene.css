@@ -278,3 +278,7 @@
 .ws-scene .ws-monitor-stand i{height:48%;left:0;right:0;bottom:0;background:var(--hf-stand-art) center bottom / contain no-repeat;box-shadow:none;border-radius:0;filter:drop-shadow(1px 3px 2px #0d1319a0)}
 .ws-scene[data-monitor="amber"] .ws-monitor-stand i{background:var(--hf-stand-art) center bottom / contain no-repeat;filter:sepia(.6) saturate(.8) brightness(1.12) drop-shadow(1px 3px 2px #0d1319a0)}
 .ws-scene[data-monitor="ultrawide"] .ws-monitor-stand i{background:linear-gradient(150deg,#a1a9a8,#343f45 36%,#1e282d);height:24%;left:2%;right:2%;border-radius:3px;box-shadow:1px 4px 6px #11181c90,inset 0 1px #d5dadd60;filter:none}
+
+/* The older variant-specific backgrounds have higher specificity than the base tower.
+   Apply the actual atlas to both variants, not just its decoded variable. */
+.ws-scene[data-computer="neon"] .ws-computer,.ws-scene[data-computer="retro"] .ws-computer{background-image:var(--hf-tower-atlas,var(--ws-tower-art));background-color:transparent;background-size:300% 100%;background-position:var(--hf-tower-cell) 100%;background-repeat:no-repeat;border:0;box-shadow:none}

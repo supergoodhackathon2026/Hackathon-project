@@ -56,6 +56,7 @@ try{
        const art=visible('.office-scene')??visible('.ws-scene');if(art){const key=art.classList.contains('office-scene')?'--room-art':'--ws-room-art';const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(m){const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();result.roomImage={width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{result.roomImage={loaded:false};}}}
        
        if(art){const wide=art.classList.contains('office-scene');const props=wide?['--hf-display-atlas','--hf-tower-atlas','--hf-chair-atlas']:['--hf-tower-atlas','--hf-display-atlas','--ws-keyboard-art','--ws-mouse-art','--hf-stand-art','--ws-desk-material'];result.fidelityAssets=await Promise.all(props.map(async key=>{const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(!m)return {key,loaded:false};const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();return {key,width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{return {key,loaded:false};}}));}
+       if(art?.classList.contains('ws-scene')){const tower=art.querySelector('.ws-computer');const style=getComputedStyle(tower);const sheet=getComputedStyle(art).getPropertyValue('--hf-tower-atlas').trim();const position=art.dataset.computer==='retro'?'100%':art.dataset.computer==='neon'?'50%':'0%';result.towerArtwork={applied:style.backgroundImage===sheet,position:style.backgroundPositionX,expected:position};}
        const shop=visible('.office-cosmetic-grid');if(shop)result.shopArtwork=[...shop.querySelectorAll('.office-swatch>span')].map(e=>getComputedStyle(e).backgroundImage!=='none');
        return result;
      });
@@ -66,6 +67,7 @@ try{
        if(name==='plaques'||name==='premium-office'){assert.ok(data.plaqueLabels?.length>0,JSON.stringify(data));assert.ok(data.plaqueLabels.every(p=>p.fits),'Plaque title exceeds frame: '+JSON.stringify(data.plaqueLabels));}
        if(data.roomImage){assert.equal(data.roomImage.loaded,true,JSON.stringify(data));assert.ok(data.roomImage.width>=768);}
        if(data.fidelityAssets){assert.ok(data.fidelityAssets.every(a=>a.loaded),JSON.stringify(data.fidelityAssets));}
+       if(data.towerArtwork){assert.ok(data.towerArtwork.applied,JSON.stringify(data.towerArtwork));assert.equal(data.towerArtwork.position,data.towerArtwork.expected);}
        if(name.startsWith('shop')){assert.ok(data.shopArtwork?.length===3&&data.shopArtwork.every(Boolean),JSON.stringify(data));}
        if(['dashboard','normal','identity','network','expanded','verification','premium-seated'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
      await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
