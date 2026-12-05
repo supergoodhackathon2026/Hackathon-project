@@ -19,6 +19,8 @@ import {promotionProgress} from "./operations/orientation";
 import {clientBriefings} from "./operations/clientBriefings";
 import {economyAdapter} from "./economy/adapter";
 import {policyFor} from "./economy/policy";
+import {deriveAchievements} from "./recognition/achievements";
+import {AchievementCollection,RecognitionNotice,RecognitionAnnouncement,useRecognition,RecognitionSummary} from "./recognition/Recognition";
 import "./style.css";
 
 function App() {
@@ -31,6 +33,9 @@ function App() {
   const routeScope=campaign?.id+"/"+state?.attempt;
   const selectedApplication=applicationRoute.scope===routeScope?applicationRoute.id:null;
   const menu = !state || (screen === "menu" && state.balance > 0);
+  const achievements=state?deriveAchievements(state):[];
+  const recognition=useRecognition(campaign?.id??null,achievements,!menu&&!confirm);
+  const recognitionNotice=<RecognitionNotice {...recognition}/>;
   const economy=economyAdapter(policyFor(state?.economyVersion??1));
   const job = economy.findJob(state?.activeJobId ?? null) ?? economy.findJob(northline.id)!;
   const offersCatalogue=economy.jobs.map(j=>campaign?.experience && clientBriefings[j.id]?{...j,briefing:clientBriefings[j.id].briefing}:j);
@@ -66,6 +71,7 @@ function App() {
             : state.career + " / " + money(state.balance)}
         </span>
       </header>
+      <RecognitionAnnouncement items={recognition.items}/>
       <main className={!menu && campaign?.experience && !confirm ? "live-campaign" : undefined}>
         {warning && (
           <p role="status" className="notice">
@@ -129,7 +135,7 @@ function App() {
             </aside>
           </div>
         ) : (
-          <CampaignFrame key={campaign!.id} enabled={!!campaign?.experience && screen!=="office"} state={state} act={a=>void update(a)}>
+          <CampaignFrame key={campaign!.id} enabled={!!campaign?.experience && screen!=="office"} state={state} act={a=>void update(a)} recognition={recognitionNotice}>
             {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
               {screen !== "dashboard" && (
@@ -198,7 +204,9 @@ function App() {
                   {state.career === "Junior" && <p role="status">Promoted to Junior. {promotionProgress(state).completed} / {promotionProgress(state).required} Junior jobs completed toward Senior Analyst promotion.</p>}
                   {state.career === "Senior Analyst" && <p role="status">Promoted to Senior Analyst.</p>}
                   {state.career === "Senior Analyst" && !campaignComplete(state) && <p>{promotionProgress(state).completed} / {promotionProgress(state).required} Senior Analyst jobs completed toward campaign completion.</p>}
+                  <div className="nsr-progress"><progress value={promotionProgress(state).completed} max={promotionProgress(state).required} aria-label="Current career level progress"/><span>{promotionProgress(state).completed} / {promotionProgress(state).required} assignments</span></div>
                 </section>
+                <AchievementCollection achievements={achievements}/>
                 {state.activeJobId && (
                   <section className="panel">
                     <p className="eyebrow">{state.status === "active" ? "Active job" : "Latest filed report"}</p>
@@ -217,16 +225,16 @@ function App() {
                   <>
                     {contractNotice && <p role="status">{contractNotice}</p>}
                     {campaignComplete(state) ? (
-                      <><CampaignVictory career={state.career} balance={state.balance} reputation={state.reputation} completedJobs={state.completed.length} earnedPlaques={state.office.plaques.map(p=>p.title)} assistantCount={state.assistants.length} onReturnToOffice={()=>setScreen("office")} onRestart={restart} /></>
+                      <><CampaignVictory career={state.career} balance={state.balance} reputation={state.reputation} completedJobs={state.completed.length} earnedPlaques={state.office.plaques.map(p=>p.title)} assistantCount={state.assistants.length} onReturnToOffice={()=>setScreen("office")} onRestart={restart} recognition={<RecognitionSummary achievements={achievements}/>} /></>
                     ) : <ContractBoard context={state} contracts={state.contracts} catalog={offersCatalogue} config={economy.companies} onAction={action => void selectContract(action)} />}
                   </>
                 )}
                 <section className="panel">
                   <p className="eyebrow">Completed assignments</p>
                   {state.office.plaques.length > 0 && <p role="status">Earned plaques: {state.office.plaques.map(p => p.title).join(", ")}. <button onClick={() => setScreen("office")}>View office</button></p>}
-                  {state.completed.map(id => (
-                    <p key={id}>{findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100{state.reports[id]?.contract && <> · {state.reports[id]?.contract?.companyName} · Maximum {money(state.reports[id]!.contract!.maxReward)}</>}</p>
-                  ))}
+                  <ul className="nsr-assignments">{state.completed.map(id => (
+                    <li key={id}><strong>{findJob(id)?.title}</strong><span>{state.reports[id]?.tier} · {state.reports[id]?.score}/100</span>{state.reports[id]?.contract && <small>{state.reports[id]?.contract?.companyName} · Maximum {money(state.reports[id]!.contract!.maxReward)}</small>}</li>
+                  ))}</ul>
                 </section>
                 <Staff state={state} hire={employeeId => void update({ type: "hire", employeeId })} />
                 <details className="panel">

@@ -7,7 +7,7 @@ import {WorkstationPowerGate} from "../workstation/presentation/Presentation";
 import {Office} from "../OfficeView";
 import type {Action,State} from "../game";
 
-export function CampaignFrame({enabled,state,act,children}:{enabled:boolean;state:State;act:(a:Action)=>void;children:ReactNode}) {
+export function CampaignFrame({enabled,state,act,children,recognition}:{enabled:boolean;state:State;act:(a:Action)=>void;children:ReactNode;recognition?:ReactNode}) {
   const [view,setView]=useState<WorkstationView>("seated");
   const [phase,setPhase]=useState<"starting"|"ready">("starting");
   const [settings,setSettings]=useState(DEFAULT_AUDIO);
@@ -29,12 +29,12 @@ export function CampaignFrame({enabled,state,act,children}:{enabled:boolean;stat
     audio.current.setSettings(value);
     if(!value.muted)void audio.current.unlock().then(ready=>{if(ready)audio.current?.play("application");});
   }
-  if(!enabled||state.balance<=0)return <>{children}</>;
+  if(!enabled||state.balance<=0)return <>{recognition}{children}</>;
   return <WorkstationViews view={view} onViewChange={setView} appearance={mapWorkstationAppearance(state.office)}
-    officeContent={<Office balance={state.balance} office={state.office} act={act} economyVersion={state.economyVersion}/>}>
+    officeContent={<>{view==="office"&&recognition}<Office balance={state.balance} office={state.office} act={act} economyVersion={state.economyVersion}/></>}>
     <WorkstationPowerGate phase={phase} autoAdvanceMs={650} onContinue={()=>setPhase("ready")}>
-      <div className="live-monitor">{children}
-        <details className="panel"><summary>Workstation sound</summary><AudioControls settings={settings} onChange={changeAudio}/></details>
+      <div className="live-monitor">{view!=="office"&&recognition}{children}
+        <details className="panel nsr-settings"><summary>Workstation sound</summary><AudioControls settings={settings} onChange={changeAudio}/><dl className="nsr-settings-note"><div><dt>Motion</dt><dd>Follows your operating system or browser reduced-motion preference.</dd></div><div><dt>Display</dt><dd>Use Office management, Return to workstation or Expand computer above.</dd></div><div><dt>Guidance</dt><dd>Client instructions and supervisor hints are available within assignments. Hints retain their existing prices.</dd></div><div><dt>Local save</dt><dd>Your campaign is saved locally by the existing campaign system. Restart replaces the campaign; achievement recognition follows that campaign.</dd></div></dl></details>
       </div>
     </WorkstationPowerGate>
   </WorkstationViews>;
