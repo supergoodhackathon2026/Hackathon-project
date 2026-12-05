@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import './workstation-scene.css';
 
-export type WorkstationMaterial = 'laminate' | 'walnut' | 'oak';
+export type WorkstationMaterial = 'laminate' | 'walnut' | 'oak' | 'carbon' | 'white';
 export type WorkstationLighting = 'neutral' | 'warm' | 'cool';
 export interface WorkstationPlaque {
   id: string;
@@ -13,7 +13,11 @@ export interface WorkstationPlaque {
 export interface WorkstationAppearance {
   desk?: WorkstationMaterial;
   lighting?: WorkstationLighting;
-  monitor?: 'standard' | 'premium';
+  monitor?: 'standard' | 'premium' | 'ultrawide' | 'amber';
+  computer?: 'classic' | 'neon' | 'retro';
+  chair?: 'mesh' | 'leather' | 'violet';
+  wall?: 'slate' | 'sage' | 'midnight';
+  decoration?: 'plants' | 'lamp' | 'books';
   plant?: boolean;
   plaques?: readonly WorkstationPlaque[];
 }
@@ -37,8 +41,9 @@ function Keyboard() {
 
 /** Presentational, offline-first seated camera. Mount functional React applications as children. */
 export function WorkstationScene({ children, appearance = {}, expanded = false, onExpandedChange }: WorkstationSceneProps) {
-  const { desk = 'laminate', lighting = 'neutral', monitor = 'standard', plant = true, plaques = [] } = appearance;
+  const { desk = 'laminate', lighting = 'neutral', monitor = 'standard', computer = 'classic', chair = 'mesh', wall = 'slate', decoration, plant = true, plaques = [] } = appearance;
   return <section className="ws-scene" data-desk={desk} data-lighting={lighting} data-monitor={monitor}
+    data-computer={computer} data-chair={chair} data-wall={wall} data-decoration={decoration ?? (plant ? 'plants' : 'none')}
     data-expanded={expanded} aria-label="Cybersecurity workstation">
     <div className="ws-wall" aria-hidden="true">
       <div className="ws-wall-panel" />
@@ -55,13 +60,16 @@ export function WorkstationScene({ children, appearance = {}, expanded = false, 
     <div className="ws-desk" aria-hidden="true" />
     <div className="ws-monitor-stand" aria-hidden="true"><i /></div>
     <div className="ws-computer" aria-hidden="true"><i /><i /><i /></div>
-    {plant && <div className="ws-plant" aria-hidden="true"><i /><i /><i /><i /><b /></div>}
+    {(decoration === 'plants' || (decoration === undefined && plant)) && <div className="ws-plant" aria-hidden="true"><i /><i /><i /><i /><b /></div>}
+    {decoration === 'lamp' && <div className="ws-lamp" aria-hidden="true"><i /><b /><em /></div>}
+    {decoration === 'books' && <div className="ws-reference-stack" aria-hidden="true"><i /><i /><i /></div>}
     <div className="ws-monitor">
       <div className="ws-screen" role="region" aria-label="Computer display" tabIndex={0}>
         {children}
       </div>
       <div className="ws-monitor-chin" aria-hidden="true"><span>NIGHT SHIFT</span><i /></div>
     </div>
+    <div className="ws-chair-edge" aria-hidden="true" />
     <div className="ws-desk-pad" aria-hidden="true" />
     <Keyboard />
     <div className="ws-mouse" aria-hidden="true"><i /></div>
