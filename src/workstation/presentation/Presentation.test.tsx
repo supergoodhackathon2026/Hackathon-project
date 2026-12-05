@@ -1,0 +1,13 @@
+import { renderToStaticMarkup } from 'react-dom/server';
+import { describe, expect, it } from 'vitest';
+import { WorkstationPowerGate, WorkstationNotices, ClientCommunications, JobFeedbackPanel, CompletionSummary, CareerRecognitionPanel } from './Presentation';
+const noop=()=>{};
+describe('controlled optional presentation',()=>{
+ it('keeps children mounted and inert only while startup or lock is active',()=>{
+  for(const phase of ['starting','locked','ready'] as const){const html=renderToStaticMarkup(<WorkstationPowerGate phase={phase} onContinue={noop}><button>Live tool</button></WorkstationPowerGate>);expect(html).toContain('Live tool');expect(html.includes('inert=""')).toBe(phase!=='ready');expect(html.includes('Skip startup')).toBe(phase==='starting');expect(html.includes('Unlock workstation')).toBe(phase==='locked');}
+ });
+ it('renders only supplied notification content',()=>{const html=renderToStaticMarkup(<WorkstationNotices notices={[{id:'a',tone:'warning',title:'Review',message:'Example'}]} onDismiss={noop}/>);expect(html).toContain('Dismiss Review');expect(html).toContain('data-tone="warning"');});
+ it('shows supplied ticket and does not invent content for an unknown selection',()=>{const tickets=[{id:'a',organization:'Example',contact:'Analyst',title:'Review',summary:'Incident',priority:'urgent' as const,requirements:['Maintain service'],constraints:['Local only'],objectives:['Check records']}];expect(renderToStaticMarkup(<ClientCommunications tickets={tickets} selectedId="a" onSelect={noop} onOpen={noop}/>)).toContain('Maintain service');expect(renderToStaticMarkup(<ClientCommunications tickets={tickets} selectedId="missing" onSelect={noop}/>)).toContain('Select a client ticket');});
+ it('uses supplied readiness without recalculating objectives',()=>{const html=renderToStaticMarkup(<JobFeedbackPanel feedback={{status:'issues',objectives:[{id:'x',title:'Example',status:'achieved'}],concerns:['Review'],services:[],evidenceStatus:'Retained',readyToSubmit:false}} onSubmit={noop}/>);expect(html).toContain('Verified with unresolved issues');expect(html).toContain('disabled=""');});
+ it('displays authoritative completion values and optional recognition',()=>{expect(renderToStaticMarkup(<CompletionSummary details={{outcome:'Complete',clientSatisfaction:'Satisfied',improvements:[],concerns:[],compensation:'400 credits',reputationChange:'+2',educationalFeedback:'Review evidence'}}/>)).toContain('400 credits');expect(renderToStaticMarkup(<CareerRecognitionPanel recognition={{title:'Junior',description:'Example',tools:['Identity'],plaqueLabel:'Intern completion'}} onContinue={noop}/>)).toContain('Continue / skip recognition');});
+});
