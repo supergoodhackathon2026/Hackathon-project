@@ -44,3 +44,5 @@
 .ns-inspector{background:#152630;padding:10px}.ns-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.75rem;margin-top:8px!important}
 .ns-legend span:nth-child(2){color:#ffb6a7}.ns-topology .ns-count{font-size:.78rem}
 .ns-zones{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}.ns-zones div{background:#1a303e;padding:6px;font-size:.75rem}.ns-connections{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+
+.ns-line-permitted{stroke:#9ae5aa;stroke-width:4px}.ns-line-blocked{stroke:#f7bf73;stroke-width:4px;stroke-dasharray:8 3}.ns-line-isolated{stroke:#ffb6a7;stroke-dasharray:6 4}.ns-traffic{margin-top:12px}.ns-traffic-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:5px}.ns-traffic-buttons button{display:grid;text-align:left;gap:3px;font-size:.78rem}.ns-traffic-buttons small[data-allowed=true]{color:#a9efb6}.ns-traffic-buttons small[data-allowed=false]{color:#ffb6a7}
