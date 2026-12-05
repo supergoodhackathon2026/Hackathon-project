@@ -12,7 +12,8 @@ try{
  for(let i=0;i<100;i++){try{if((await fetch(origin)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
  browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
  page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"reduce"});
- const errors=[],external=[];
+ const errors=[],external=[],completedRequests=[];
+ page.on("requestfinished",request=>{if(request.url().startsWith(origin))completedRequests.push(request.sizes().then(size=>({url:request.url(),bytes:size.responseBodySize})).catch(()=>null));});
  page.on("pageerror",e=>errors.push(e.message));
  page.on("request",r=>{if(!r.url().startsWith(origin)&&!r.url().startsWith("data:"))external.push(r.url());});
  page.on("dialog",d=>d.accept());
@@ -48,16 +49,17 @@ try{
        for(const s of ['.office-monitor','.office-floor','.office-wall','.office-chair','.ws-monitor','.ws-screen','.wsv-office-decor','.ws-views','.mast']){const el=visible(s);if(el)result[s]={...rect(el),...clipping(el)};}
        const screen=visible('.ws-screen');if(screen){const b=screen.getBoundingClientRect();result.screenHits=[.15,.5,.85].flatMap(x=>[.15,.5,.85].map(y=>{const hit=document.elementFromPoint(b.left+b.width*x,b.top+b.height*y);return !!hit&&screen.contains(hit);}));}
        const art=visible('.office-scene')??visible('.ws-scene');if(art){const key=art.classList.contains('office-scene')?'--room-art':'--ws-room-art';const value=getComputedStyle(art).getPropertyValue(key).trim();const m=value.match(/^url\((.*)\)$/s);if(m){const img=new Image();img.src=m[1].trim().replace(/^['\"]|['\"]$/g,'');try{await img.decode();result.roomImage={width:img.naturalWidth,height:img.naturalHeight,loaded:true};}catch{result.roomImage={loaded:false};}}}
-       const resources=performance.getEntriesByType('resource');result.resourceTiming={count:resources.length,transferredBytes:resources.reduce((n,r)=>n+r.transferSize,0)};
+       
        return result;
      });
+     const requests=(await Promise.all(completedRequests)).filter(Boolean);data.localResponses={count:requests.length,bodyBytes:requests.reduce((n,r)=>n+r.bytes,0)};
      geometry.push({name,width,height,...data});
      if(!baseline){assert.ok(data.documentWidth<=width+1,'document overflow '+name+' '+width);
        if(['office','upgraded-office','plaques','premium-office'].includes(name)){assert.ok(data['.office-monitor']?.visibleFraction>.98,JSON.stringify(data));const monitor=data['.office-monitor'],chair=data['.office-chair'];assert.ok(chair.y>=monitor.y+monitor.height*.78-1,'Chair overlaps screen: '+JSON.stringify(data));}
        if(selector){assert.equal(data.roomImage?.loaded,true,JSON.stringify(data));assert.deepEqual([data.roomImage.width,data.roomImage.height],[768,512]);}
        if(['dashboard','normal','identity','network','expanded'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
      await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
-     console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,roomImage:data.roomImage,resources:data.resourceTiming,documentWidth:data.documentWidth}));
+     console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,roomImage:data.roomImage,responses:data.localResponses,documentWidth:data.documentWidth}));
    }
    await page.setViewportSize({width:1366,height:768});
  }
@@ -100,7 +102,7 @@ try{
  const plaque=page.getByRole("button",{name:"Intern completion plaque, drag or use arrow keys to move"});
  const left=await plaque.evaluate(el=>el.style.left);await plaque.focus();await page.keyboard.press("ArrowRight");
  await page.waitForFunction(before=>document.querySelector(".office-plaque")?.style.left!==before,left);
- await click("Remove from wall");assert.equal(await page.locator(".office-plaque").count(),0);
+ await click("Remove from wall");await page.locator(".office-plaque").waitFor({state:"detached"});assert.equal(await page.locator(".office-plaque").count(),0);
  await click("Plaque collection");await click("Place on wall");await capture("plaques",".office-monitor");await click("Return to workstation");
  assert.ok(await page.locator(".ws-plaque").count()>0);console.log("PASS 2 network: corrected firewall, Junior promotion, placed plaque");
  // Use the premium quote when eligible; verify the accepted terms on the result.
