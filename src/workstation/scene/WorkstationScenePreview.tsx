@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { WorkstationScene } from './WorkstationScene';
+import { WorkstationViews, type WorkstationView } from '../transitions/WorkstationViews';
 import { WorkstationDesktop, type DesktopApplication } from '../desktop/WorkstationDesktop';
 
 import { DEFAULT_EQUIPPED, type EquippedCosmetics, type CompletionPlaque } from '../../office';
@@ -16,7 +16,7 @@ const apps: DesktopApplication[] = [
 
 /** Isolated development fixture, not a campaign or authoritative simulation. */
 export function WorkstationScenePreview() {
-  const [expanded,setExpanded]=useState(false);
+  const [view,setView]=useState<WorkstationView>('seated');
   const [variant,setVariant]=useState<'starter'|'improved'|'premium'>('starter');
   const [showPlaques,setShowPlaques]=useState(true);
   const equipped=variant==='starter'?DEFAULT_EQUIPPED:variant==='improved'?upgrades:premium;
@@ -26,13 +26,14 @@ export function WorkstationScenePreview() {
   const [verified,setVerified]=useState(false);
   const [hint,setHint]=useState(false);
   const [accountReviewed,setAccountReviewed]=useState(false);
-  return <WorkstationScene appearance={sample} expanded={expanded} onExpandedChange={setExpanded}>
+  const controls=<fieldset><legend>Fixture appearance</legend><label>Workspace <select value={variant} onChange={e=>setVariant(e.target.value as typeof variant)}><option value="starter">Starter</option><option value="improved">Improved</option><option value="premium">Premium</option></select></label><label><input type="checkbox" checked={showPlaques} onChange={e=>setShowPlaques(e.target.checked)} /> Show fixture plaques</label></fieldset>;
+  return <WorkstationViews appearance={sample} view={view} onViewChange={setView} officeContent={<><h1>Office management fixture</h1><p>Preview only. Changing appearance does not purchase equipment.</p>{controls}<button type="button" onClick={()=>setView('seated')}>Resume active fixture job</button></>}>
     <WorkstationDesktop applications={apps} activeApplicationId={active} onApplicationChange={setActive}
       job={{title:'Northline · Demonstration',status:'active',objectives:[
         {id:'notes',title:'Record evidence',achieved:verified},{id:'account',title:'Review account',achieved:accountReviewed}
       ]}}
       homeContent={<><h1>Client communications</h1><p>Preview fixture — no actual job or campaign state.</p>
-        <fieldset><legend>Fixture appearance</legend><label>Workspace <select value={variant} onChange={e=>setVariant(e.target.value as typeof variant)}><option value="starter">Starter</option><option value="improved">Improved</option><option value="premium">Premium</option></select></label><label><input type="checkbox" checked={showPlaques} onChange={e=>setShowPlaques(e.target.checked)} /> Show fixture plaques</label></fieldset>
+        <button type="button" onClick={()=>setView('office')}>Manage fixture office</button>
         <article><h2>Northline · Local training assignment</h2><p>Review the example access event and account status.</p>
           <button type="button" onClick={()=>setActive('logs')}>Open fixture assignment</button></article></>}
       verification={<><button type="button" onClick={()=>setVerified(notes.trim().length>0)}>Verify fixture</button>
@@ -45,5 +46,5 @@ export function WorkstationScenePreview() {
         <textarea id="ws-preview-notes" style={{display:'block',width:'100%',minHeight:'6rem'}} value={notes} onChange={event=>{setNotes(event.target.value);setVerified(false);}} /></>
         :<><h3>Example account</h3><p>Account: Example-01</p><button type="button" onClick={()=>setAccountReviewed(true)} disabled={accountReviewed}>{accountReviewed?'Reviewed':'Mark reviewed'}</button></>}
     </WorkstationDesktop>
-  </WorkstationScene>;
+  </WorkstationViews>;
 }
