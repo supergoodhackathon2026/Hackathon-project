@@ -20,6 +20,7 @@ describe("contextual education",()=>{
   expect(searchArticles("MFA","Network security")).toEqual([]);
   expect(searchArticles("zzzz impossible")).toEqual([]);
   expect(searchArticles("","Identity security").every(a=>a.category==="Identity security")).toBe(true);
+  expect(searchArticles("","General principles").map(a=>a.id)).toEqual(expect.arrayContaining(["integrity","availability","risk","confidentiality","defense-in-depth","verification"]));
  });
  it("round-trips permanent preferences, rejects invalid values and preserves immutable state",()=>{
   const a=changeEducation(defaultEducation,{type:"seen",id:"auth-logs"});
