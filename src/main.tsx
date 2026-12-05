@@ -1,5 +1,6 @@
 import { createRoot } from "react-dom/client";
-import { useState,useEffect } from "react";
+import { useState,useEffect,useMemo } from "react";
+import {JobDebrief,historyForReport,reportKey} from "./debrief";
 import {usePreferences} from "./preferences";
 import {EducationProvider,KnowledgeLibrary} from "./education/Education";
 import {changeEducation,type EducationAction} from "./education/preferences";
@@ -22,7 +23,7 @@ import { BankruptcyCutscene } from "./BankruptcyCutscene";
 import { CampaignVictory } from "./CampaignVictory";
 import {OperationsDesk} from "./operations/OperationsDesk";
 import {CampaignFrame} from "./operations/CampaignFrame";
-import {inspect,objectiveVerification} from "./operations/runtime";
+import {objectiveVerification} from "./operations/runtime";
 import {promotionProgress} from "./operations/orientation";
 import {clientBriefings} from "./operations/clientBriefings";
 import {economyAdapter} from "./economy/adapter";
@@ -30,14 +31,15 @@ import {policyFor} from "./economy/policy";
 import "./style.css";
 
 function App() {
-  const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
+  const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office" | "report">("menu");
+  const [reportSelection,setReportSelection]=useState<{scope:string;id:string}|null>(null);
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [practiceOpen,setPracticeOpen]=useState(false);
   const [libraryOpen,setLibraryOpen]=useState(false);
   const [training,setTraining]=useState<{restart:boolean}|null>(null);
   const [importEpoch,setImportEpoch]=useState(0);
   const {preferences,change:changePreferences,warning:preferencesWarning}=usePreferences();
-  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen);
+  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&screen!=="report"&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen);
   useEffect(()=>{document.documentElement.dataset.reducedMotion=String(preferences.reducedMotion);return()=>{delete document.documentElement.dataset.reducedMotion;};},[preferences.reducedMotion]);
   const [confirm, setConfirm] = useState(false);
   const [contractNotice, setContractNotice] = useState("");
@@ -51,11 +53,21 @@ function App() {
   const recognitionNotice=<RecognitionNotice {...recognition}/>;
   const economy=economyAdapter(policyFor(state?.economyVersion??1));
   const job = economy.findJob(state?.activeJobId ?? null) ?? economy.findJob(northline.id)!;
+  const historicalJob=reportSelection?.scope===campaign?.id+"/"+importEpoch?economy.findJob(reportSelection.id):undefined;
+  const historicalResult=historicalJob?state?.reports[historicalJob.id]:undefined;
+  const reportJob=screen==="report"?historicalJob:screen==="case"&&state?.status==="result"?job:undefined;
+  const reportResult=screen==="report"?historicalResult:reportJob?state?.result:undefined;
+  // Work-clock events after filing cannot change the selected report history.
+  const journalRevision=campaign?.events.filter(event=>event.type!=="work").length;
+  const resultKey=reportResult?reportKey(reportResult):undefined;
+  const reportHistory=useMemo(()=>campaign&&reportJob&&reportResult?historyForReport(campaign,reportJob.id,reportResult):undefined,[campaign?.id,importEpoch,journalRevision,reportJob?.id,resultKey]);
+  function openReport(id:string){if(campaign&&state?.reports[id]){setReportSelection({scope:campaign.id+"/"+importEpoch,id});setScreen("report");}}
   const offersCatalogue=economy.jobs.map(j=>campaign?.experience && clientBriefings[j.id]?{...j,briefing:clientBriefings[j.id].briefing}:j);
   function fresh() {
     void update("reset").then(ok => {
       if (!ok) return;
       setContractNotice("");
+      setReportSelection(null);
       setConfirm(false);
       setScreen("dashboard");
     });
@@ -95,7 +107,7 @@ function App() {
             {warning}
           </p>
         )}
-        {settingsOpen&&<PlayerSettings preferences={preferences} onChange={changePreferences} warning={preferencesWarning} hasCampaign={!!campaign} exportSave={exportSave} backupToken={backupToken} importSave={importSave} onClose={()=>setSettingsOpen(false)} onImported={()=>{setImportEpoch(i=>i+1);setApplicationRoute({scope:"",id:null});setConfirm(false);setContractNotice("");setScreen("menu");setSettingsOpen(false);}}/>}
+        {settingsOpen&&<PlayerSettings preferences={preferences} onChange={changePreferences} warning={preferencesWarning} hasCampaign={!!campaign} exportSave={exportSave} backupToken={backupToken} importSave={importSave} onClose={()=>setSettingsOpen(false)} onImported={()=>{setImportEpoch(i=>i+1);setReportSelection(null);setApplicationRoute({scope:"",id:null});setConfirm(false);setContractNotice("");setScreen("menu");setSettingsOpen(false);}}/>}
         {libraryOpen&&<KnowledgeLibrary onClose={()=>setLibraryOpen(false)}/>}
         {training&&<TrainingRoute restart={training.restart} onExit={()=>setTraining(null)}/>}
         {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} onExit={()=>setPracticeOpen(false)}/>}
@@ -178,18 +190,17 @@ function App() {
             ) : screen === "case" && state.status === "active" ? (
               <><ContractTerms contract={state.contracts.accepted} job={job} />
               {state.operations ? <OperationsDesk key={state.attempt} state={state} act={update} readCurrent={readCurrent} interactiveTutorial={preferences.interactiveTutorial} activeApplicationId={selectedApplication} onApplicationChange={id=>setApplicationRoute({scope:routeScope,id})}/> : job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
+            ) : screen === "report" && historicalJob && historicalResult ? (
+              <section className="panel">
+                <h1>Historical report review</h1>
+                <JobDebrief job={historicalJob} result={historicalResult} history={reportHistory}/>
+                <button onClick={()=>setScreen("dashboard")}>Return to dashboard</button>
+              </section>
             ) : screen === "case" && state.result ? (
               <section className="panel">
                 <p className="eyebrow">Report review / {job.id.toUpperCase()}</p>
-                <h1>{state.result.tier}</h1>
-                <p className="intro">
-                  {state.result.score}/100 · {money(state.result.delta)}{" "}
-                  settlement
-                </p>
-                <ContractTerms contract={state.result.contract ?? null} job={job} settled />
-                {state.operations && <section><h2>Service verification report</h2><p>{state.result.serviceReport?.summary}</p><p>{state.result.tier==="Failed"?"Client requirements remain open. Revise the configuration and verify again.":"The client accepted the verified service configuration."}</p><ul>{(state.result.serviceReport?.objectives ?? inspect(state.operations).objectives).map(o=><li key={o.id}>{o.achieved?"Passed":"Unresolved"} · {o.feedback}</li>)}</ul></section>}
-                {!state.operations && job.kind==="investigation" && <InvestigationFeedback state={state} job={job} />}
-                {job.kind==="simulation" && <p>{state.simulation?.feedback} · Rejected deployments: {state.simulation?.mistakes}</p>}
+                <JobDebrief job={job} result={state.result} history={reportHistory}/>
+                {!state.operations && job.kind==="investigation" && state.result.tier!=="Failed" && <details><summary>Review investigation findings</summary><InvestigationFeedback state={state} job={job} showSettlement={false}/></details>}
                 <div className="actions">
                   {state.result.tier === "Failed" && (
                     <button
@@ -257,7 +268,7 @@ function App() {
                   <p className="eyebrow">Completed assignments</p>
                   {state.office.plaques.length > 0 && <p role="status">Earned plaques: {state.office.plaques.map(p => p.title).join(", ")}. <button onClick={() => setScreen("office")}>View office</button></p>}
                   {state.completed.map(id => (
-                    <p key={id}>{findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100{state.reports[id]?.contract && <> · {state.reports[id]?.contract?.companyName} · Maximum {money(state.reports[id]!.contract!.maxReward)}</>}</p>
+                    <p key={id}>{findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100{state.reports[id]?.contract && <> · {state.reports[id]?.contract?.companyName} · Maximum {money(state.reports[id]!.contract!.maxReward)}</>}{state.reports[id]&&<button onClick={()=>openReport(id)}>Review report</button>}</p>
                   ))}
                 </section>
                 <Staff state={state} hire={employeeId => void update({ type: "hire", employeeId })} />
