@@ -23,11 +23,11 @@ jobs:
       - run: npm run build
 
       - name: Install browser verification tooling
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.base_ref == 'development/assistant-system'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system'
         run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
       - name: Install Chromium
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.base_ref == 'development/assistant-system'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system'
         run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Verify office in Chromium
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.base_ref == 'development/assistant-system'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/office-browser.mjs
