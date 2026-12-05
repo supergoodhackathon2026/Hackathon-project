@@ -1,0 +1,48 @@
+name: Interactive training verification
+on:
+  pull_request:
+    branches: [integration/total-testing]
+    paths:
+      - 'src/simulations/training/**'
+      - 'src/simulations/identity/**'
+      - 'scripts/training-*.mjs'
+      - '.github/workflows/interactive-training.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+      - name: Mount the proposed RD3 training route in the disposable checkout
+        run: node scripts/training-mount.mjs --test-only
+      - run: npm test && npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Play the interactive training in the actual app
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/training-browser.mjs
+      - name: Play the seven paid jobs after replacing the old tutorial
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/hands-on-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: interactive-training-screenshots
+          path: training-evidence/*.png
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: training-campaign-regression-screenshots
+          path: playtest-screenshots/*.png
+          if-no-files-found: error
