@@ -1,3 +1,4 @@
+import {ToolEducation} from "../../education/Education";
 import {useState} from 'react';
 import {act,evaluate,initialState,job,secured} from './model';
 import type {Action,JobConfig,Progress,Completion} from './model';
@@ -10,6 +11,7 @@ export function Patching({config=job,initial=initialState(),onProgress,onComplet
  const version=d?(d.patches.find(p=>p.id===s.installed[d.id])?.version??d.version):'';
  return <section className="ns-patch-console">
    <header><p className="ns-patch-kicker">Endpoint maintenance / change control</p><h1>Local business — Security rollout</h1><p>Inspect the fleet, deploy only required approved security updates, and verify every device.</p></header>
+   <ToolEducation tool="patching"/>
    <div className="ns-patch-summary" aria-label="Rollout progress"><span>Verified: <strong>{result.secured}/{result.total}</strong></span><span>Score: <strong>{result.score}</strong></span><span>Penalties: <strong>{s.mistakes}</strong></span></div>
    <fieldset disabled={s.submitted}><legend>Device management</legend>
      <div className="ns-patch-layout">
