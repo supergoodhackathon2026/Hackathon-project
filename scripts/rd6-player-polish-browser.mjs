@@ -73,11 +73,13 @@ try{
        const shop=visible('.office-cosmetic-grid');if(shop){result.shopArtwork=[...shop.querySelectorAll('.office-swatch>span')].map(e=>getComputedStyle(e).backgroundImage!=='none');result.shopStates=[...shop.querySelectorAll('.office-cosmetic')].map(e=>({status:e.dataset.ownership,label:e.querySelector('.office-item-status')?.textContent,button:e.querySelector('button')?.textContent}));}
        if(art){const wide=art.classList.contains('office-scene');const d=art.dataset.decoration;const target=wide?art.querySelector('.office-decor'):art.querySelector(d==='lamp'?'.ws-lamp':d==='books'?'.ws-reference-stack':'.ws-plant');if(target){const style=getComputedStyle(target);const value=getComputedStyle(art).getPropertyValue('--fp-decor-art');const url=v=>{const m=v.trim().match(/^url\((.*)\)$/s);return m?new URL(m[1].trim().replace(/^['\"]|['\"]$/g,''),document.baseURI).href:null;};const cell=d==='lamp'||d==='decor-lamp'?'50%':d==='books'||d==='decor-books'?'100%':'0%';result.decorArtwork={applied:!!url(style.backgroundImage)&&url(style.backgroundImage)===url(value),position:style.backgroundPositionX,expected:cell};}}
 
+       const menu=visible('.menu');if(menu){const actions=[...menu.querySelectorAll('button')].filter(e=>e.getClientRects().length);result.menuActions=actions.map(e=>({label:e.textContent.trim(),bottom:e.getBoundingClientRect().bottom,width:e.getBoundingClientRect().width,height:e.getBoundingClientRect().height}));}
        return result;
      });
      const requests=(await Promise.all(completedRequests)).filter(Boolean);data.localResponses={count:requests.length,bodyBytes:requests.reduce((n,r)=>n+r.bytes,0)};
      geometry.push({name,width,height,...data});
      if(!baseline){assert.ok(data.documentWidth<=width+1,'document overflow '+name+' '+width);
+       if(data.menuActions&&width>=900){assert.ok(data.menuActions.every(a=>a.bottom<=height+1&&a.width>0&&a.height>=34),'Menu action below viewport '+JSON.stringify(data.menuActions));}
        if(['office','upgraded-office','plaques','premium-office'].includes(name)){assert.ok(data['.office-monitor']?.visibleFraction>.98,JSON.stringify(data));const monitor=data['.office-monitor'],chair=data['.office-chair'];assert.ok(chair.y>=monitor.y+monitor.height*.78-1,'Chair overlaps screen: '+JSON.stringify(data));}
        if(name==='plaques'||name==='premium-office'){assert.ok(data.plaqueLabels?.length>0,JSON.stringify(data));assert.ok(data.plaqueLabels.every(p=>p.fits),'Plaque title exceeds frame: '+JSON.stringify(data.plaqueLabels));}
        if(data.roomImage){assert.equal(data.roomImage.loaded,true,JSON.stringify(data));assert.deepEqual([data.roomImage.width,data.roomImage.height],[960,640]);}
