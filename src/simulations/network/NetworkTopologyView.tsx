@@ -1,5 +1,6 @@
-import {useId,type ReactNode} from "react";
+import {useId,useState,type ReactNode} from "react";
 import {connectedLinks,type NetworkTopology,type TopologyState,type TopologyAction,type DeviceKind} from "./topology";
+import type {Probe} from "./connectivity";
 import "./network.css";
 
 function DeviceIcon({kind}:{kind:DeviceKind}){
@@ -18,9 +19,12 @@ export interface NetworkTopologyProps {
   effectiveZones?:Readonly<Record<string,string>>;
   isolatedDevices?:readonly string[];
   inspectorActions?:(id:string)=>ReactNode;
+  traffic?:readonly Probe[];
 }
-export function NetworkTopologyView({topology,state,onAction,deviceStatus,effectiveZones,isolatedDevices=[],inspectorActions}:NetworkTopologyProps){
+export function NetworkTopologyView({topology,state,onAction,deviceStatus,effectiveZones,isolatedDevices=[],inspectorActions,traffic=[]}:NetworkTopologyProps){
   const heading=useId();
+  const [probeKey,setProbeKey]=useState<string|null>(null);
+  const probe=traffic.find(p=>p.key===probeKey);
   const devices=new Map(topology.devices.map(d=>[d.id,d]));
   const selectedDevice=state.selection?.kind==="device"?devices.get(state.selection.id):undefined;
   const selectedLink=state.selection?.kind==="link"?topology.links.find(l=>l.id===state.selection?.id):undefined;
@@ -42,7 +46,7 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
             <div className="ns-segment ns-segment-left"><span>{zoneFor("guest")}</span></div><div className="ns-segment ns-segment-right"><span>{zoneFor("business")}</span></div>
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="ns-lines" aria-hidden="true">
               {topology.links.map(l=>{const from=devices.get(l.from)!,to=devices.get(l.to)!;
-                return <line key={l.id} x1={from.x} y1={from.y} x2={to.x} y2={to.y} className={"ns-line"+(activeLink(l.id,l.from,l.to)?" ns-line-active":"")+(isolatedDevices.includes(l.from)||isolatedDevices.includes(l.to)?" ns-line-isolated":"")}/>;
+                return <line key={l.id} x1={from.x} y1={from.y} x2={to.x} y2={to.y} className={"ns-line"+(activeLink(l.id,l.from,l.to)?" ns-line-active":"")+(probe?.path?.links.includes(l.id)?probe.allowed?" ns-line-permitted":" ns-line-blocked":"")+(isolatedDevices.includes(l.from)||isolatedDevices.includes(l.to)?" ns-line-isolated":"")}/>;
               })}
             </svg>
             {topology.devices.map(d=><button key={d.id} type="button" className="ns-node" data-kind={d.kind} data-isolated={isolatedDevices.includes(d.id)} data-zone={actualZone(d)}
@@ -55,7 +59,8 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
             </button>)}
           </div>
         </div>
-        <p className="ns-note ns-legend"><span>━ Connected link</span><span>┄ Isolated link</span><span>Effective segment shown on each device; positions represent physical wiring.</span></p>
+        {traffic.length>0&&<section className="ns-traffic" aria-label="Traffic path overlay"><h3>Service paths</h3><p className="ns-note">Choose a fictional probe to highlight its physical route. A blocked route is not proof of a delivered packet.</p><div className="ns-traffic-buttons">{traffic.map(p=><button key={p.key} type="button" aria-pressed={probeKey===p.key} onClick={()=>setProbeKey(k=>k===p.key?null:p.key)}>{p.service} · {p.source}<small data-allowed={p.allowed}>{p.allowed?"Permitted":"Blocked"}</small></button>)}</div>{probe&&<p role="status">{probe.source} → {probe.destination}: {probe.reason}</p>}</section>}
+        <p className="ns-note ns-legend"><span>━ Connected link</span><span>┄ Isolated link</span>{probe&&<span>{probe.allowed?"Green · permitted path":"Orange · blocked path"}</span>}<span>Effective segment shown on each device; positions represent physical wiring.</span></p>
         <section className="ns-zones" aria-label="Network zones">
           {topology.zones.map(z=><div key={z.id}><strong>{z.label}</strong><small>{z.description}</small></div>)}
         </section>
