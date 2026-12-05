@@ -41,8 +41,9 @@ export function practiceGuide(s:TrainingState):PracticeGuide{
  }
  if(s.stage===6){
   if(!s.exerciseStarted){
-   const booking=s.identity.accounts.find(a=>a.id==="booking")!;
-   if(!booking.enabled)return repair(s,"booking");
+   const recovery=corrective();
+   if(recovery)return recovery;
+   if(s.verifiedRevision!==s.revision)return result("verify","Re-run the checks to confirm restored access before starting the recovery exercise.");
    return result("verify","Start the recovery exercise to simulate a service interruption.");
   }
   return corrective()??result("verify","Run a fresh check of the restored services.");
