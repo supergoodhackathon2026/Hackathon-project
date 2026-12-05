@@ -1,0 +1,28 @@
+name: RD4 incident refinement checks
+on:
+  push:
+    branches: [development/incident-response-refinement]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node src/simulations/incident-response/verification/browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd4-isolated-browser-evidence
+          path: rd4-browser-evidence/
+          if-no-files-found: warn
