@@ -1,3 +1,4 @@
+import {ToolEducation} from "../../education/Education";
 import {useState} from "react";
 import {RecordInspector,recordStatus} from "./EvidenceWorkstation";
 import type {EvidenceRecord,EvidenceState} from "./evidence";
@@ -35,6 +36,7 @@ export function IncidentTimeline({records,evidence,timeline,onAction,onReorder,p
   const recordFor=(id:string)=>records.find(r=>r.id===id);
   return <section className="ir-evidence ir-timeline" aria-label="Incident timeline">
     <header><h2>Incident timeline</h2><p>Compare timestamps and shared session, device or request identifiers. Arrange the events yourself; the chronology is not automatically sorted.</p></header>
+    <ToolEducation tool="timeline"/>
     <div className="ir-split">
       <section aria-label="Preserved record queue"><h3>Preserved records</h3>
         {!available.length&&<p>{evidence.preserved.length?"All preserved records are on the timeline. Remove an event to return it here.":"Preserve snapshots in the evidence vault to begin."}</p>}
