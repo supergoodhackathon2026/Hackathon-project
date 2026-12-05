@@ -14,6 +14,8 @@ export interface DesktopObjective {
   title: string;
   achieved: boolean;
   feedback?: string;
+  /** Optional operations feedback; legacy callers keep their existing display. */
+  verificationStatus?: 'unverified' | 'verified' | 'attention' | 'invalidated';
 }
 export interface DesktopJob {
   title: string;
@@ -66,7 +68,7 @@ export function WorkstationDesktop({
   const workspace=useRef<HTMLElement>(null);
   useEffect(()=>{if(workspace.current){workspace.current.scrollTop=0;workspace.current.scrollLeft=0;}},[activeApplicationId]);
   const active = availableApplication(applications, activeApplicationId);
-  const achieved = job?.objectives.filter(objective => objective.achieved).length ?? 0;
+  const achieved = job?.objectives.filter(objective => objective.verificationStatus ? objective.verificationStatus === 'verified' : objective.achieved).length ?? 0;
   const choose = (id: string | null) => requestDesktopApplication(applications, id, onApplicationChange);
   return <div className="ws-desktop">
     <header className="wsd-header">
@@ -101,10 +103,16 @@ export function WorkstationDesktop({
         {job && <section className="wsd-panel"><h2>Current assignment</h2><strong>{job.title}</strong>
           <p className="wsd-count">{achieved} / {job.objectives.length} objectives verified</p>
           {job.objectives.length > 0 && <progress aria-label="Verified objectives" value={achieved} max={job.objectives.length} />}
-          <ul className="wsd-objectives">{job.objectives.map(objective => <li key={objective.id}>
-            <span aria-hidden="true" className={objective.achieved ? 'wsd-done' : 'wsd-pending'}>{objective.achieved ? '✓' : '○'}</span>
-            <span>{objective.title}<small>{objective.achieved ? 'Verified' : 'Pending'}{objective.feedback ? ' · ' + objective.feedback : ''}</small></span>
-          </li>)}</ul></section>}
+          <ul className="wsd-objectives">{job.objectives.map(objective => {
+            const status=objective.verificationStatus;
+            const verified=status ? status==='verified' : objective.achieved;
+            const warning=status==='attention'||status==='invalidated';
+            const label=status==='verified'?'Verified successfully':status==='unverified'?'Not yet verified':status==='attention'?'Needs attention':status==='invalidated'?'Previously verified — recheck required':verified?'Verified':'Pending';
+            return <li key={objective.id} data-verification={status}>
+              <span aria-hidden="true" className={verified?'wsd-done':warning?'wsd-attention':'wsd-pending'}>{verified?'✓':warning?'!':'○'}</span>
+              <span>{objective.title}<small>{label}{objective.feedback ? ' · ' + objective.feedback : ''}</small></span>
+            </li>;
+          })}</ul></section>}
         {verification && <section className="wsd-panel" aria-label="Verification"><h2>Verification</h2>{verification}</section>}
         {hints && <section className="wsd-panel" aria-label="Hints"><h2>Hints</h2>{hints}</section>}
         {documentation && <section className="wsd-panel" aria-label="Documentation"><h2>Documentation</h2>{documentation}</section>}

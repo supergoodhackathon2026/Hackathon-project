@@ -30,6 +30,8 @@ try{
  const heading=name=>visible(page.getByRole("heading",{name,exact:true}).first());
  const open=async()=>click("Open job");
  const verify=async()=>{await app("Verify & file");await click("Verify configuration");};
+ const assertStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll(".wsd-objectives li")).some(el=>el.textContent.includes(title)&&el.getAttribute("data-verification")===status),{title,status});
+ const panelStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll(".operation-verification li")).some(el=>el.textContent.includes(title)&&el.getAttribute("data-verification")===status),{title,status});
  const file=async reward=>{await verify();await click("File service report");await heading("Exceptional");await visible(page.getByText("100/100 · $"+reward.toLocaleString("en-US")+" settlement",{exact:true}));await click("Return to dashboard");};
  const balance=async value=>visible(page.locator(".mastRight").filter({hasText:"$"+value.toLocaleString("en-US")}));
  const saved=async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
@@ -60,9 +62,31 @@ try{
    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"page overflow at "+width);
  }
  await page.setViewportSize({width:1366,height:768});await click("Expand computer");
- await click("Accounts");await click("Disable account");await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
+ // Confirm a success, work on another objective and retain the visible check.
+ const managed="Verified devices retain access", rotated="Exposed credential rotated", recovery="Owner controls account recovery";
+ await assertStatus(managed,"unverified");
+ await verify();await assertStatus(managed,"verified");await panelStatus(managed,"verified");
+ await app("Identity desk");await click("Accounts");await click("Reset credentials");
+ await assertStatus(managed,"verified");await assertStatus(rotated,"attention");
+ await app("Verify & file");await panelStatus(managed,"verified");assert.equal(await btn("File service report").count(),0);
+ await verify();await assertStatus(rotated,"verified");
+ // An unrelated recovery change must not reset the two confirmations.
+ await app("Identity desk");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
+ await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"attention");
+ await verify();await assertStatus(recovery,"verified");
+ await app("Client records");await assertStatus(rotated,"verified");
+ await click("Office management");await click("Return to workstation");
+ await assertStatus(managed,"verified");await assertStatus(recovery,"verified");
+ await page.reload();await click("Continue Game");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
+ await app("Identity desk");await click("Accounts");await click("Disable account");
+ await assertStatus(managed,"invalidated");await assertStatus(rotated,"verified");await assertStatus(recovery,"invalidated");
+ await app("Verify & file");await panelStatus(managed,"invalidated");assert.equal(await btn("File service report").count(),0);
+ await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
+ console.log("PASS persistent objective confirmations across actions, applications, office, reload and actual invalidation");
  await app("Identity desk");await click("Accounts");await click("Enable account");await click("Reset credentials");
- await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");await click("Sessions");await click("Restore owner access · Managed laptop");
+ await click("Recovery");await assertStatus(recovery,"attention");await click("Sessions");await click("Restore owner access · Managed laptop");
+ await assertStatus(managed,"attention");await verify();await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
+ const historyBeforeRepeat=await saved();await click("Verify configuration");await visible(page.getByText("Checks still current.",{exact:true}));assert.equal((await saved()).events.filter(e=>e.type==="operate").length,historyBeforeRepeat.events.filter(e=>e.type==="operate").length);
  await app("Supervisor hints");await page.getByRole("button",{name:/^Buy hint/}).click();await visible(page.getByText(/^Hint 1 ·/));
  await click("Office management");await click("Return to workstation");await page.reload();await click("Continue Game");
  await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));
@@ -72,7 +96,7 @@ try{
  await open();await app("Network map");await click("Inspect Guest access point");
  await app("Firewall console");await choose("Guest access port","Guest VLAN");await choose("Guest → inventory","Deny");
  await choose("Staff → inventory","Deny");await verify();await visible(page.getByText("Needs attention · Staff inventory probe delivered",{exact:true}));
- await app("Firewall console");await choose("Staff → inventory","Allow");await file(420);await heading("Junior dashboard");await balance(650);
+ await app("Firewall console");await choose("Staff → inventory","Allow");await assertStatus("Guest inventory probe blocked","verified");await assertStatus("Staff inventory probe delivered","attention");await file(420);await heading("Junior dashboard");await balance(650);
  await click("Office management");await click("Plaque collection");await click("Place on wall");await click("Return to workstation");
  assert.ok(await page.locator(".ws-plaque").count()>0);console.log("PASS 2 network: corrected firewall, Junior promotion, placed plaque");
  // Use the premium quote when eligible; verify the accepted terms on the result.
