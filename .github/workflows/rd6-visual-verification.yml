@@ -26,7 +26,7 @@ jobs:
       - name: Real campaign visual and regression verification
         env:
           OFFICE_PLAYWRIGHT_MODULE: ${{ runner.temp }}/rd6-browser/node_modules/playwright/index.mjs
-          VISUAL_BASELINE: '1'
+          VISUAL_BASELINE: '0'
         run: node scripts/rd6-visual-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
