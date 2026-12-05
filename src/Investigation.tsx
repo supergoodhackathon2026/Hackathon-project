@@ -50,6 +50,7 @@ export function Investigation({ state, job, act }: Props) {
             <label>
               Source{" "}
               <select
+                aria-label="Source"
                 value={source}
                 onChange={(e) => setSource(e.target.value)}
               >
@@ -61,7 +62,7 @@ export function Investigation({ state, job, act }: Props) {
                 ))}
               </select>
             </label>
-            <label>Chronological order<select value={sort} onChange={e=>setSort(e.target.value as SortOrder)}><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
+            <label>Chronological order<select aria-label="Chronological order" value={sort} onChange={e=>setSort(e.target.value as SortOrder)}><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
             <button onClick={()=>{setQuery("");setSource("All sources");}}>Clear filters</button>
             <small>{job.date} · UTC</small>
           </div>
