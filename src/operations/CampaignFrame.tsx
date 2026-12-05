@@ -4,7 +4,7 @@ import {mapWorkstationAppearance} from "../workstation/appearance/mapWorkstation
 import {AudioControls} from "../workstation/audio/AudioControls";
 import {DEFAULT_AUDIO,createWorkstationAudio,type AudioSettings,type WorkstationAudio} from "../workstation/audio/workstationAudio";
 import {WorkstationPowerGate} from "../workstation/presentation/Presentation";
-import {Office} from "../Office";
+import {Office} from "../OfficeView";
 import type {Action,State} from "../game";
 
 export function CampaignFrame({enabled,state,act,children}:{enabled:boolean;state:State;act:(a:Action)=>void;children:ReactNode}) {

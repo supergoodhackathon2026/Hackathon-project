@@ -19,6 +19,8 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Audit case-insensitive module paths and imports
+        run: node scripts/check-module-case.mjs
       - run: npm test
       - run: npm run build
       - run: npx vite build --config src/contracts/preview.vite.config.ts
@@ -47,3 +49,32 @@ jobs:
           name: live-campaign-screenshots
           path: playtest-screenshots/*.png
           if-no-files-found: error
+
+  windows-startup:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm.cmd ci
+      - name: Audit case-insensitive module paths and imports
+        run: node scripts/check-module-case.mjs
+      - run: npm.cmd test
+      - run: npm.cmd run build
+      - name: Install browser verification tooling
+        shell: pwsh
+        run: |
+          npm.cmd install --prefix "$env:RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node "$env:RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify Vite development startup and both office routes on Windows
+        shell: pwsh
+        run: |
+          $env:OFFICE_PLAYWRIGHT_MODULE = "$env:RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs"
+          node scripts/windows-startup.mjs

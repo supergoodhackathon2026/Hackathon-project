@@ -7,7 +7,7 @@ import { Patching } from "./simulations/patching/Patching";
 import { Investigation } from "./Investigation";
 import { InvestigationFeedback } from "./investigation/Feedback";
 import { Staff } from "./Staff";
-import { Office } from "./Office";
+import { Office } from "./OfficeView";
 import { ContractBoard, ContractTerms } from "./contracts/ContractBoard";
 import type { ContractAction } from "./contracts/contracts";
 import { BankruptcyCutscene } from "./BankruptcyCutscene";

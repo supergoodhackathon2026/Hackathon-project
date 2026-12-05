@@ -16,5 +16,5 @@ This branch incorporates PR #36's office components on top of PR #38. The scene,
 - `src/main.tsx`: preserve the office screen and navigation, controlled Office props, plaque notification, and active job resume. Keep the existing assistant clock playing on the office screen.
 - `src/save.ts` and `src/useCampaign.ts`: unchanged; office events already pass through the existing reducer, action journal and storage.
 - `src/jobs.ts`: unchanged; award helper reads career configuration and job catalogue.
-- `src/office.ts`, `src/Office.tsx`, `src/office.css`, `src/office-state.ts`: keep as a unit. Sample fixtures remain only for teammate regression tests; no runtime sample inventory or balance.
+- `src/office.ts`, `src/OfficeView.tsx`, `src/office.css`, `src/office-state.ts`: keep as a unit. Sample fixtures remain only for teammate regression tests; no runtime sample inventory or balance.
 - All visual upgrades are cosmetic. No effect on scoring, rewards, eligibility, reputation, tool access or assistant timing except the intentional purchase charge and possible bankruptcy.
