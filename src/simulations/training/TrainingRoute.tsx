@@ -1,4 +1,4 @@
-import {createContext,useContext,useRef,useState} from "react";
+import {createContext,useContext,useRef,useState,useEffect,type ReactNode} from "react";
 import {TrainingWorkspace,type TrainingExit} from "./TrainingWorkspace";
 import {loadPractice,newTraining,practiceKey,transitionTraining,type PracticeJournal,type TrainingAction,type TrainingState} from "./model";
 
@@ -21,7 +21,7 @@ function empty():Progress{return {journal:{version:1,events:[]},state:newTrainin
 export type TrainingLauncher=(restart?:boolean)=>void;
 /** RD3 supplies a route transition. The practice component never sees campaign data. */
 export const TrainingEntryContext=createContext<TrainingLauncher|null>(null);
-export function TrainingEntry({reference}:{reference?:React.ReactNode}){
+export function TrainingEntry({reference}:{reference?:ReactNode}){
  const start=useContext(TrainingEntryContext);
  const [dismissed,setDismissed]=useState(isGuideDismissed);
  const progress=loadPractice();
@@ -50,6 +50,7 @@ export type TrainingRouteProps={
 export function TrainingRoute({onExit,onComplete,restart=false}:TrainingRouteProps){
  const [progress,setProgress]=useState<Progress>(()=>restart?empty():loadPractice()??empty());
  const current=useRef(progress);
+ useEffect(()=>{storeJournal(current.current.journal);},[]);
  const [notice,setNotice]=useState("");
  function commit(next:Progress){current.current=next;setProgress(next);storeJournal(next.journal);}
  function action(event:TrainingAction):boolean {
