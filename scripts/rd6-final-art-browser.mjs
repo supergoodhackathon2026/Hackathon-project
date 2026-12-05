@@ -72,7 +72,7 @@ try{
        if(data.towerArtwork){assert.ok(data.towerArtwork.applied,JSON.stringify(data.towerArtwork));assert.equal(data.towerArtwork.position,data.towerArtwork.expected);}
        if(name.startsWith('shop')){assert.ok(data.shopArtwork?.length===3&&data.shopArtwork.every(Boolean),JSON.stringify(data));assert.equal(data.shopStates.filter(s=>s.status==='equipped').length,1);assert.ok(data.shopStates.every(s=>s.status&&s.label&&s.button));}
        if(data.decorArtwork){assert.ok(data.decorArtwork.applied,JSON.stringify(data.decorArtwork));assert.equal(data.decorArtwork.position,data.decorArtwork.expected);}
-       if(['dashboard','normal','identity','network','expanded','verification','premium-seated','incident-response','administration','results'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
+       if(['dashboard','normal','identity','network','expanded','verification','premium-seated','incident-response','administration','results','personal-identity','patching','campus-network','timeline-breach-case','timeline-university-case'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
      await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
      console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,roomImage:data.roomImage,responses:data.localResponses,documentWidth:data.documentWidth}));
    }
@@ -135,7 +135,8 @@ try{
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await visible(page.getByText("$500 once · 65s per beginner assignment",{exact:true}));await click("Hire Kit Rowan");await click("Confirm hire");await balance(230);
  console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
  await open();await app("Network map");await capture("network",".ws-scene");await app("Network map");
- console.log("NETWORK MOUNT "+JSON.stringify(await page.locator(".operation-controls").evaluate(el=>({html:el.innerHTML.slice(0,450),rect:el.getBoundingClientRect().toJSON(),network:el.querySelector(".ns-topology")?.getBoundingClientRect().toJSON()}))));
+ await visible(page.locator(".ns-topology .ns-map"));
+ assert.ok(await page.locator(".ns-topology").evaluate(el=>el.getBoundingClientRect().height>200),"Network surface must not collapse in live monitor");
  await click("Inspect Guest access point");
  await app("Firewall console");await choose("Guest access port","Guest VLAN");await choose("Guest → inventory","Deny");
  await choose("Staff → inventory","Deny");await verify();await visible(page.getByText("Needs attention · Staff inventory probe delivered",{exact:true}));
@@ -149,7 +150,7 @@ try{
  assert.ok(await page.locator(".ws-plaque").count()>0);console.log("PASS 2 network: corrected firewall, Junior promotion, placed plaque");
  // Use the premium quote when eligible; verify the accepted terms on the result.
  const premium=page.locator(".contract-offer").filter({has:page.getByRole("button",{name:"Accept offer",exact:true,disabled:false})}).first();assert.equal(await premium.locator(".contract-terms dd").last().innerText(),"$620");await premium.getByRole("button",{name:"Accept offer",exact:true}).click();
- await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
+ await app("Identity desk");await capture("personal-identity",".ws-scene");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await app("Application grants");await choose("Mailbox authentication","Passkey");await choose("DocSort Demo","Revoked");
  await page.clock.runFor(66000);await file(620);console.log("PASS 3 personal: competing contract, corrected grants and concurrent employee time");
  const archive=async (f,ids)=>{
@@ -157,10 +158,11 @@ try{
    await app("Evidence vault");
    for(const id of ids){const title=data.records.find(r=>r.id===id).title;await page.locator(".ir-records button").filter({hasText:title}).click();await click("Collect evidence");await click("Preserve snapshot");}
    await app("Response console");for(const id of ids)await click("Append "+id);
+   await capture("timeline-"+f.replace(".json",""),".ws-scene");
  };
  await acceptSummit(929);await app("Evidence vault");await capture("incident-response",".ws-scene");await archive("breach-case.json",["I3","D2"]);await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Remote export workstation"}).click();await choose("Remote export workstation","Isolated");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Session HV-29"}).click();await choose("Session HV-29","Revoked");await file(929);console.log("PASS 4 breach: preserved records, chronological reconstruction and containment");
- await acceptSummit(1114);await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await heading("Exceptional");await visible(page.getByText("100/100 · $1,114 settlement",{exact:true}));await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
- await acceptSummit(1481);await app("Network map");await click("Inspect Lab administration console");await archive("university-case.json",["U03","U06","U08"]);await choose("Lab administration console","Isolated");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Session C-77"}).click();await choose("Session C-77","Revoked");await choose("Research share → external transfer","Deny");await choose("Exam platform service","Running");await file(1481);console.log("PASS 6 campus: isolation, research policy, restored exams");
+ await acceptSummit(1114);await capture("patching",".ws-scene");await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await heading("Exceptional");await visible(page.getByText("100/100 · $1,114 settlement",{exact:true}));await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
+ await acceptSummit(1481);await app("Network map");await capture("campus-network",".ws-scene");await click("Inspect Lab administration console");await archive("university-case.json",["U03","U06","U08"]);await choose("Lab administration console","Isolated");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Session C-77"}).click();await choose("Session C-77","Revoked");await choose("Research share → external transfer","Deny");await choose("Exam platform service","Running");await file(1481);console.log("PASS 6 campus: isolation, research policy, restored exams");
  await acceptSummit(1915);await app("Process manager");await capture("administration",".ws-scene");await page.locator(".ns-system-processes button").filter({hasText:"Outbound worker"}).click();await click("Suspend process");
  await app("Policy console");await click("Revoke external-send");await click("Human review");await click("Quarantine pending items");await file(1915);
  await heading("Campaign complete");await visible(page.getByText("Senior Analyst completion",{exact:true}).first());

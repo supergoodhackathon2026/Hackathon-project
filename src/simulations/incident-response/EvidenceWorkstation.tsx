@@ -51,9 +51,9 @@ export function EvidenceWorkstation({ records, state, onAction }: EvidenceWorkst
     </div>
     <div className="ir-controls">
       <label>Search records <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Account, file, event…" /></label>
-      <label>Source <select value={source} onChange={e=>setSource(e.target.value)}><option value="">All sources</option>{sources.map(s=><option key={s}>{s}</option>)}</select></label>
-      {view==="file" && <label>Folder <select value={folder} onChange={e=>setFolder(e.target.value)}><option value="">All folders</option>{folders.map(f=><option key={f}>{f}</option>)}</select></label>}
-      <label>Timestamp order <select value={newest?"newest":"oldest"} onChange={e=>setNewest(e.target.value==="newest")}><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
+      <label>Source <select aria-label="Source" value={source} onChange={e=>setSource(e.target.value)}><option value="">All sources</option>{sources.map(s=><option key={s}>{s}</option>)}</select></label>
+      {view==="file" && <label>Folder <select aria-label="Folder" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">All folders</option>{folders.map(f=><option key={f}>{f}</option>)}</select></label>}
+      <label>Timestamp order <select aria-label="Timestamp order" value={newest?"newest":"oldest"} onChange={e=>setNewest(e.target.value==="newest")}><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
       <button type="button" onClick={clear}>Clear filters</button>
     </div>
     <p role="status">{filtered.length} matching records · {state.collected.length} collected · {state.preserved.length} preserved</p>
