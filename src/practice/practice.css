@@ -1,0 +1,27 @@
+.ns-practice-center{min-width:0;max-width:1200px;margin:0 auto;padding:clamp(10px,2vw,20px);color:#edf2f3;background:#182932;border:1px solid #526975;border-radius:4px;line-height:1.5}
+.ns-practice-center h1,.ns-practice-center h2,.ns-practice-center h3{margin:.4rem 0}
+.ns-practice-center p{margin:.5rem 0}
+.ns-practice-header,.ns-practice-session{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.ns-practice-kicker{color:#b9d4e0;font-size:.75rem;letter-spacing:.07em;text-transform:uppercase}
+.ns-practice-notice{border-left:3px solid #a5d4be;background:#273d43;padding:.6rem .8rem;color:#e7f1ed}
+.ns-practice-tabs{display:flex;flex-wrap:wrap;gap:.5rem;margin:.7rem 0}
+.ns-practice-center button,.ns-practice-center select{font:inherit;color:#edf2f3;background:#293f4c;border:1px solid #7896a4;border-radius:3px;padding:.45rem .65rem}
+.ns-practice-center button[aria-pressed=true]{background:#345c51;border-color:#b8e5d1}
+.ns-practice-center button:disabled{opacity:.6;cursor:default}
+.ns-practice-center :is(button,select,summary):focus-visible{outline:2px solid #b8e5d1;outline-offset:2px}
+.ns-practice-panel{border:1px solid #526975;background:#20333e;border-radius:4px;padding:clamp(10px,2vw,16px);margin:.65rem 0;min-width:0}
+.ns-practice-center summary{cursor:pointer}
+.ns-practice-select{display:grid;gap:.35rem;max-width:32rem}
+.ns-practice-select select{min-width:0;width:100%}
+.ns-practice-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.5rem;margin:.8rem 0}
+.ns-practice-metrics>div{background:#263b45;border:1px solid #526975;padding:.6rem;min-width:0}
+.ns-practice-metrics span{display:block;font-size:.82rem;color:#c2d4db}
+.ns-practice-metrics strong{font-size:1.18rem;overflow-wrap:anywhere}
+.ns-practice-table{overflow:auto;max-width:100%}
+.ns-practice-table table{border-collapse:collapse;width:100%;text-align:left;font-size:.87rem}
+.ns-practice-table :is(th,td){padding:.55rem;vertical-align:top;border-bottom:1px solid #526975}
+.ns-practice-table td:last-child{min-width:12rem}
+.ns-practice-table button{margin-top:.4rem}
+.ns-practice-center progress{max-width:100%}
+.ns-practice-center .ws-desktop{margin-top:.65rem}
+@media(max-width:600px){.ns-practice-header{align-items:flex-start}.ns-practice-center{padding:9px}}
