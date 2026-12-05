@@ -1,4 +1,4 @@
-import {ToolEducation} from "../../education/Education";
+import {ToolEducation,ConceptList} from "../../education/Education";
 import { useId, useState } from 'react';
 import { inspectProcess, processStatuses, previewProcessAction } from './model';
 import type { SystemCatalog, SystemState, ProcessAction } from './model';
@@ -72,7 +72,7 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
           </div>
         </section> : <p>Select a process to inspect it.</p>}
       </div>
-      <details className="ns-admin-reference"><summary>Administration reference</summary><p>A service identity represents a workload rather than a person. Shared dependencies may support several legitimate workloads. Containment should reduce unsafe activity while preserving the services the client still needs.</p></details>
+      <details className="ns-admin-reference"><summary>Administration reference</summary><ConceptList ids={["service-identities","dependencies","containment"]}/></details>
       <p role="status">{catalog.processes.filter(p => statuses[p.id] === 'running').length} of {catalog.processes.length} processes running.</p>
     </section>
   );
