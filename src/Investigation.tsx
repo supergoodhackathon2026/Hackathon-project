@@ -1,23 +1,26 @@
 import { useState } from "react";
 import { money, type Action, type State } from "./game";
 import type { InvestigationJob } from "./jobs";
+import { filterEvidence, selectedEvidence, type SortOrder } from "./investigation/evidence";
+import "./investigation/experience.css";
 
 type Props = { state: State; job: InvestigationJob; act: (action: Action) => void };
 export function Investigation({ state, job, act }: Props) {
   const [view, setView] = useState("Evidence");
   const [source, setSource] = useState("All sources");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortOrder>("oldest");
   const [selected, select] = useState(job.records[0].id);
   const [confirmHint, setConfirmHint] = useState(false);
-  const records = job.records.filter(
-    (r) => source === "All sources" || r.source === source,
-  );
-  const record = records.find((r) => r.id === selected) ?? records[0];
-  const pinned = state.pins.includes(record.id);
+  const records = filterEvidence(job.records, query, source, sort);
+  const record = selectedEvidence(records, selected);
+  const pinned = !!record && state.pins.includes(record.id);
+  const atLimit = state.pins.length >= job.citations.length;
   const hint = job.hints[state.hints];
   const ready =
     state.pins.length === job.citations.length && job.questions.every((q) => state.answers[q.id]);
   return (
-    <>
+    <div className="investigation-experience">
       <header className="pagehead">
         <p className="eyebrow">Case {job.id.toUpperCase()} / {job.company}</p>
         <h1>{job.title}</h1>
@@ -35,7 +38,8 @@ export function Investigation({ state, job, act }: Props) {
         <section className="panel">
           <h2>Evidence desk</h2>
           <p>{job.instructions}</p>
-          <div className="toolbar">
+          <div className="toolbar ix-filters">
+            <label>Search evidence<input type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search titles, text, IDs or times" /></label>
             <label>
               Source{" "}
               <select
@@ -50,24 +54,30 @@ export function Investigation({ state, job, act }: Props) {
                 ))}
               </select>
             </label>
+            <label>Chronological order<select value={sort} onChange={e=>setSort(e.target.value as SortOrder)}><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
+            <button onClick={()=>{setQuery("");setSource("All sources");}}>Clear filters</button>
             <small>{job.date} · UTC</small>
           </div>
+          <p role="status">{records.length} of {job.records.length} records</p>
+          <section className="ix-pins" aria-label="Pinned evidence"><h3>Report citations ({state.pins.length}/{job.citations.length})</h3>
+          {state.pins.length===0 ? <p>No records pinned yet.</p> : <ul>{state.pins.map(id=><li key={id}><button onClick={()=>{setQuery("");setSource("All sources");select(id);}}>View {id} — {job.records.find(r=>r.id===id)?.title}</button><button aria-label={"Remove pinned record "+id} onClick={()=>act({type:"pin",id,pinned:false})}>Remove</button></li>)}</ul>}
+          {atLimit && <p className="note">Citation limit reached. Remove a pinned record before adding another.</p>}</section>
           <div className="split">
             <div className="records">
               {records.map((r) => (
                 <button
                   className="record"
                   key={r.id}
-                  aria-pressed={record.id === r.id}
+                  aria-pressed={record?.id === r.id}
                   onClick={() => select(r.id)}
                 >
                   <code>{r.id}</code>
-                  <span>{r.title}</span>
+                  <span>{r.title}{state.pins.includes(r.id)&&<strong className="ix-pin-tag"> · Pinned</strong>}</span>
                   <small>{r.time}</small>
                 </button>
               ))}
             </div>
-            <article className="detail">
+            {record ? <article className="detail">
               <p className="eyebrow">
                 {record.source} / {record.id}
               </p>
@@ -75,19 +85,15 @@ export function Investigation({ state, job, act }: Props) {
               <small>{record.time} UTC</small>
               <p className="preserve">{record.detail}</p>
               <button
-                disabled={!pinned && state.pins.length === job.citations.length}
+                disabled={!pinned && atLimit}
                 onClick={() =>
                   act({ type: "pin", id: record.id, pinned: !pinned })
                 }
               >
                 {pinned ? "Unpin record" : "Pin to report"}
               </button>
-            </article>
+            </article> : <p>No matching evidence. Clear or change your filters to continue.</p>}
           </div>
-          <p className="note">
-            Report citations ({state.pins.length}/{job.citations.length}) ·{" "}
-            {state.pins.join(" + ") || "No records pinned"}
-          </p>
         </section>
       )}
       {view === "Report" && (
@@ -188,6 +194,6 @@ export function Investigation({ state, job, act }: Props) {
           )}
         </section>
       )}
-    </>
+    </div>
   );
 }
