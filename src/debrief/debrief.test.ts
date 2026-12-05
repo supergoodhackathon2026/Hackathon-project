@@ -5,6 +5,7 @@ import {campaignExamples,historicalExample,exampleReports} from "./examples";
 import {historyForReport} from "./history";
 import {JobDebrief} from "./JobDebrief";
 import {lessonsFor} from "./lessons";
+import {reviewOverview,objectiveLesson} from "./review";
 import {restore} from "../save";
 import {jobs} from "../jobs";
 describe("educational debrief using actual filed results",()=>{
@@ -62,5 +63,39 @@ describe("educational debrief using actual filed results",()=>{
    renderToStaticMarkup(createElement(JobDebrief,{job:jobs.find(j=>j.id===id)!,result,history}));
   }
   expect(JSON.stringify(reloaded)).toBe(before);expect(JSON.stringify(campaign)).toBe(saved);
+ });
+});
+
+describe("deterministic educational performance feedback",()=>{
+ it("provides case context, next steps and objective-specific explanations for every assignment",()=>{
+  for(const {label,props} of exampleReports()){
+   const review=reviewOverview(props.job.id,props.result,props.history);
+   expect(review.problem).not.toContain("unavailable");
+   expect(review.next.length).toBeGreaterThan(45);
+   for(const objective of props.result.serviceReport?.objectives??[])expect(objectiveLesson(objective.feedback),label+" "+objective.feedback).toBeTruthy();
+   expect(renderToStaticMarkup(createElement(JobDebrief,props))).toContain("Improve next time");
+  }
+ });
+ it("distinguishes filed success, business disruption, partial history and unavailable evidence",()=>{
+  const rows=exampleReports();
+  const failure=rows.find(r=>r.label==="failed-nd-014")!.props;
+  const failed=reviewOverview(failure.job.id,failure.result,failure.history);
+  expect(failed.outcome).toBe("Unresolved assignment");
+  expect(failed.continuity).toContain("not fully confirmed");
+  expect(failed.next).toContain("Address unresolved");
+  const success=rows.find(r=>r.label==="network-021")!.props;
+  const excellent=reviewOverview(success.job.id,success.result,success.history);
+  expect(excellent.outcome).toBe("Excellent filed outcome");
+  expect(excellent.recovery).toContain("1 recovered");
+  expect(excellent.continuity).toContain("passed at filing");
+  const partial=rows.find(r=>r.label==="historical-partial")!.props;
+  expect(reviewOverview(partial.job.id,partial.result,partial.history).outcome).toBe("Partial remediation");
+  const missing=rows.find(r=>r.label==="missing-history")!.props;
+  expect(reviewOverview(missing.job.id,missing.result).recovery).toContain("unavailable");
+  // Even same-job history from a different filed result must be rejected.
+  const current=rows.find(r=>r.label==="nd-014")!.props;
+  const html=renderToStaticMarkup(createElement(JobDebrief,{...failure,history:current.history}));
+  expect(html).toContain("Detailed action history unavailable");
+  expect(html).not.toContain("Recovered before submission");
  });
 });
