@@ -3,10 +3,13 @@ import northline from "./access-case.json";
 import network from "./network-case.json";
 import personal from "./personal-case.json";
 import breach from "./breach-case.json";
+import university from "./university-case.json";
+import ai from "./ai-case.json";
 
 export const careers = [
   { name: "Intern", completedRequired: 2 },
-  { name: "Junior", completedRequired: null },
+  { name: "Junior", completedRequired: 3 },
+  { name: "Senior Analyst", completedRequired: null },
 ] as const;
 export type Career = (typeof careers)[number]["name"];
 export type Tier = { name: string; minimum: number; reputation: number };
@@ -58,6 +61,16 @@ export const patching: SimulationJob = {
  hints:patchConfig.hints.map((h,i)=>({text:h.text,price:[80,120,160,200][i]})),
  maxReward:1200,partialRate:0.35,failureRate:0.3,tiers:fourth.tiers,
 };
+export const sixth: InvestigationJob = {
+  ...university, career:"Senior Analyst", kind:"investigation",
+  concepts:["session correlation","network segmentation","incident scope","targeted containment","recovery validation"],
+  prerequisites:[patching.id],
+};
+export const seventh: InvestigationJob = {
+  ...ai, career:"Senior Analyst", kind:"investigation",
+  concepts:["configuration drift","workload identity","least privilege","policy enforcement","human approval","controlled recovery"],
+  prerequisites:[sixth.id],
+};
 const unique = (ids: string[]) => new Set(ids).size === ids.length;
 const integer = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const nonempty = (s: string) => typeof s === "string" && s.trim().length > 0;
@@ -103,7 +116,7 @@ export function validateJobs(definitions: readonly JobDefinition[]): readonly Jo
   return definitions;
 }
 export const careerRank = (career: Career) => careers.findIndex(c => c.name === career);
-export const jobs = validateJobs([job, second, third, fourth, patching]);
+export const jobs = validateJobs([job, second, third, fourth, patching, sixth, seventh]);
 export const findJob = (id: string | null) => jobs.find(j => j.id === id);
 
 export function careerFor(completed: readonly string[], catalog: readonly JobDefinition[] = jobs): Career {
