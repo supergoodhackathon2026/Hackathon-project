@@ -113,3 +113,14 @@ export function applyProcessAction(catalog: SystemCatalog, state: SystemState, a
   else suspended.delete(action.processId);
   return { ok: true, state: { version: 1, suspended: catalog.processes.filter(process => suspended.has(process.id)).map(process => process.id) } };
 }
+
+/** Exact, side-effect-free forecast using the same reducer as a real action. */
+export function previewProcessAction(catalog: SystemCatalog, state: SystemState, action: ProcessAction) {
+  const result = applyProcessAction(catalog, state, action);
+  if (!result.ok) return [];
+  const before = processStatuses(catalog, state);
+  const after = processStatuses(catalog, result.state);
+  return catalog.processes.filter(p => before[p.id] !== after[p.id]).map(p => ({
+    id: p.id, name: p.name, before: before[p.id], after: after[p.id],
+  }));
+}

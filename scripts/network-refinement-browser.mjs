@@ -140,7 +140,7 @@ try{
  await click("Test Exams from Teaching access point");await visible(page.getByRole("heading",{name:"Exams · Permitted",exact:true}));
  await page.screenshot({path:dir+"/network-job6-services.png"});await file(1250);console.log("PASS 6 campus: isolation, research policy, restored exams");
  await open();await app("Process manager");await page.locator(".ns-system-processes button").filter({hasText:"Outbound worker"}).click();await click("Suspend process");
- await app("Policy console");await choose("G-41 · external-send","Deny");await choose("External delivery policy","Human review");await choose("Unapproved outbound queue","Quarantined");await file(1600);
+ await app("Policy console");await click("Revoke external-send");await click("Human review");await click("Quarantine pending items");await file(1600);
  await heading("Campaign complete");await visible(page.getByText("Senior Analyst completion",{exact:true}).first());
  const history=await saved();assert.ok(history.events.some(e=>e.type==="work"&&e.to>=65));assert.equal(history.events.filter(e=>e.type==="submit").length,6);
  await page.screenshot({path:dir+"/victory.png"});console.log("PASS 7 automation, required policies, victory and assistant work");

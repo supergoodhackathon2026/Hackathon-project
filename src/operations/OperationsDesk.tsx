@@ -7,6 +7,7 @@ import {NetworkTopologyView} from "../simulations/network/NetworkTopologyView";
 import {NetworkAdministration,NetworkInterfaceControls} from "../simulations/network/NetworkAdministration";
 import {isNetworkJob,effectiveZone,isolated,statusFor,probesFor} from "../simulations/network/connectivity";
 import {SystemAdminWorkspace} from "../simulations/system-admin/SystemAdminWorkspace";
+import {AutomationPolicyConsole} from "../simulations/system-admin/AutomationPolicyConsole";
 import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
 import {ClientCommunications} from "../workstation/presentation/Presentation";
 import {automationCatalog,evidenceFor,identityConfig,scenarios,topologyFor} from "./scenarios";
@@ -57,7 +58,8 @@ export function OperationsDesk({state,act,activeApplicationId,onApplicationChang
       onAction={action=>void edit({tool:"Network map",action})}/>}
     {networkId&&topology&&(app==="Firewall console"||app==="Response console")&&<NetworkAdministration jobId={networkId} topology={topology} settings={s.settings} onChange={changeSetting}/>}
     {app==="Process manager"&&<SystemAdminWorkspace catalog={automationCatalog} state={s.system} onAction={action=>void edit({tool:"Process manager",action})}/>}
-    {app && c.tools.includes(app)&&!["Identity desk","Network map","Process manager","Evidence vault"].includes(app)&&<section>
+    {app==="Policy console"&&id==="ai-073"&&<AutomationPolicyConsole catalog={automationCatalog} system={s.system} settings={s.settings} records={records} disabled={pending} onAction={action=>void edit({tool:"settings",...action})}/>}
+    {app && c.tools.includes(app)&&!["Identity desk","Network map","Process manager","Evidence vault"].includes(app)&&!(app==="Policy console"&&id==="ai-073")&&<section>
       {Object.entries(c.settings).filter(([key])=>!networkId||key==="session").map(([key,field])=><div className="review" key={key}><label>{field.label} <select aria-label={field.label} value={s.settings[key]} onChange={e=>void edit({tool:"settings",key,value:e.target.value})}>{field.options.map(o=><option key={o}>{o}</option>)}</select></label><p>{field.description}</p></div>)}
       {c.timeline.length>0&&<section><h3>Incident timeline</h3><p>Collect and preserve relevant records in the evidence vault. Add them here in event order.</p>
         {s.evidence.preserved.filter(r=>!s.timeline.includes(r.id)).map(r=><button key={r.id} onClick={()=>void edit({tool:"timeline",record:r.id,add:true})}>Append {r.id}</button>)}

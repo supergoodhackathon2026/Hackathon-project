@@ -15,3 +15,20 @@
 .ns-system-admin dt{color:#a4c4b8}.ns-system-admin dd{margin:0;overflow-wrap:anywhere}
 .ns-system-actions{display:flex;gap:.5rem;flex-wrap:wrap}
 @media(max-width:600px){.ns-system-layout{grid-template-columns:1fr}}
+
+.ns-admin-inventory{border-bottom:1px solid #526975;padding:.5rem 0}
+.ns-admin-inventory summary{cursor:pointer;font-weight:600}
+.ns-system-processes button small{display:block;color:#c1cfd3;font-size:.75rem;overflow-wrap:anywhere}
+.ns-system-processes button [data-process-status]{font-size:.75rem;text-transform:capitalize;border:1px solid currentColor;padding:2px 6px;border-radius:3px;align-self:flex-start}
+.ns-system-processes [data-process-status=running]{color:#b8e7cb}
+.ns-system-processes [data-process-status=blocked]{color:#ffd59a}
+.ns-system-processes [data-process-status=suspended]{color:#e1c6ae}
+.ns-admin-impact{border:1px solid #627a84;border-left:3px solid #a7c7d1;padding:.6rem;margin:.75rem 0;background:#21343c}
+.ns-admin-impact ul{padding-left:1.2rem;margin:.3rem 0}
+.ns-admin-impact li{overflow-wrap:anywhere}
+.ns-policy-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.6rem}
+.ns-policy-grid>section{border:1px solid #526975;padding:.65rem;min-width:0}
+.ns-policy-console select{background:#263b45;color:#edf2f3;border:1px solid #76909b;padding:.4rem;max-width:100%;font:inherit}
+.ns-policy-console .ns-system-layout{margin-top:.65rem}
+.ns-policy-console table th,.ns-policy-console table td{vertical-align:top}
+.ns-policy-console button{overflow-wrap:anywhere}
