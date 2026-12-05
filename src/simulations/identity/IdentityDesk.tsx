@@ -33,7 +33,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
   const deviceOptions=[...new Set(config.logs.map(l=>l.device))].sort();
   function choose(id:string,target:View,session:string|null=null) {setSelected(id);setSessionId(session);setView(target);setReceipt(null);setFocusTarget(target==="Sessions"?"session":"account");}
   const accountSessions=state.sessions.filter(s=>s.accountId===account?.id);
-  const authentication=authenticationLabel??(config.id==="personal-033"&&account?.id==="owner"?"See Application grants":method(account?.mfa??"off"));
+  const authentication=config.id==="personal-033"&&account?.id==="owner"?(authenticationLabel??"See Application grants"):method(account?.mfa??"off");
   function changeFilter<K extends keyof LogFilters>(key:K,value:LogFilters[K]) {setFilters(old=>({...old,[key]:value}));setEventId(null);}
   function dispatch(action:IdentityAction) {
     if(disabled)return;
