@@ -32,8 +32,8 @@ describe("career campaign", () => {
       completed: [job.id, second.id], activeJobId: second.id, attempt: 2 });
     expect(done.reports[job.id].score).toBe(100);
     expect(done.reports[second.id].score).toBe(100);
-    expect(campaignComplete(done)).toBe(true);
-    expect(ids(done)).toEqual([]);
+    expect(campaignComplete(done)).toBe(false);
+    expect(ids(done)).toEqual(["personal-033"]);
     expect(careerFor([job.id, job.id])).toBe("Intern");
     expect(careerFor(["assistant-job", "other-unknown-job"])).toBe("Intern");
   });
@@ -76,7 +76,7 @@ describe("career campaign", () => {
     const catalog = validateJobs([...jobs, junior]);
     expect(eligibleJobs({ ...initial(), reputation: 100 } as State, catalog).map(j=>j.id)).not.toContain(junior.id);
     const done = play([...firstEvents, ...secondEvents]);
-    expect(eligibleJobs(done, catalog).map(j=>j.id)).toEqual([junior.id]);
+    expect(eligibleJobs(done, catalog).map(j=>j.id)).toEqual(["personal-033", junior.id]);
     expect(eligibleJobs({ ...done, balance: 0 }, catalog)).toEqual([]);
     expect(transition({ ...done, balance: 0 }, { type: "start", jobId: junior.id }).balance).toBe(0);
   });

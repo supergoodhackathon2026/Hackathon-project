@@ -7,7 +7,7 @@ import { startWorkClock } from "./workClock";
 const kit: Action = { type: "hire", employeeId: "kit" };
 const dev: Action = { type: "hire", employeeId: "dev" };
 const windowOf = (from: number, to: number): Action => ({ type: "work", from, to });
-const promotion = jobs.flatMap((j, index): Action[] => [
+const promotion = jobs.filter(j => j.career === "Intern").flatMap((j, index): Action[] => [
   { type: "start", jobId: j.id },
   ...j.questions.map(q => ({ type: "answer" as const, jobId: j.id, id: q.id, value: q.answer })),
   ...j.citations.map(id => ({ type: "pin" as const, jobId: j.id, id, pinned: true })),
@@ -35,7 +35,11 @@ describe("assistant employment and work", () => {
     expect(eligibleWork({...staffed, completed:[job.id,juniorJob.id]}, employees[1], [...jobs,juniorJob])).toEqual([job]);
   });
   it("settles independent deadlines once and rotates assignments without changing the player's report", () => {
-    const active = { ...staffed, status: "active" as const, answers:{draft:"in progress"} };
+    const junior = jobs.find(j => j.id === "personal-033")!;
+    const start = transition(staffed,{type:"start", jobId:junior.id});
+    const finding = junior.questions[0];
+    const active = transition(start,{type:"answer", jobId:junior.id, id:finding.id, value:finding.answer});
+    expect(active).toMatchObject({status:"active",activeJobId:junior.id,answers:{[finding.id]:finding.answer}});
     const before = transition(active,windowOf(0,39));
     expect(before.balance).toBe(active.balance);
     const fast = transition(before,windowOf(39,40));
@@ -48,6 +52,15 @@ describe("assistant employment and work", () => {
     for (const field of ["completed","career","reputation","reports","answers","attempt","status"] as const)
       expect(both[field]).toBe(active[field]);
     expect(new Set(both.ledger.map(t=>t.id)).size).toBe(both.ledger.length);
+    const report: Action[] = [
+      ...junior.questions.slice(1).map(q => ({type:"answer" as const, jobId:junior.id, id:q.id, value:q.answer})),
+      ...junior.citations.map(id => ({type:"pin" as const, jobId:junior.id, id, pinned:true})),
+      {type:"submit", jobId:junior.id, attempt:active.attempt},
+    ];
+    const filed = report.reduce(transition,both);
+    expect(filed.completed).toEqual([...staffed.completed,junior.id]);
+    expect(filed.balance).toBe(staffed.balance + 80 + junior.maxReward);
+    expect(filed.ledger.reduce((sum,t) => sum+t.amount,0)).toBe(filed.balance);
   });
   it("restores compact mid-task progress and starts a fresh clock after closed time", () => {
     vi.useFakeTimers();

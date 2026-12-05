@@ -15,7 +15,11 @@ Open the local URL printed by Vite. Run `npm test` for the Vitest suite. Run `np
 
 Choose **New Game** and open Northline Dispatch's **After-hours access**. Compare shift and authentication records with file events and correspondence. Pin two supporting records, enter all four findings in **Report** and submit. **Hints** shows each price before confirming a purchase. The final hint reveals the solution without submitting it.
 
-Return to the dashboard after a partial, successful or exceptional report. Open Cedar Grove Books' **Guest network exposure**, review its access policy, connection logs and firewall policy, pin the two supporting records, and submit its three findings. The second job has higher rewards and hint costs. Two completed Intern jobs promote the player to Junior and finish the current prototype catalog. Failed reports can be revised while funds remain; previously purchased hints remain available for that job.
+Return to the dashboard after a partial, successful or exceptional report. Open Cedar Grove Books' **Guest network exposure**, review its access policy, connection logs and firewall policy, pin the two supporting records, and submit its three findings. The second job has higher rewards and hint costs. Two completed Intern jobs promote the player to Junior. The campaign continues with two progressively harder Junior investigations. Failed reports can be revised while funds remain; previously purchased hints remain available for that job.
+
+As Junior, open **Private account security review** for Avery Marlowe. Compare the client's access requirements, authentication settings and third-party app grants, and distinguish a denied sign-in from a confirmed compromise. Submit four findings and two supporting records. Then open Harbor Vale Logistics' **Customer data breach**. Correlate identity and export logs, establish the actual transfer scope, and choose targeted containment. Submit five findings and two supporting records.
+
+All four completed player jobs finish the current campaign. The maximum rewards are $400, $550, $800 and $1,100 respectively. The new jobs have four paid hints each; the final hint reveals the complete solution but does not submit it.
 
 **Continue Game** restores progress on the same browser and origin. **Restart** replaces the campaign after confirmation. The dashboard displays completed job results, position, available jobs and the shared financial ledger.
 
@@ -31,7 +35,7 @@ Start as an Intern with $1,000 and 0 reputation. Northline's original conclusion
 - A promotion is observable by comparing the previous and next career in a validated transition. Future plaque awards should use stable career IDs and idempotent state updates; placement remains a separate UI concern. Contract eligibility may consume career and reputation independently.
 - `src/save.ts` retains the historical browser storage slot but writes schema version 2. V1 action histories migrate to explicitly scoped Northline events; version 2 replays the complete campaign. Unknown or invalid saves are rejected. Migration is persisted on the next accepted action. Historical job definitions and economic rules must remain stable or gain an explicit save migration. Clearing site data removes the campaign.
 
-The prototype has two playable Intern jobs; Junior is an earned position but Junior content, office/cosmetics, plaques, competing contracts and non-investigation handlers are not implemented here.
+The campaign contains two Intern jobs and two Junior jobs. Older two-job saves can continue directly into the Junior investigations.
 
 ## Assistants
 
