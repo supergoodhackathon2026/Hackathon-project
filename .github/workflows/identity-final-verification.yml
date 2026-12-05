@@ -29,7 +29,7 @@ jobs:
         env:
           CANDIDATE: ${{ github.event.pull_request.head.sha }}
         run: |
-          git checkout --detach ee3863e5faf99ad892511c08ac56ecebe13998b6
+          git checkout --detach 95d0f829387f8b9eb06ce9a29264e2cc7f211df2
           git checkout "$CANDIDATE" -- src/simulations/identity scripts/identity-final-browser.mjs
           node scripts/identity-final-browser.mjs --test-only
           npm ci

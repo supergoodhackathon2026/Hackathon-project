@@ -1,6 +1,6 @@
 # Identity final polish — RD1 handoff
 
-Base is exact PR #84 `12320892eafe5f1a708d485c83c67c839c4c51ed`. RD3's refined checkpoint `ee3863e5faf99ad892511c08ac56ecebe13998b6` already contains this ancestor and the tutorial/grant mounts. This branch is deliberately based on #84, not a recreation of those features. The PR changes only identity UI, its scoped styles and tests/CI. Integrate the descendant commits, not a replay of #84.
+Base is exact PR #84 `12320892eafe5f1a708d485c83c67c839c4c51ed`. RD3's refined checkpoint `95d0f829387f8b9eb06ce9a29264e2cc7f211df2` already contains this ancestor and the tutorial/grant mounts. This branch is deliberately based on #84, not a recreation of those features. The PR changes only identity UI, its scoped styles and tests/CI. Integrate the descendant commits, not a replay of #84.
 
 ## Presentation-only changes
 
