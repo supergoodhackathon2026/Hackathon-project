@@ -16,7 +16,7 @@ export const rewardFraction = 0.10;
 const difficultyFactors: Record<string, number> = { Beginner: 1, Developing: 1.25 };
 export const employeeById = (id: string) => employees.find(employee => employee.id === id);
 
-export function hire(state: State, id: string): State {
+export function hire(state: State, id: string, rankCap = Infinity): State {
   const employee = employeeById(id);
   if (!employee || state.assistants.some(worker => worker.id === id)) return state;
   const next = applyTransaction(state, {
@@ -24,17 +24,17 @@ export function hire(state: State, id: string): State {
   });
   return next === state ? state : assignIdle({
     ...next, assistants: [...next.assistants, { id, completedTasks: 0, task: null }],
-  });
+  }, rankCap);
 }
 
-export function eligibleWork(state: State, employee: Employee, catalog: readonly JobDefinition[] = jobs) {
+export function eligibleWork(state: State, employee: Employee, catalog: readonly JobDefinition[] = jobs, rankCap = Infinity) {
   return catalog.filter(job => state.completed.includes(job.id) &&
-    careerRank(job.career) < careerRank(state.career) && careerRank(job.career) <= employee.maxJobRank);
+    careerRank(job.career) < Math.min(careerRank(state.career), rankCap) && careerRank(job.career) <= employee.maxJobRank);
 }
 
-function assign(state: State, worker: Assistant, at: number): Assistant {
+function assign(state: State, worker: Assistant, at: number, rankCap: number): Assistant {
   const employee = employeeById(worker.id)!;
-  const options = eligibleWork(state, employee);
+  const options = eligibleWork(state, employee, jobs, rankCap);
   if (!options.length) return worker;
   const job = options[worker.completedTasks % options.length];
   return { ...worker, task: { jobId: job.id, startedAt: at,
@@ -42,13 +42,13 @@ function assign(state: State, worker: Assistant, at: number): Assistant {
     reward: Math.round(job.maxReward * rewardFraction) } };
 }
 
-export function assignIdle(state: State): State {
+export function assignIdle(state: State, rankCap = Infinity): State {
   if (state.balance <= 0 || !state.assistants.some(worker => !worker.task)) return state;
   return { ...state, assistants: state.assistants.map(worker =>
-    worker.task ? worker : assign(state, worker, state.workTime)) };
+    worker.task ? worker : assign(state, worker, state.workTime, rankCap)) };
 }
 
-export function advance(state: State, action: WorkTime): State {
+export function advance(state: State, action: WorkTime, rankCap = Infinity): State {
   if (state.balance <= 0 || action.from !== state.workTime || !Number.isSafeInteger(action.to) ||
       action.to <= action.from || action.to - action.from > maxClockStep ||
       !state.assistants.some(worker => worker.task)) return state;
@@ -66,7 +66,7 @@ export function advance(state: State, action: WorkTime): State {
       });
       if (settled === next) break;
       next = settled;
-      worker = assign(state, { ...worker, completedTasks: sequence, task: null }, end);
+      worker = assign(state, { ...worker, completedTasks: sequence, task: null }, end, rankCap);
     }
     return worker;
   });

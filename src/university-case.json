@@ -1,0 +1,226 @@
+{
+  "id": "university-061",
+  "title": "Campus network incident",
+  "company": "Alder Ridge University",
+  "career": "Senior Analyst",
+  "difficulty": "Expert",
+  "date": "5 December 2026",
+  "briefing": "The university's overnight operations team reports unusual access to academic infrastructure. Finals are underway, so shutting down the entire campus would disrupt essential services. Determine which systems were actually affected, correlate the suspicious session with network outcomes and recommend proportionate containment. All records are fictional.",
+  "instructions": "Compare identity, endpoint and network records using session and request identifiers. A blocked attempt is not a successful compromise, and a legitimate scheduled transfer is not evidence of an incident. Pin the three records that establish the unauthorized session, affected systems and confirmed exposure.",
+  "reportInstructions": "Identify the unauthorized session, affected systems, confirmed scope, unrelated activity, immediate containment and recovery validation. Pin three primary records establishing the chain of events.",
+  "records": [
+    {
+      "id": "U01",
+      "source": "Identity audit",
+      "time": "01:40",
+      "title": "Scheduled backup identity",
+      "detail": "Account svc-backup · session C-14 · approved workload identity · scheduled maintenance window."
+    },
+    {
+      "id": "U02",
+      "source": "Identity audit",
+      "time": "01:51",
+      "title": "Rejected student sign-in",
+      "detail": "Account student-409 · session not issued · authentication denied."
+    },
+    {
+      "id": "U03",
+      "source": "Identity audit",
+      "time": "02:06",
+      "title": "Unauthorized support session",
+      "detail": "Account support-ops · session C-77 · unmanaged endpoint · session issued. Account owner denies approving C-77 in incident ticket."
+    },
+    {
+      "id": "U04",
+      "source": "Identity audit",
+      "time": "02:08",
+      "title": "Approved librarian login",
+      "detail": "Account lib-admin · session C-78 · managed workstation · approved overnight catalog maintenance."
+    },
+    {
+      "id": "U05",
+      "source": "Network audit",
+      "time": "02:09",
+      "title": "Library catalog traffic",
+      "detail": "Session C-78 · catalog-db · routine read · internal destination · approved."
+    },
+    {
+      "id": "U06",
+      "source": "Endpoint audit",
+      "time": "02:10",
+      "title": "Academic system activity",
+      "detail": "Session C-77 · request N-501 · lab-admin console: unauthorized administrative session accepted. research-share: restricted document read completed. Both actions confirmed by endpoint audit."
+    },
+    {
+      "id": "U07",
+      "source": "Network audit",
+      "time": "02:11",
+      "title": "Finance access attempt",
+      "detail": "Session C-77 · request N-502 · finance-db · access blocked by segmentation · no session or data returned."
+    },
+    {
+      "id": "U08",
+      "source": "Network audit",
+      "time": "02:13",
+      "title": "Unexpected external transfer",
+      "detail": "Session C-77 · request N-503 · research-share · external destination unapproved · 36 restricted project documents delivered; transfer complete."
+    },
+    {
+      "id": "U09",
+      "source": "Network audit",
+      "time": "02:14",
+      "title": "Approved backup transfer",
+      "detail": "Session C-14 · 850 archive files · approved institutional backup destination · scheduled job completed."
+    },
+    {
+      "id": "U10",
+      "source": "Endpoint audit",
+      "time": "02:17",
+      "title": "Teaching lab health",
+      "detail": "Classroom endpoints and exam platform healthy; no C-77 activity observed in available records."
+    },
+    {
+      "id": "U11",
+      "source": "Incident procedure",
+      "time": "02:20",
+      "title": "Targeted containment",
+      "detail": "Revoke C-77 and suspend support-ops pending verification; isolate lab-admin management access, restrict affected research-share access, preserve audit records and notify the incident lead. Maintain unaffected services."
+    },
+    {
+      "id": "U12",
+      "source": "Incident procedure",
+      "time": "02:25",
+      "title": "Recovery gate",
+      "detail": "Confirm no unauthorized sessions remain, review affected permissions, validate integrity and monitor for recurrence before staged restoration. Scope remains provisional until investigation is complete."
+    }
+  ],
+  "questions": [
+    {
+      "id": "session",
+      "label": "Which session is confirmed unauthorized?",
+      "options": [
+        "svc-backup / C-14",
+        "lib-admin / C-78",
+        "support-ops / C-77",
+        "student-409"
+      ],
+      "answer": "support-ops / C-77",
+      "points": 12,
+      "reason": "U03 identifies the issued session denied by its owner; U02 never issued a session."
+    },
+    {
+      "id": "systems",
+      "label": "Which systems show confirmed unauthorized activity?",
+      "options": [
+        "lab-admin and research-share",
+        "finance-db and exam platform",
+        "catalog-db only",
+        "All campus systems"
+      ],
+      "answer": "lab-admin and research-share",
+      "points": 12,
+      "reason": "U06 confirms accepted administrative access and a restricted read. U07 shows finance access was blocked."
+    },
+    {
+      "id": "scope",
+      "label": "What exposure is confirmed by the records?",
+      "options": [
+        "850 backup files stolen",
+        "Finance records and exam data stolen",
+        "36 restricted project documents delivered externally",
+        "No external transfer"
+      ],
+      "answer": "36 restricted project documents delivered externally",
+      "points": 12,
+      "reason": "U08 records 36 delivered documents. U09 is an approved backup, not a suspicious transfer."
+    },
+    {
+      "id": "unrelated",
+      "label": "Which large transfer is unrelated to the incident?",
+      "options": [
+        "C-77 research-share transfer",
+        "N-503 external transfer",
+        "All transfers are malicious",
+        "C-14 scheduled institutional backup"
+      ],
+      "answer": "C-14 scheduled institutional backup",
+      "points": 12,
+      "reason": "U01 and U09 establish the approved backup identity and destination."
+    },
+    {
+      "id": "containment",
+      "label": "What is the proportionate immediate response?",
+      "options": [
+        "Shut down all campus services",
+        "Revoke C-77, suspend support-ops, restrict affected systems, preserve logs and escalate",
+        "Delete research files and logs",
+        "Keep C-77 active until tomorrow"
+      ],
+      "answer": "Revoke C-77, suspend support-ops, restrict affected systems, preserve logs and escalate",
+      "points": 12,
+      "reason": "U11 specifies targeted containment while maintaining unaffected services."
+    },
+    {
+      "id": "recovery",
+      "label": "What must be checked before restoring access?",
+      "options": [
+        "Restore access immediately after changing a password",
+        "Assume finance was compromised and erase its database",
+        "Verify session revocation, permissions, integrity and monitoring",
+        "Stop monitoring after one clean login"
+      ],
+      "answer": "Verify session revocation, permissions, integrity and monitoring",
+      "points": 10,
+      "reason": "U12 requires verified recovery and staged restoration, not assumptions."
+    }
+  ],
+  "citations": [
+    "U03",
+    "U06",
+    "U08"
+  ],
+  "citationPoints": 10,
+  "hints": [
+    {
+      "price": 110,
+      "text": "Separate issued sessions from rejected sign-ins and compare session identifiers across record sources."
+    },
+    {
+      "price": 160,
+      "text": "Follow C-77 across the endpoint and network records. Distinguish blocked access from completed activity."
+    },
+    {
+      "price": 240,
+      "text": "The academic console and research share are affected; finance was blocked. Compare the completed unapproved transfer against the approved backup, then use the incident procedures."
+    },
+    {
+      "price": 320,
+      "text": "Submit support-ops / C-77; lab-admin and research-share; 36 restricted project documents delivered externally; C-14 scheduled institutional backup; Revoke C-77, suspend support-ops, restrict affected systems, preserve logs and escalate; Verify session revocation, permissions, integrity and monitoring. Pin U03, U06 and U08."
+    }
+  ],
+  "maxReward": 1600,
+  "partialRate": 0.35,
+  "failureRate": 0.3,
+  "tiers": [
+    {
+      "name": "Exceptional",
+      "minimum": 95,
+      "reputation": 8
+    },
+    {
+      "name": "Successful",
+      "minimum": 80,
+      "reputation": 5
+    },
+    {
+      "name": "Partial",
+      "minimum": 60,
+      "reputation": 1
+    },
+    {
+      "name": "Failed",
+      "minimum": 0,
+      "reputation": -4
+    }
+  ]
+}

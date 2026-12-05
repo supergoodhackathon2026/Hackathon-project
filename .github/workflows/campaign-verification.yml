@@ -1,9 +1,9 @@
 name: Campaign verification
 on:
   pull_request:
-    branches: [development/initial-build, development/career-engine, development/campaign-expansion, development/assistant-system]
+    branches: [development/initial-build, development/career-engine, development/campaign-expansion, development/assistant-system, development/patching-integration, integration/playtest-2]
   push:
-    branches: [integration/playtest-2]
+    branches: [integration/playtest-2, integration/playtest-3]
 permissions:
   contents: read
 jobs:

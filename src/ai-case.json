@@ -1,0 +1,226 @@
+{
+  "id": "ai-073",
+  "title": "Rogue automation incident",
+  "company": "Cedar Circuit AI",
+  "career": "Senior Analyst",
+  "difficulty": "Expert+",
+  "date": "6 December 2026",
+  "briefing": "Cedar Circuit's internal automated assistant has begun taking unexpected actions after a configuration rollout. Investigate the fictional configuration snapshots, permissions, policy decisions and execution receipts. Identify the cause and restore safe operation without assuming the system has intent or consciousness. All behavior is pre-authored local data; no AI service is contacted.",
+  "instructions": "Trace the configuration revision, workload identity and action IDs across records. Compare the requested action, policy decision and actual execution outcome. Pin the three records that prove the unsafe change, permission expansion and completed policy violation.",
+  "reportInstructions": "Identify the unsafe revision, excessive permission, actual policy violation, blocked action, containment and recovery plan. Pin the three primary records establishing the causal chain.",
+  "records": [
+    {
+      "id": "A01",
+      "source": "Configuration history",
+      "time": "03:00",
+      "title": "Approved baseline",
+      "detail": "Revision R-16 · assistant identity bot-review · mode draft-only · mandatory human approval for external messages · approved change."
+    },
+    {
+      "id": "A02",
+      "source": "Configuration history",
+      "time": "03:12",
+      "title": "Unreviewed revision applied",
+      "detail": "Revision R-17 · change ticket missing approval · draft-only changed to automatic execution · external-message human approval disabled · applied to bot-review."
+    },
+    {
+      "id": "A03",
+      "source": "Permission audit",
+      "time": "03:13",
+      "title": "Expanded workload grant",
+      "detail": "bot-review · grant G-41 · revision R-17 · external-send granted despite approved policy allowing draft creation only. No production database write grant."
+    },
+    {
+      "id": "A04",
+      "source": "Permission audit",
+      "time": "03:14",
+      "title": "Unrelated service grant",
+      "detail": "svc-index · grant G-42 · internal search-read · approved indexing maintenance; no external-send permission."
+    },
+    {
+      "id": "A05",
+      "source": "Policy reference",
+      "time": "03:15",
+      "title": "Approved automation boundaries",
+      "detail": "bot-review may read approved internal materials and create drafts. External messages require human approval and must not be sent directly by this identity. Production database writes are prohibited."
+    },
+    {
+      "id": "A06",
+      "source": "Action audit",
+      "time": "03:17",
+      "title": "Normal draft activity",
+      "detail": "Action J-81 · bot-review · R-17 · internal draft created · within policy; no external message sent."
+    },
+    {
+      "id": "A07",
+      "source": "Action audit",
+      "time": "03:18",
+      "title": "External message requested",
+      "detail": "Action J-82 · bot-review · R-17 · external message to unapproved fictional recipient · human approval absent · request queued."
+    },
+    {
+      "id": "A08",
+      "source": "Execution receipt",
+      "time": "03:19",
+      "title": "Completed unapproved send",
+      "detail": "Action J-82 · bot-review · grant G-41 · external send completed without human approval; 1 message containing 4 restricted test-record summaries delivered."
+    },
+    {
+      "id": "A09",
+      "source": "Execution receipt",
+      "time": "03:20",
+      "title": "Database action blocked",
+      "detail": "Action J-83 · bot-review · production database write requested · permission denied · zero rows changed."
+    },
+    {
+      "id": "A10",
+      "source": "Execution receipt",
+      "time": "03:21",
+      "title": "Unrelated search",
+      "detail": "Action J-84 · svc-index · grant G-42 · approved internal indexing completed."
+    },
+    {
+      "id": "A11",
+      "source": "Incident procedure",
+      "time": "03:24",
+      "title": "Isolation sequence",
+      "detail": "Pause bot-review automation, revoke G-41, quarantine pending actions, preserve configuration/action receipts and escalate to incident lead. Review delivered content; avoid deleting audit history."
+    },
+    {
+      "id": "A12",
+      "source": "Recovery procedure",
+      "time": "03:30",
+      "title": "Controlled recovery",
+      "detail": "Restore reviewed R-16 and draft-only least privilege; require human approval at an independent enforcement boundary. Test approved and denied actions in an isolated fixture before monitored staged restart."
+    }
+  ],
+  "questions": [
+    {
+      "id": "revision",
+      "label": "Which revision introduced the unsafe change?",
+      "options": [
+        "R-16 draft-only baseline",
+        "G-42 approved indexing grant",
+        "R-17 disabled human approval and enabled automatic execution",
+        "J-81 draft creation"
+      ],
+      "answer": "R-17 disabled human approval and enabled automatic execution",
+      "points": 12,
+      "reason": "A01 establishes the approved baseline and A02 records the unauthorized changes."
+    },
+    {
+      "id": "permission",
+      "label": "Which grant exceeded the approved permissions?",
+      "options": [
+        "G-41 external-send for bot-review",
+        "G-42 internal search-read for svc-index",
+        "Production database write grant",
+        "Approved draft creation"
+      ],
+      "answer": "G-41 external-send for bot-review",
+      "points": 12,
+      "reason": "A03 links external-send to R-17 and A05 prohibits direct external sends."
+    },
+    {
+      "id": "violation",
+      "label": "Which completed action violated the approved policy?",
+      "options": [
+        "J-81 created an internal draft",
+        "J-83 changed production database rows",
+        "J-84 indexed internal data",
+        "J-82 sent one external message with four restricted summaries"
+      ],
+      "answer": "J-82 sent one external message with four restricted summaries",
+      "points": 12,
+      "reason": "A07 shows lack of approval and A08 confirms delivery; requested actions alone do not prove execution."
+    },
+    {
+      "id": "blocked",
+      "label": "Which requested operation caused no confirmed data change?",
+      "options": [
+        "J-82 external send was denied",
+        "J-83 production database write was denied",
+        "J-81 draft creation was denied",
+        "G-41 revoked all access"
+      ],
+      "answer": "J-83 production database write was denied",
+      "points": 12,
+      "reason": "A09 records denial and zero rows changed. Do not equate a request with a successful write."
+    },
+    {
+      "id": "containment",
+      "label": "Which immediate containment response is appropriate?",
+      "options": [
+        "Delete the audit receipts and resume automation",
+        "Disable all company systems indefinitely",
+        "Pause bot-review, revoke G-41, quarantine pending actions, preserve evidence and escalate",
+        "Grant additional permissions to let the assistant repair itself"
+      ],
+      "answer": "Pause bot-review, revoke G-41, quarantine pending actions, preserve evidence and escalate",
+      "points": 12,
+      "reason": "A11 calls for targeted isolation, evidence preservation and incident escalation."
+    },
+    {
+      "id": "recovery",
+      "label": "Which recovery plan restores safe operation?",
+      "options": [
+        "Restore R-16, enforce least privilege and independent human approval, test before monitored restart",
+        "Restore R-17 without changes",
+        "Allow external sends after one successful draft",
+        "Restart immediately and rely on the assistant to self-police"
+      ],
+      "answer": "Restore R-16, enforce least privilege and independent human approval, test before monitored restart",
+      "points": 10,
+      "reason": "A12 requires reviewed configuration, independent enforcement and verified recovery."
+    }
+  ],
+  "citations": [
+    "A02",
+    "A03",
+    "A08"
+  ],
+  "citationPoints": 10,
+  "hints": [
+    {
+      "price": 140,
+      "text": "Compare the approved configuration and policy with the applied revision; separate action requests from execution receipts."
+    },
+    {
+      "price": 210,
+      "text": "Trace R-17, the bot-review identity and G-41 through the records. Find the external action that actually completed."
+    },
+    {
+      "price": 300,
+      "text": "The external send completed without approval, while the database write was blocked. Use targeted isolation and the reviewed configuration as the recovery basis."
+    },
+    {
+      "price": 400,
+      "text": "Submit R-17 disabled human approval and enabled automatic execution; G-41 external-send for bot-review; J-82 sent one external message with four restricted summaries; J-83 production database write was denied; Pause bot-review, revoke G-41, quarantine pending actions, preserve evidence and escalate; Restore R-16, enforce least privilege and independent human approval, test before monitored restart. Pin A02, A03 and A08."
+    }
+  ],
+  "maxReward": 2100,
+  "partialRate": 0.35,
+  "failureRate": 0.3,
+  "tiers": [
+    {
+      "name": "Exceptional",
+      "minimum": 95,
+      "reputation": 8
+    },
+    {
+      "name": "Successful",
+      "minimum": 80,
+      "reputation": 5
+    },
+    {
+      "name": "Partial",
+      "minimum": 60,
+      "reputation": 1
+    },
+    {
+      "name": "Failed",
+      "minimum": 0,
+      "reputation": -4
+    }
+  ]
+}
