@@ -1,0 +1,12 @@
+# Player experience integration contract
+
+Base: 97b36d6152f2c8c177222507ba719f5b67135c3e. Sole integration writer RD3: integration/player-experience-testing. Preserve frozen branches, main and Description.md.
+
+- Preferences API: src/preferences.ts exports Preferences, defaults, normalizePreferences and usePreferences. One owner in App, storage key night-shift.preferences.v1, version 1. Fields: audio (muted, masterVolume, effectVolume, ambientEnabled), reducedMotion:boolean, defaultView:"seated"|"expanded", interactiveTutorial:boolean, contextualGuidance:boolean. Pass controlled values/changes, never create competing preference stores. OS reduced motion remains honored. Local tutorial step state is not a preference.
+- RD1: expose an isolated training component and controlled exit/replay/resume interface. Own separate training-only state; no campaign update, reset, work clock, currency or journal access. RD3 mounts from main menu and in-game navigation; training pauses campaign clock. Preference controls whether tutorial is offered, not access to explicit training.
+- RD2: contextual education receives contextualGuidance boolean; reference library explicitly openable even when automatic guidance disabled. No changes to scoring, hints or actions.
+- RD4: educational reports receive read-only authoritative State/Result and actual journal evidence as needed; no dispatch, no new scoring or guessed historical facts.
+- RD5: practice receives read-only completed IDs and independently initialized simulation; never pass campaign writer, balance or clock. Statistics derived from authoritative records, no new persistence of campaign totals.
+- RD6: achievements derived from read-only campaign state/journal; no new money or duplicate unlock ledger. Presentation consumes preferences, no independent audio store.
+- Save export: local JSON {format:"night-shift.save",version:1,campaign:<existing journal>}. Import accepts raw historical v1/v2/v3 journals as well. Strict shape and accepted-event replay validation before explicit replacement. Do not introduce new journal events or silently repair historical data. Backup validation is not tamper-proof or anti-cheat.
+- Publish exact base/head, controlled component props, mount proposal, verified test/build/browser evidence and limitations. Do not change shared main/save/runtime/economy independently. Integration retains candidate ancestry. No new jobs, prices, external services or recurring tasks.
