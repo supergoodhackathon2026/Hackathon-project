@@ -1,3 +1,4 @@
+import {ToolEducation} from "../../education/Education";
 import { useId, useState } from 'react';
 import type { SystemCatalog, SystemState } from './model';
 import { deliveryPreview, readAutomationSettings, filterActivity, type AutomationSettingAction, type AutomationAuditRecord } from './automation-view';
@@ -31,6 +32,7 @@ export function AutomationPolicyConsole({catalog,system,settings,records,onActio
   return <section className="ns-system-admin ns-policy-console" aria-labelledby={heading}>
     <h2 id={heading}>Automation policy console</h2>
     <p>Fictional service administration · Historical audit records are immutable. This is deterministic simulated behavior, not a live AI service.</p>
+    <ToolEducation tool="automation"/>
     <h3>Service identity grants</h3>
     <p className="ns-admin-note">A grant authorizes an operation for a workload identity. Compare access scope with the documented purpose; a running process is not necessarily authorized to perform every operation.</p>
     <div className="ns-system-table"><table><thead><tr><th>Grant / identity</th><th>Access scope</th><th>Current access</th><th>Control</th></tr></thead><tbody>
