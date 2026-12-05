@@ -1,0 +1,56 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {pathToFileURL} from "node:url";
+import {readFile} from "node:fs/promises";
+const {chromium}=await import(process.env.OFFICE_PLAYWRIGHT_MODULE?pathToFileURL(process.env.OFFICE_PLAYWRIGHT_MODULE).href:"playwright");
+const job=JSON.parse(await readFile(new URL("../src/access-case.json",import.meta.url),"utf8"));
+const origin="http://127.0.0.1:4174";
+const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","preview","--host","127.0.0.1","--port","4174","--strictPort"],{stdio:"inherit"});
+let browser;
+try{
+ for(let i=0;i<100;i++){try{if((await fetch(origin)).ok)break}catch{} if(i===99)throw Error("Preview unavailable");await new Promise(r=>setTimeout(r,100))}
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:1200,height:900}});
+ const errors=[];page.on("pageerror",e=>errors.push(e.message));
+ const button=name=>page.getByRole("button",{name,exact:true});
+ const click=name=>button(name).click();
+ const visible=l=>l.waitFor({state:"visible"});
+ const record=id=>page.locator(".record").filter({has:page.locator("code").filter({hasText:new RegExp("^"+id+"$")})});
+ const search=page.getByRole("searchbox",{name:"Search evidence"});
+ await page.goto(origin);// Exercise existing questionnaire campaigns through the real legacy-save path.
+  await page.evaluate(()=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify({version:2,id:"legacy-browser",legacyWorkThrough:0,events:[]})));
+  await page.reload();await click("Continue Game");await click("Open job");
+ await click("Beginner tutorial");
+ await visible(page.getByRole("heading",{name:"Think like an investigator"}));
+ assert.equal(await page.evaluate(()=>document.activeElement?.textContent),"Think like an investigator");
+ await button("Skip tutorial").focus();await page.keyboard.press("Enter");
+ await page.getByRole("region",{name:"Beginner tutorial"}).waitFor({state:"hidden"});
+ assert.equal(await button("Beginner tutorial").evaluate(e=>e===document.activeElement),true);
+ await click("Beginner tutorial");for(let i=0;i<5;i++)await click("Next");await click("Finish tutorial");
+ await click("Reference");await visible(page.getByText("Least privilege",{exact:true}));
+ const reference=await page.getByRole("region",{name:"Cybersecurity reference"}).innerText();
+ for(const q of job.questions)assert.ok(!reference.toLowerCase().includes(q.answer.toLowerCase()));
+ await click("Evidence");await search.fill("M.VALE");await page.getByLabel("Source",{exact:true}).selectOption("Authentication");
+ assert.deepEqual(await page.locator(".record code").allTextContents(),["A3","A4"]);
+ await page.getByLabel("Chronological order").selectOption("newest");
+ assert.deepEqual(await page.locator(".record code").allTextContents(),["A4","A3"]);
+ await search.fill("no matching record xyz");await visible(page.getByText("No matching evidence.",{exact:false}));assert.equal(await page.locator(".record").count(),0);
+ await click("Clear filters");await record("A3").focus();await page.keyboard.press("Enter");
+ assert.equal(await record("A3").getAttribute("aria-pressed"),"true");
+ await click("Pin to report");await visible(record("A3").getByText("· Pinned",{exact:false}));
+ await record("F2").click();await click("Pin to report");await visible(page.getByText("Citation limit reached.",{exact:false}));
+ await record("S1").click();assert.equal(await button("Pin to report").isDisabled(),true);
+ await click("Remove pinned record A3");await page.waitForFunction(()=>Array.from(document.querySelectorAll("button")).some(b=>b.textContent==="Pin to report"&&!b.disabled));assert.equal(await button("Pin to report").isEnabled(),true);
+ await search.fill("no matching record xyz");await page.getByRole("button",{name:/^View F2/}).click();assert.equal(await record("F2").getAttribute("aria-pressed"),"true");
+ await page.setViewportSize({width:390,height:844});
+ assert.ok(await page.locator(".investigation-experience").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ assert.ok(await page.locator(".detail").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ await record("A3").click();await click("Pin to report");
+ await click("Report");for(const q of job.questions)await page.getByLabel(q.label,{exact:true}).selectOption(q.answer);
+ await click("Submit report");await visible(page.getByRole("heading",{name:"Exceptional",exact:true}));
+ const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
+ assert.equal(saved.events.filter(a=>a.type==="hint").length,0);
+ assert.equal(saved.events.filter(a=>a.type==="submit").length,1);
+ assert.deepEqual(errors,[]);
+ console.log("Investigation Chromium verification passed: tutorial skip/finish/focus, free reference, search/filter/order, no results, pin/limit/removal, narrow layout, keyboard selection, successful report.");
+}finally{await browser?.close();server.kill()}

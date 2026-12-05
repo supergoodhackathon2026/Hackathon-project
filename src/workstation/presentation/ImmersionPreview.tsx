@@ -1,0 +1,27 @@
+import { useState } from 'react';
+import { ClientCommunications, WorkstationNotices, JobFeedbackPanel, CompletionSummary, CareerRecognitionPanel, type ClientTicket, type WorkstationNotice, type JobStatus, type PowerPhase } from './Presentation';
+import { AudioPreview } from '../audio/AudioControls';
+import type { AudioSettings } from '../audio/workstationAudio';
+
+const tickets:readonly ClientTicket[]=[
+ {id:'DEMO-01',organization:'Northline · Fictional',contact:'Morgan Lee · IT coordinator',title:'Access review',summary:'Review a simulated sign-in event and account access record.',priority:'elevated',requirements:['Maintain legitimate account access','Document evidence before verification'],constraints:['Fictional training records only','No external systems'],objectives:['Record investigation notes','Review the example account'],followUps:[{id:'m1',from:'Morgan Lee',message:'Please retain the incident notes for the example report.'}],evidence:[{id:'e1',label:'Example sign-in record'}]},
+ {id:'DEMO-02',organization:'Training office · Fictional',contact:'Casey Stone · Coordinator',title:'Security review follow-up',summary:'A second ticket demonstrates inbox navigation only.',priority:'routine',requirements:['Review the supplied information'],constraints:['Layout fixture only'],objectives:['Review example request']}
+];
+const initialNotices:WorkstationNotice[]=[{id:'client',tone:'info',title:'New client message',message:'Northline sent a fictional assignment.',actionLabel:'View client ticket'},{id:'warning',tone:'warning',title:'Security review required',message:'The example account has an unresolved review.'},{id:'job',tone:'success',title:'Assignment ready',message:'Local training material is available.'}];
+export function PreviewCommunications({onOpen}:{onOpen:()=>void}){
+ const [selected,setSelected]=useState<string|null>(tickets[0].id);
+ return <ClientCommunications tickets={tickets} selectedId={selected} onSelect={setSelected} onOpen={()=>onOpen()} onEvidence={()=>onOpen()} openLabel="Open fixture assignment"/>;
+}
+export function ImmersionPreview({onPower,onOpen,settings,onAudioChange}:{onPower:(phase:PowerPhase,autoAdvanceMs?:number)=>void;onOpen:()=>void;settings:AudioSettings;onAudioChange:(s:AudioSettings)=>void}){
+ const [notices,setNotices]=useState(initialNotices),[status,setStatus]=useState<JobStatus>('issues'),[recognition,setRecognition]=useState<'Junior'|'Senior Analyst'|'Campaign recognition'|null>(null),[report,setReport]=useState(false);
+ return <div className="wsi-preview"><h2>Presentation preview</h2><p>Demonstration data only — no campaign, rewards or save changes.</p>
+  <div className="wsi-actions"><button type="button" onClick={()=>onPower('starting')}>Preview startup</button><button type="button" onClick={()=>onPower('starting',900)}>Preview timed startup</button><button type="button" onClick={()=>onPower('locked')}>Preview lock screen</button><button type="button" onClick={()=>setNotices(initialNotices)}>Restore example notifications</button></div>
+  <h3>Notifications</h3><WorkstationNotices notices={notices} onDismiss={id=>setNotices(n=>n.filter(x=>x.id!==id))} onAction={()=>onOpen()}/>
+  <h3>Example assignment status</h3><label>Demonstration verification <select value={status} onChange={e=>setStatus(e.target.value as JobStatus)}><option value="unverified">Unverified</option><option value="verified">Verified</option><option value="issues">Unresolved issues</option><option value="completed">Completed</option></select></label>
+  <JobFeedbackPanel feedback={{status,objectives:[{id:'notes',title:'Evidence notes',status:status==='unverified'?'pending':'achieved'},{id:'review',title:'Example account review',status:status==='issues'?'issue':status==='unverified'?'pending':'achieved'}],concerns:status==='issues'?['Example account still needs review']:[],services:[{id:'auth',label:'Authentication service',status:'Available'}],evidenceStatus:status==='unverified'?'Not yet verified':'Retained in fixture',readyToSubmit:status==='verified'}} onVerify={()=>setStatus('verified')} onSubmit={()=>{setStatus('completed');setReport(true)}}/>
+  <div className="wsi-actions"><button type="button" onClick={()=>setReport(true)}>Preview completion report</button><button type="button" onClick={()=>setRecognition('Junior')}>Preview Junior recognition</button><button type="button" onClick={()=>setRecognition('Senior Analyst')}>Preview Senior Analyst recognition</button><button type="button" onClick={()=>setRecognition('Campaign recognition')}>Preview final recognition</button></div>
+  {report&&<CompletionSummary details={{outcome:'Example assignment completed',clientSatisfaction:'Satisfied (fixture)',improvements:['Example access review recorded'],concerns:[],compensation:'Demonstration only',reputationChange:'Demonstration only',educationalFeedback:'Record evidence and verify the supplied objectives.'}} onContinue={()=>setReport(false)}/>}
+  {recognition&&<CareerRecognitionPanel recognition={{title:recognition,description:'Example recognition only — no promotion or reward is granted.',tools:recognition==='Junior'?['Identity and network review']:recognition==='Senior Analyst'?['Incident response and system administration']:[],plaqueLabel:recognition==='Junior'?'Intern completion':recognition==='Senior Analyst'?'Junior completion':'Senior Analyst completion',final:recognition==='Campaign recognition'}} onContinue={()=>setRecognition(null)}/>}
+  <AudioPreview settings={settings} onChange={onAudioChange}/>
+ </div>;
+}

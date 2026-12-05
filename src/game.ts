@@ -1,3 +1,7 @@
+import type { AutomaticReport } from "./simulations/contract";
+import { begin, perform, inspect, automaticReport, type Session, type Operation } from "./operations/runtime";
+import { scenarios } from "./operations/scenarios";
+import { initialContracts, transitionContracts, settlementForReport, afterReport, type ContractAction, type ContractState, type AcceptedContract } from "./contracts/contracts";
 import { awardCompletedPlaques, initialOffice, transitionOffice, type OfficeAction, type OfficeState } from "./office-state";
 import { hire, advance, assignIdle, type WorkTime, type Assistant } from "./assistants";
 import { act as patchAct, initialState as patchInitial, evaluate as patchEvaluate, type Progress, type Action as PatchAction } from "./simulations/patching/model";
@@ -10,7 +14,9 @@ export const money = (value: number) =>
 // Unscoped actions are accepted only for the original Northline job for v1 compatibility.
 // All new UI actions carry a job ID, preventing stale cross-job submissions and charges.
 export type Action = (
+  | { type:"operate";attempt:number;revision:number;moduleId:"operations";schemaVersion:1;payload:Operation }
   | WorkTime
+  | ContractAction
   | OfficeAction
   | { type: "hire"; employeeId: string }
   | { type: "start" | "retry" }
@@ -19,10 +25,12 @@ export type Action = (
   | { type: "hint"; index: number }
   | { type: "submit"; attempt: number }
   | { type: "simulation"; attempt:number; step:number; action:PatchAction }
-) & { jobId?: string };
+) & { jobId?: string; experience?:"operations-v1"; revision?:number };
 export type Transaction = { id: string; label: string; amount: number };
-export type Result = { score: number; tier: string; delta: number; reputation: number };
+export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract; serviceReport?:AutomaticReport };
 export type State = {
+  operations?: Session;
+  contracts: ContractState;
   office: OfficeState;
   assistants: Assistant[];
   workTime: number;
@@ -45,7 +53,7 @@ export type State = {
 };
 export function initial(): State {
   return {
-    office: initialOffice(), assistants: [], workTime: 0, career: "Intern", balance: 1000, reputation: 0, completed: [],
+    contracts: initialContracts(), office: initialOffice(), assistants: [], workTime: 0, career: "Intern", balance: 1000, reputation: 0, completed: [],
     activeJobId: null, status: "available", attempt: 0, hints: 0,
     answers: {}, pins: [], ledger: [{ id: "opening", label: "Starting balance", amount: 1000 }],
     result: null, reports: {},
@@ -84,6 +92,15 @@ export function transitionHistorical(s: State, a: Action): State {
 }
 function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
   if (!a || typeof a !== "object" || s.balance <= 0) return s;
+  if (a.type === "acceptContract" || a.type === "declineContract") {
+    const contracts = transitionContracts(s.contracts, s, a);
+    if (contracts === s.contracts) return s;
+    if (a.type === "declineContract") return { ...s, contracts };
+    const started = transitionWithRankCap(s, { type: "start", jobId: a.jobId, experience:a.experience }, rankCap);
+    if (started === s || started.status !== "active" || started.activeJobId !== a.jobId ||
+        started.attempt !== contracts.accepted?.initialAttempt) return s;
+    return { ...started, contracts };
+  }
   if (a.type === "work") return advance(s, a, rankCap);
   if (a.type === "hire") return hire(s, a.employeeId, rankCap);
   if (a.type === "buyCosmetic" || a.type === "equipCosmetic" || a.type === "placePlaque" || a.type === "removePlaque")
@@ -92,15 +109,34 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
   const definition = findJob(id);
   if (!definition) return s;
   if (a.type === "start") {
-    if (s.status === "active" || (s.status === "result" && s.result?.tier === "Failed") ||
+    if (s.contracts.accepted || s.status === "active" || (s.status === "result" && s.result?.tier === "Failed") ||
         !eligibleJobs(s).some(j => j.id === id)) return s;
     return { ...s, activeJobId: id, status: "active", attempt: s.attempt + 1,
-      answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
+      operations:a.experience==="operations-v1" && scenarios[id]?begin(id,s.attempt+1):undefined, answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
   }
   if (s.activeJobId !== id || s.completed.includes(id)) return s;
   if (a.type === "retry" && s.status === "result" && s.result?.tier === "Failed")
-    return { ...s, status: "active", attempt: s.attempt + 1, result: null, ...(definition.kind==="simulation"?{simulation:{...patchInitial(),hints:s.hints},simulationStep:0}:{}) };
+    return { ...s, status: "active", attempt: s.attempt + 1, result: null, operations:s.operations?{...s.operations,attempt:s.attempt+1,state:{...s.operations.state,verified:false}}:undefined, ...(definition.kind==="simulation"?{simulation:{...patchInitial(),hints:s.hints},simulationStep:0}:{}) };
   if (s.status !== "active") return s;
+  if (s.operations) {
+    const session=s.operations;
+    if (a.jobId!==id || a.revision!==session.revision) return s;
+    if(a.type==="operate"){
+      if(a.attempt!==s.attempt||a.moduleId!==session.moduleId||a.schemaVersion!==session.schemaVersion)return s;
+      const next=perform(session,a.payload);
+      return next===session?s:{...s,operations:next};
+    }
+    if(a.type==="submit"){
+      if(a.attempt!==s.attempt||!session.state.verified)return s;
+      const assessment=inspect(session);
+      // Every mandatory safety/service check must pass for client acceptance.
+      const ok=assessment.objectives.every(o=>o.achieved);
+      const tier=definition.tiers.find(t=>t.name===(ok?"Exceptional":"Failed"))!;
+      return settle(s,{serviceReport:automaticReport(session),score:ok?assessment.score:Math.min(59,assessment.score),tier:tier.name,reputation:tier.reputation,
+        delta:ok?definition.maxReward:-Math.round(definition.maxReward*definition.failureRate)});
+    }
+    if(a.type!=="hint" || a.index>=scenarios[id].hints.length)return s;
+  }
   if(definition.kind==="simulation" && a.type==="simulation"){
     const p=s.simulation;
     if(!p||a.attempt!==s.attempt||a.step!==s.simulationStep||!a.action||typeof a.action!=="object")return s;
@@ -119,12 +155,18 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
     return settle(next, {score,tier:tier.name,delta:amount,reputation:tier.reputation});
   }
   function settle(current:State,scored:Result):State {
-    const amount=Math.max(-current.balance,scored.delta);
+    const policy = definition!.kind === "simulation" && current.simulation
+      ? { kind: "patching" as const, mistakes: current.simulation.mistakes, penalty: definition!.config.penalty }
+      : undefined;
+    const quoted = settlementForReport(current.contracts, current, definition!, current.attempt, scored.score, scored.tier, policy);
+    if (quoted === null) return s;
+    const amount=Math.max(-current.balance,current.contracts.accepted ? quoted : scored.delta);
     const next=applyTransaction(current,{id:id+"/attempt/"+current.attempt,label:definition!.title+" · "+scored.tier+" report",amount});
     if(next===current)return s;
-    const result={...scored,delta:amount};
+    const result={...scored,delta:amount,...(current.contracts.accepted ? {contract:current.contracts.accepted} : {})};
     const completed=result.tier==="Failed"?current.completed:[...current.completed,id];
-    return assignIdle({...next,status:"result",result,completed,career:careerFor(completed),office:result.tier==="Failed"?current.office:awardCompletedPlaques(current.office,completed,definition!.date),reports:{...current.reports,[id]:result},reputation:Math.max(0,Math.min(100,current.reputation+result.reputation))}, rankCap);
+    const settled: State = {...next,status:"result",result,completed,career:careerFor(completed),office:result.tier==="Failed"?current.office:awardCompletedPlaques(current.office,completed,definition!.date),reports:{...current.reports,[id]:result},reputation:Math.max(0,Math.min(100,current.reputation+result.reputation))};
+    return assignIdle({...settled,contracts:afterReport(current.contracts,current,settled,id,current.attempt)}, rankCap);
   }
   switch (a.type) {
     case "answer": {

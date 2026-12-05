@@ -1,0 +1,8 @@
+# RD4 incident response — Cycle 1
+The explicit RD4 assignment places the isolated modules here (issue #49 mentions the older incident/ directory). No authoritative campaign files are touched.
+
+Mount EvidenceWorkstation with immutable fictional records, EvidenceState and an onAction dispatcher. The parent may reduce actions through applyEvidenceAction and validate replayed state against the original immutable fixture using validateEvidenceState. IDs must be unique, scoped to the job; time strings use ISO UTC. Collection may be corrected before preservation. Preserved snapshots cannot be removed or replaced through the action interface. Integrity compares the canonical stored snapshot with the currently supplied source; it is not a cryptographic guarantee. Persist only validated state, never UI filters. Scoring relevance belongs to the job adapter, not the evidence UI; it intentionally does not reveal correct evidence. No hint charges or settlement are handled here.
+
+The baseline Investigation component uses the source selector, list and details pattern; PR #47 search helper remains pending RD3 integration and is not imported or replayed. The isolated helper supports both metadata and file paths. After RD3 publishes a compatible shared checkpoint, assess reuse of #47's filtering implementation. Demo fixture is illustrative only, not the final breach-047 fixture.
+
+Next: timeline, endpoint/service controls, Job 4 adapter, independent executable verification and shared handoff. No actual files or logs are accessed by the gameplay.

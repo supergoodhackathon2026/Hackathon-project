@@ -1,15 +1,15 @@
 name: Campaign verification
 on:
   pull_request:
-    branches: [development/initial-build, development/career-engine, development/campaign-expansion, development/assistant-system, development/patching-integration, integration/playtest-2]
+    branches: [development/initial-build, development/career-engine, development/campaign-expansion, development/assistant-system, development/patching-integration, integration/playtest-2, integration/playtest-3, development/redesign-core]
   push:
-    branches: [integration/playtest-2, integration/playtest-3]
+    branches: [integration/playtest-2, integration/playtest-3, development/redesign-core, integration/hands-on-playtest-1]
 permissions:
   contents: read
 jobs:
   test-build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,15 +19,62 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - name: Audit case-insensitive module paths and imports
+        run: node scripts/check-module-case.mjs
       - run: npm test
       - run: npm run build
+      - run: npx vite build --config src/contracts/preview.vite.config.ts
 
       - name: Install browser verification tooling
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'
         run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
       - name: Install Chromium
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'
         run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Verify office in Chromium
-        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system'
+        if: github.ref == 'refs/heads/integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-3' || github.base_ref == 'integration/playtest-2' || github.base_ref == 'development/assistant-system' || github.ref == 'refs/heads/development/redesign-core' || github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core'
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/office-browser.mjs
+
+      - name: Verify investigation experience in Chromium
+        if: github.ref == 'refs/heads/development/redesign-core' || github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'integration/playtest-3' || github.base_ref == 'development/redesign-core' || github.base_ref == 'integration/playtest-2' || github.ref == 'refs/heads/integration/playtest-2'
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/investigation-browser.mjs
+
+      - name: Play the live hands-on campaign in Chromium
+        if: github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'development/redesign-core'
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/hands-on-browser.mjs
+      - name: Save integrated playtest screenshots
+        if: success() && (github.ref == 'refs/heads/integration/hands-on-playtest-1' || github.base_ref == 'development/redesign-core')
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-campaign-screenshots
+          path: playtest-screenshots/*.png
+          if-no-files-found: error
+
+  windows-startup:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm.cmd ci
+      - name: Audit case-insensitive module paths and imports
+        run: node scripts/check-module-case.mjs
+      - run: npm.cmd test
+      - run: npm.cmd run build
+      - name: Install browser verification tooling
+        shell: pwsh
+        run: |
+          npm.cmd install --prefix "$env:RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node "$env:RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install chromium
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Verify Vite development startup and both office routes on Windows
+        shell: pwsh
+        run: |
+          $env:OFFICE_PLAYWRIGHT_MODULE = "$env:RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs"
+          node scripts/windows-startup.mjs

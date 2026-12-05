@@ -1,0 +1,7 @@
+# RD3 redesign-core checkpoints
+
+Cycle 1: ABI v1 published (531014bbdfe5259e022402d88eed8ab3773de4b3), contract integration (94f597fc21ed7e98dbfbbdb8ad0ba96dcd972207), investigation improvements (729a25c722ecf79d0d1c45af7f37fa58f01b5bd5), then victory. Approved sources #53, #52, #47, #46 preserved as ancestry. Core branch is RD3-only. This is a transitional seven-job questionnaire + patching campaign, NOT the hands-on redesign. No other tool modules integrated yet.
+
+Cycle 2 gate: verify exact combined CI/browser first, repair any regressions, then implement shared scoped action runtime, serialization, versioned job mode, patch adapter and authoritative settlement. Preserve all legacy questionnaire events, old accepted contract prices, legacyWorkThrough, and active legacy jobs. Historical start actions must retain old mode; new converted jobs must use explicit versioned start events. Do not replace original job definitions/economy. Publish exact architecture checkpoint before integrating isolated modules.
+
+Cycles 3–5: integrate only verified consumer modules on integration/hands-on-playtest-1, preserve unfinished legacy jobs, verify objective-based completion, state continuity, ledger, contracts, career, employees, plaques, office, terminal and victory, then freeze. No main or frozen branch edits, no terminal or external services, Description.md is user-owned. No independent recreation of other developers' modules. Four remaining scheduled executions maximum.

@@ -54,3 +54,9 @@ Use **Office** from campaign navigation. Buy and equip cosmetics with the shared
 Valid v1 and v2 action journals replay in the existing storage slot. Five-job saves earn the same two plaques, preserve placements, balances, transaction IDs and in-flight assistant tasks, and open the university at Senior Analyst rank. The optional validated `legacyWorkThrough` index marks pre-expansion entries. These entries use the old assistant career cap (Junior) so past payouts, timing and purchases cannot be reinterpreted. New entries use the expanded eligibility; clock compaction cannot cross the boundary. New campaigns start with boundary zero. Historical prices, rewards and authored hints remain unchanged. Older builds cannot safely replay newly expanded journals; use a separate browser profile for downgrade testing.
 
 Bankruptcy uses the authoritative zero-balance terminal state. The cutscene can be skipped or bypassed by reduced-motion preference. Reload restores terminal status immediately; only confirmed restart replaces the journal.
+
+## Company contracts
+Compare deterministic company offers for unlocked jobs. Accepting locks terms, no upfront payment; original assignments remain available, failed reports retain accepted terms and base penalties, successful settlement uses one authoritative ledger entry. See src/contracts/INTEGRATION.md.
+
+## Campaign victory
+Completing all seven primary jobs shows the campaign summary with final position, balance, reputation, plaques and employee count. Return to office or restart with confirmation. Bankruptcy takes precedence over victory.
