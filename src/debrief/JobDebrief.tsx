@@ -1,6 +1,6 @@
 import {lessonsFor} from "./lessons";
 import {objectiveLesson,reviewOverview} from "./review";
-import {reportObjectives,servicesFromReport,scoreExplanation,type DebriefProps} from "./model";
+import {reportKey,reportObjectives,servicesFromReport,scoreExplanation,type DebriefProps} from "./model";
 import "./debrief.css";
 const currency=(amount:number)=>amount.toLocaleString("en-US",{style:"currency",currency:"USD",maximumFractionDigits:0});
 const signed=(value:number)=>value>0?"+"+value:value.toString();
@@ -8,7 +8,7 @@ const statusText={recovered:"Recovered before submission",unresolved:"Unresolved
 
 /** Read-only presentation: no dispatch, settlement, storage or navigation callbacks. */
 export function JobDebrief({job,result,history:provided}:DebriefProps){
- const history=provided?.jobId===job.id?provided:undefined;
+ const history=provided?.jobId===job.id&&provided.resultKey===reportKey(result)?provided:undefined;
  const objectives=reportObjectives(result);
  const services=servicesFromReport(job.id,result);
  const serviceNames=new Set(services.map(s=>s.label));
