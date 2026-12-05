@@ -1,6 +1,6 @@
 # Night Shift
 
-A local cybersecurity career prototype built with React, TypeScript and Vite. Investigate fictional incidents and advance from Intern to Junior. All timestamps are UTC.
+A local cybersecurity career prototype built with React, TypeScript and Vite. Investigate fictional incidents and advance from Intern to Junior to Senior Analyst. All timestamps are UTC.
 
 ## Run locally
 
@@ -19,7 +19,7 @@ Return to the dashboard after a partial, successful or exceptional report. Open 
 
 As Junior, open **Private account security review** for Avery Marlowe. Compare the client's access requirements, authentication settings and third-party app grants, and distinguish a denied sign-in from a confirmed compromise. Submit four findings and two supporting records. Then open Harbor Vale Logistics' **Customer data breach**. Correlate identity and export logs, establish the actual transfer scope, and choose targeted containment. Submit five findings and two supporting records.
 
-All four completed player jobs finish the current campaign. The maximum rewards are $400, $550, $800 and $1,100 respectively. The new jobs have four paid hints each; the final hint reveals the complete solution but does not submit it.
+Next open the interactive Security update rollout. Inspect the three devices, apply only approved required patches, and verify all devices before submission. The third completed Junior job promotes the player to Senior Analyst. Open Alder Ridge University's Campus network incident and Cedar Circuit AI's Rogue automation incident in sequence. Each advanced job requires six findings and three supporting records. The final hint reveals the complete solution without submitting it. All seven completed primary jobs finish the campaign. Maximum rewards in order are $400, $550, $800, $1,100, $1,200, $1,600 and $2,100.
 
 **Continue Game** restores progress on the same browser and origin. **Restart** replaces the campaign after confirmation. The dashboard displays completed job results, position, available jobs and the shared financial ledger.
 
@@ -35,4 +35,4 @@ Start as an Intern with $1,000 and 0 reputation. Northline's original conclusion
 - A promotion is observable by comparing the previous and next career in a validated transition. Future plaque awards should use stable career IDs and idempotent state updates; placement remains a separate UI concern. Contract eligibility may consume career and reputation independently.
 - `src/save.ts` retains the historical browser storage slot but writes schema version 2. V1 action histories migrate to explicitly scoped Northline events; version 2 replays the complete campaign. Unknown or invalid saves are rejected. Migration is persisted on the next accepted action. Historical job definitions and economic rules must remain stable or gain an explicit save migration. Clearing site data removes the campaign.
 
-The current campaign has two Intern and two Junior jobs. Junior is the highest currently configured position; no unimplemented content is required for completion. Existing v1 Northline and v2 two-job saves continue into the expanded catalog without resetting progress or changing the save schema. Office/cosmetics, plaques, assistants, competing contracts, patching and non-investigation handlers are outside this content assignment. Integration should continue using the catalog for campaign completion and availability; incorrect-answer review currently uses the shared generic feedback, while each authored correct finding includes an explanation. Future UI changes may improve incorrect-answer feedback without changing these definitions.
+The current campaign has two Intern, three Junior and two Senior Analyst jobs. Senior Analyst is the highest configured position. Historical valid v1 and v2 action logs remain compatible; replaying five completed jobs now promotes the player to Senior Analyst without changing historical balances or awarding duplicate income. See ADVANCED-CAMPAIGN.md for reconciliation guidance. Incorrect-answer review still uses the shared generic feedback; authored correct findings explain the evidence.
