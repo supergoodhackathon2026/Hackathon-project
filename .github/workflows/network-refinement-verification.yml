@@ -1,7 +1,7 @@
 name: Network refinement verification
 on:
   push:
-    branches: [development/network-gameplay-refinement]
+    branches: [development/network-gameplay-refinement, development/network-final-polish]
 permissions:
   contents: read
 jobs:

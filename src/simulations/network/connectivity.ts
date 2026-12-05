@@ -31,28 +31,33 @@ export function findPath(t:NetworkTopology,from:string,to:string,excluded:readon
  }
  return null;
 }
-export type Probe={key:string;source:string;destination:string;service:string;allowed:boolean;expected:"Allow"|"Deny";reason:string;path:Path|null};
+export type ProbeOutcome="permitted"|"policy-denied"|"unavailable"|"isolated"|"service-stopped";
+export const outcomeLabel=(outcome:ProbeOutcome)=>({"permitted":"Permitted","policy-denied":"Blocked by policy","unavailable":"Path unavailable","isolated":"Endpoint isolated","service-stopped":"Service stopped"}[outcome]);
+export type Probe={outcome:ProbeOutcome;configuredAction:"Allow"|"Deny"|null;dependency:string;key:string;source:string;destination:string;service:string;allowed:boolean;expected:"Allow"|"Deny";reason:string;path:Path|null};
 export function probesFor(id:NetworkJobId,t:NetworkTopology,p:NetworkSettings):Probe[]{
  const excluded=t.devices.filter(d=>isolated(id,p,d.id)).map(d=>d.id);
  const probe=(r:TrafficRule):Probe=>{
   const path=findPath(t,r.from,r.to,excluded);
   let allowed=false,reason="No connected path. Check device isolation and physical links.";
+  let outcome:ProbeOutcome=excluded.includes(r.from)||excluded.includes(r.to)?"isolated":"unavailable";
+  let dependency="Physical path and managed service rule";
   if(path){
    if(id==="network-021"&&r.key==="guest"&&p.vlan!=="Guest VLAN"){
-    allowed=true;reason="Guest access port is on the business VLAN. Same-segment traffic bypasses the guest boundary rule.";
+    allowed=true;outcome="permitted";dependency="Effective access-port VLAN (boundary bypass)";reason="Guest access port is on the business VLAN. Same-segment traffic bypasses the guest boundary rule.";
    }else{
-    allowed=p[r.key]==="Allow";
+    allowed=p[r.key]==="Allow";outcome=allowed?"permitted":"policy-denied";
+    if(id==="network-021"&&r.key==="guest")dependency="Effective access-port VLAN and guest boundary rule";
     reason=allowed?"Matching managed service rule permits this traffic.":"Matching managed service rule denies this traffic.";
    }
   }
-  return {key:r.key,source:r.source,destination:r.destination,service:r.service,allowed,expected:r.expected,reason,path};
+  return {outcome,configuredAction:p[r.key]==="Allow"?"Allow":"Deny",dependency,key:r.key,source:r.source,destination:r.destination,service:r.service,allowed,expected:r.expected,reason,path};
  };
  const results=rulesFor(id).map(probe);
  if(id==="university-061"){
   const path=findPath(t,"guest-ap","guest-laptop",excluded),allowed=!!path&&p.exam==="Running";
-  results.push({key:"exam",source:"Teaching access point",destination:"Exam platform",service:"Exams",allowed,expected:"Allow",path,reason:!path?"Teaching network has no connected path.":allowed?"Exam service is running and connected.":"Exam service is stopped; restore the service to recover availability."});
+  results.push({outcome:!path?"unavailable":allowed?"permitted":"service-stopped",configuredAction:null,dependency:"Teaching network path and exam application state",key:"exam",source:"Teaching access point",destination:"Exam platform",service:"Exams",allowed,expected:"Allow",path,reason:!path?"Teaching network has no connected path.":allowed?"Exam service is running and connected.":"Exam service is stopped; restore the service to recover availability."});
   const labPath=findPath(t,"business-switch","staff-pc",excluded);
-  results.push({key:"endpoint",source:"Research switch",destination:"Lab administration console",service:"Management connectivity",allowed:!!labPath,expected:"Deny",path:labPath,reason:labPath?"The console is still connected to the research network.":"The console is isolated from the research network."});
+  results.push({outcome:labPath?"permitted":excluded.includes("staff-pc")?"isolated":"unavailable",configuredAction:null,dependency:"Management interface and research network path",key:"endpoint",source:"Research switch",destination:"Lab administration console",service:"Management connectivity",allowed:!!labPath,expected:"Deny",path:labPath,reason:labPath?"The console is still connected to the research network.":excluded.includes("staff-pc")?"The console is isolated from the research network.":"No connected management path; inspect physical links."});
  }
  return results;
 }
