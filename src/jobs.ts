@@ -1,5 +1,7 @@
 import northline from "./access-case.json";
 import network from "./network-case.json";
+import personal from "./personal-case.json";
+import breach from "./breach-case.json";
 
 export const careers = [
   { name: "Intern", completedRequired: 2 },
@@ -28,6 +30,17 @@ export const job: JobDefinition = {
 const second: JobDefinition = {
   ...network, career: "Intern", kind: "investigation",
   concepts: ["network segmentation", "access policy"], prerequisites: [job.id],
+};
+
+const third: JobDefinition = {
+  ...personal, career: "Junior", kind: "investigation",
+  concepts: ["multi-factor authentication", "passkeys", "least privilege", "third-party app permissions"],
+  prerequisites: [second.id],
+};
+const fourth: JobDefinition = {
+  ...breach, career: "Junior", kind: "investigation",
+  concepts: ["identity audit correlation", "data exposure", "incident containment", "evidence preservation"],
+  prerequisites: [third.id],
 };
 
 const unique = (ids: string[]) => new Set(ids).size === ids.length;
@@ -74,7 +87,7 @@ export function validateJobs(definitions: readonly JobDefinition[]): readonly Jo
   return definitions;
 }
 export const careerRank = (career: Career) => careers.findIndex(c => c.name === career);
-export const jobs = validateJobs([job, second]);
+export const jobs = validateJobs([job, second, third, fourth]);
 export const findJob = (id: string | null) => jobs.find(j => j.id === id);
 
 export function careerFor(completed: readonly string[], catalog: readonly JobDefinition[] = jobs): Career {
