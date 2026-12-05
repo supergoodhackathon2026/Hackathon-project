@@ -113,7 +113,7 @@ try{
  assert.ok(await page.locator(".ws-plaque").count()>0);console.log("PASS 2 network: corrected firewall, Junior promotion, placed plaque");
  // Use the premium quote when eligible; verify the accepted terms on the result.
  const premium=page.locator(".contract-offer").filter({has:page.getByRole("button",{name:"Accept offer",exact:true,disabled:false})}).first();assert.equal(await premium.locator(".contract-terms dd").last().innerText(),"$620");await premium.getByRole("button",{name:"Accept offer",exact:true}).click();
- await app("Identity desk");await click("Sessions");await click("Revoke · Lost tablet");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
+ await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await app("Application grants");await choose("Mailbox authentication","Passkey");await choose("DocSort Demo","Revoked");
  await page.clock.runFor(66000);await file(620);console.log("PASS 3 personal: competing contract, corrected grants and concurrent employee time");
  const archive=async (f,ids)=>{

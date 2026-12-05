@@ -2,6 +2,7 @@ import {useState} from "react";
 import type {State,Action} from "../game";
 import {money,findJob} from "../game";
 import {IdentityDesk} from "../simulations/identity/IdentityDesk";
+import {FirstJobGuide,ApplicationAccessPanel} from "../simulations/identity/IdentityExperience";
 import {EvidenceWorkstation} from "../simulations/incident-response/EvidenceWorkstation";
 import {NetworkTopologyView} from "../simulations/network/NetworkTopologyView";
 import {NetworkAdministration,NetworkInterfaceControls} from "../simulations/network/NetworkAdministration";
@@ -45,7 +46,7 @@ export function OperationsDesk({state,act,activeApplicationId,onApplicationChang
   return <WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:verification.map(o=>({id:o.id,title:o.title,achieved:o.status==="verified",verificationStatus:o.status}))}}
     documentation={<details><summary>How to work a ticket</summary><p>Read the client request and inspect the records. Use the applications on the left to change the affected systems. Verify for free as you work. Unchanged successful checks stay visible. Recheck affected objectives and run a final verification before filing. Supervisor hints show their price before purchase.</p></details>}
-    homeContent={<ClientCommunications tickets={[ticket]} selectedId={id} onSelect={()=>{}} onOpen={()=>open(c.tools[0])} openLabel="Launch tools"/>}>
+    homeContent={<>{id==="nd-014"&&<FirstJobGuide/>}<ClientCommunications tickets={[ticket]} selectedId={id} onSelect={()=>{}} onOpen={()=>open(c.tools[0])} openLabel="Launch tools"/></>}>
     <fieldset className="operation-controls" disabled={pending}>
     {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id)} state={s.identity} feedback={s.message} onAction={action=>void edit({tool:"Identity desk",action})}/>}
     {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
@@ -59,7 +60,8 @@ export function OperationsDesk({state,act,activeApplicationId,onApplicationChang
     {networkId&&topology&&(app==="Firewall console"||app==="Response console")&&<NetworkAdministration jobId={networkId} topology={topology} settings={s.settings} onChange={changeSetting}/>}
     {app==="Process manager"&&<SystemAdminWorkspace catalog={automationCatalog} state={s.system} onAction={action=>void edit({tool:"Process manager",action})}/>}
     {app==="Policy console"&&id==="ai-073"&&<AutomationPolicyConsole catalog={automationCatalog} system={s.system} settings={s.settings} records={records} disabled={pending} onAction={action=>void edit({tool:"settings",...action})}/>}
-    {app && c.tools.includes(app)&&!["Identity desk","Network map","Process manager","Evidence vault"].includes(app)&&!(app==="Policy console"&&id==="ai-073")&&<section>
+    {app==="Application grants"&&id==="personal-033"&&<ApplicationAccessPanel fields={c.settings} settings={s.settings} feedback={s.message} disabled={pending} onChange={(key,value)=>void edit({tool:"settings",key,value})}/>}
+    {app && c.tools.includes(app)&&!["Identity desk","Network map","Process manager","Evidence vault","Application grants"].includes(app)&&!(app==="Policy console"&&id==="ai-073")&&<section>
       {Object.entries(c.settings).filter(([key])=>!networkId||key==="session").map(([key,field])=><div className="review" key={key}><label>{field.label} <select aria-label={field.label} value={s.settings[key]} onChange={e=>void edit({tool:"settings",key,value:e.target.value})}>{field.options.map(o=><option key={o}>{o}</option>)}</select></label><p>{field.description}</p></div>)}
       {c.timeline.length>0&&<section><h3>Incident timeline</h3><p>Collect and preserve relevant records in the evidence vault. Add them here in event order.</p>
         {s.evidence.preserved.filter(r=>!s.timeline.includes(r.id)).map(r=><button key={r.id} onClick={()=>void edit({tool:"timeline",record:r.id,add:true})}>Append {r.id}</button>)}
