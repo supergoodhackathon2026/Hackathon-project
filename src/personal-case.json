@@ -1,0 +1,167 @@
+{
+  "id": "personal-033",
+  "title": "Private account security review",
+  "company": "Avery Marlowe (private client)",
+  "career": "Junior",
+  "difficulty": "Intermediate",
+  "briefing": "A fictional high-net-worth client wants to protect personal financial correspondence and cloud documents after receiving a suspicious login notification. Review an authorized, simulated settings snapshot and propose targeted improvements. Do not assume a compromise without evidence.",
+  "instructions": "Compare the client's requirements, account security settings, third-party permissions, and activity history. Pin the account settings and third-party permission records that establish the two confirmed weaknesses; distinguish them from normal activity.",
+  "reportInstructions": "Identify the weak sign-in protection, overprivileged app, appropriate authentication upgrade and permission correction. Pin the two records that directly establish the weaknesses.",
+  "date": "19 October 2026",
+  "records": [
+    {
+      "id": "C1",
+      "source": "Client brief",
+      "time": "09:00",
+      "title": "Security requirements",
+      "detail": "Avery uses personal mail for financial correspondence. Only the mail provider and approved calendar scheduler should access the mailbox. The scheduler needs calendar read access only; no third-party app needs mail or contact access."
+    },
+    {
+      "id": "A1",
+      "source": "Account settings",
+      "time": "09:05",
+      "title": "Personal mail authentication",
+      "detail": "Password sign-in enabled. Multi-factor authentication: disabled. Passkeys: none enrolled. Account recovery: verified backup address. Provider supports passkeys and authenticator apps."
+    },
+    {
+      "id": "P1",
+      "source": "App permissions",
+      "time": "09:06",
+      "title": "Legacy PDF organizer",
+      "detail": "Third-party grant: DocSort Demo (retired application). Scopes: read all mail, read contacts. Last used: 120 days ago. Client confirms the app is no longer required."
+    },
+    {
+      "id": "P2",
+      "source": "App permissions",
+      "time": "09:06",
+      "title": "Approved calendar scheduler",
+      "detail": "Third-party grant: Calendar Desk. Scope: calendar read only. Client uses this weekly and has approved the limited permission."
+    },
+    {
+      "id": "A2",
+      "source": "Account settings",
+      "time": "09:07",
+      "title": "Financial portal security",
+      "detail": "Passkey required. SMS fallback disabled. Recent recovery review completed. No pending credential changes."
+    },
+    {
+      "id": "L1",
+      "source": "Sign-in history",
+      "time": "09:10",
+      "title": "Unrecognized sign-in alert",
+      "detail": "Personal mail: attempted sign-in from unknown device. Result: denied; no authenticated session issued. The record does not establish successful access."
+    },
+    {
+      "id": "L2",
+      "source": "Sign-in history",
+      "time": "09:12",
+      "title": "Recognized client device",
+      "detail": "Financial portal: successful passkey authentication from registered device. Client confirms activity."
+    },
+    {
+      "id": "D1",
+      "source": "Cloud documents",
+      "time": "09:14",
+      "title": "Personal archive sharing",
+      "detail": "Archive links restricted to named recipients. Public links disabled. Client confirms both recipients."
+    }
+  ],
+  "questions": [
+    {
+      "id": "weak-auth",
+      "label": "Confirmed weak sign-in setting",
+      "options": [
+        "Personal mail has MFA disabled",
+        "Financial portal lacks a passkey",
+        "Cloud documents are public"
+      ],
+      "answer": "Personal mail has MFA disabled",
+      "points": 20,
+      "reason": "A1 shows password-only authentication for personal mail. A2 and D1 show the other controls are already in place."
+    },
+    {
+      "id": "unsafe-app",
+      "label": "Unnecessary third-party access",
+      "options": [
+        "DocSort Demo",
+        "Calendar Desk",
+        "Financial portal"
+      ],
+      "answer": "DocSort Demo",
+      "points": 20,
+      "reason": "P1 shows a retired app retaining broad mail and contact read scopes that violate C1's stated requirements."
+    },
+    {
+      "id": "auth-fix",
+      "label": "Best supported sign-in improvement",
+      "options": [
+        "Enable a passkey for personal mail",
+        "Disable financial portal passkeys",
+        "Keep password-only sign-in"
+      ],
+      "answer": "Enable a passkey for personal mail",
+      "points": 15,
+      "reason": "A1 confirms passkeys are supported. A phishing-resistant passkey strengthens sign-in while keeping legitimate access."
+    },
+    {
+      "id": "permission-fix",
+      "label": "Least-privilege permission correction",
+      "options": [
+        "Revoke DocSort Demo access",
+        "Revoke all approved calendar access",
+        "Give DocSort Demo write access"
+      ],
+      "answer": "Revoke DocSort Demo access",
+      "points": 15,
+      "reason": "The retired app is unnecessary. Revoking its grant removes excess permissions without disrupting the approved scheduler."
+    }
+  ],
+  "citations": [
+    "A1",
+    "P1"
+  ],
+  "citationPoints": 15,
+  "hints": [
+    {
+      "price": 50,
+      "text": "A blocked login is not proof of compromise. Compare current account settings against the client's stated access requirements."
+    },
+    {
+      "price": 85,
+      "text": "Inspect which account still uses password-only sign-in, and compare the retired app's permissions with the approved scheduler."
+    },
+    {
+      "price": 125,
+      "text": "Use the mail provider's supported phishing-resistant authentication and remove the unused app grant rather than disrupting required access."
+    },
+    {
+      "price": 180,
+      "text": "Submit Personal mail has MFA disabled; DocSort Demo; Enable a passkey for personal mail; Revoke DocSort Demo access. Pin A1 and P1."
+    }
+  ],
+  "maxReward": 800,
+  "partialRate": 0.35,
+  "failureRate": 0.3,
+  "tiers": [
+    {
+      "name": "Exceptional",
+      "minimum": 95,
+      "reputation": 8
+    },
+    {
+      "name": "Successful",
+      "minimum": 80,
+      "reputation": 5
+    },
+    {
+      "name": "Partial",
+      "minimum": 60,
+      "reputation": 1
+    },
+    {
+      "name": "Failed",
+      "minimum": 0,
+      "reputation": -4
+    }
+  ]
+}
