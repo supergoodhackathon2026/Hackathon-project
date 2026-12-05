@@ -3,6 +3,7 @@ import { useState } from "react";
 import { job as northline, money, findJob, eligibleJobs, campaignComplete } from "./game";
 import { careers } from "./jobs";
 import { useCampaign } from "./useCampaign";
+import { Patching } from "./simulations/patching/Patching";
 import { Investigation } from "./Investigation";
 import "./style.css";
 
@@ -124,8 +125,7 @@ function App() {
                 <button onClick={restart}>Restart campaign</button>
               </section>
             ) : screen === "case" && state.status === "active" ? (
-              <Investigation key={campaign!.id + "/" + job.id} state={state} job={job}
-                act={(action) => { void update({ ...action, jobId: job.id }); }} />
+              job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null
             ) : screen === "case" && state.result ? (
               <section className="panel">
                 <p className="eyebrow">Report review / {job.id.toUpperCase()}</p>
@@ -134,7 +134,7 @@ function App() {
                   {state.result.score}/100 · {money(state.result.delta)}{" "}
                   settlement
                 </p>
-                {job.questions.map((q) => (
+                {job.kind==="investigation" && job.questions.map((q) => (
                   <div className="review" key={q.id}>
                     <strong>
                       {q.label} · {state.answers[q.id]}
@@ -146,18 +146,18 @@ function App() {
                     </p>
                   </div>
                 ))}
-                <p>
+                {job.kind==="investigation" && <p>
                   Supporting records ·{" "}
                   {state.pins.filter((id) => job.citations.includes(id)).length}
                   /{job.citations.length} directly supported the findings.
-                </p>
+                </p>}{job.kind==="simulation" && <p>{state.simulation?.feedback} · Rejected deployments: {state.simulation?.mistakes}</p>}
                 <div className="actions">
                   {state.result.tier === "Failed" && (
                     <button
                       className="primary"
                       onClick={() => update({ type: "retry", jobId: job.id })}
                     >
-                      Revise report
+                      Retry job
                     </button>
                   )}
                   <button onClick={() => setScreen("dashboard")}>
@@ -191,7 +191,7 @@ function App() {
                     <small>{job.company} · {job.difficulty}</small>
                     <p>{job.briefing}</p>
                     <button className="primary" onClick={() => setScreen("case")}>
-                      {state.status === "active" ? "Resume investigation" : "View results"}
+                      {state.status === "active" ? "Resume job" : "View results"}
                     </button>
                   </section>
                 )}
