@@ -136,3 +136,13 @@
 .ws-reference-stack i:nth-child(3){transform:rotate(-6deg);width:87%;}
 @media(max-width:800px){.ws-lamp,.ws-reference-stack,.ws-chair-edge{display:none;}}
 .ws-scene[data-expanded="true"] .ws-monitor{inset:0 0 34px;border-radius:0;padding:3px;}
+
+
+/* #67: keep visual layers behind the live screen, including expanded mode. */
+.ws-scene :is(.ws-wall,.ws-desk,.ws-monitor-stand,.ws-computer,.ws-plant,.ws-lamp,.ws-reference-stack,.ws-chair-edge,.ws-desk-pad,.ws-keyboard,.ws-mouse,.ws-monitor-chin){pointer-events:none;}
+.ws-scene[data-expanded="true"] :is(.ws-wall,.ws-desk,.ws-monitor-stand,.ws-computer,.ws-plant,.ws-lamp,.ws-reference-stack,.ws-chair-edge,.ws-desk-pad,.ws-keyboard,.ws-mouse){display:none;}
+.ws-scene[data-expanded="true"] .ws-monitor{z-index:6;}
+.ws-scene[data-expanded="true"] .ws-expand{z-index:7;max-width:none;}
+.ws-scene[data-expanded="true"] .ws-screen{scrollbar-gutter:stable;}
+.ws-scene .ws-expand{min-height:32px;}
+@media(max-width:540px){.ws-scene .ws-expand{max-width:none;right:4px;bottom:3px;}.ws-scene:not([data-expanded="true"]) .ws-monitor{bottom:15%;}.ws-scene .ws-keyboard{left:9%;width:50%;}.ws-scene .ws-mouse{left:61%;}}
