@@ -1,7 +1,7 @@
 name: RD6 workstation verification
 on:
   push:
-    branches: [development/workstation-usability]
+    branches: [development/workstation-usability, development/workstation-immersion]
   workflow_dispatch:
 permissions:
   contents: read

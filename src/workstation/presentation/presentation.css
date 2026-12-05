@@ -16,3 +16,7 @@
 @media(prefers-reduced-motion:reduce){.wsi-power *{animation:none!important;transition:none!important}}
 @media(min-width:1000px){.ws-screen>.wsi-power-content>.ws-desktop{height:100%;min-height:0}.ws-screen>.wsi-power-content>.ws-desktop>.wsd-layout{flex:1 1 0;min-height:0;overflow:hidden}.ws-screen>.wsi-power-content>.ws-desktop>.wsd-layout>:is(.wsd-nav,.wsd-workspace,.wsd-context){min-height:0;overflow:auto;scrollbar-gutter:stable}}
 @container(max-width:540px){.wsi-inbox{grid-template-columns:1fr}.wsi-inbox nav{max-height:190px;overflow:auto}.wsi-ticket,.wsi-feedback,.wsi-completion,.wsi-career{padding:8px}}
+
+.wsi-power-content[inert]{display:none}.wsi-preview>.wsi-actions,.wsi-preview>.wsi-feedback,.wsi-preview>.wsi-completion,.wsi-preview>.wsi-career,.wsi-preview>.wsi-audio-preview{margin:12px 0}.wsi-preview>label{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.wsi-preview h3{font-size:14px}.wsi-preview .wsi-notices{margin-bottom:12px}
+/* Optional scene atmosphere: only active when the gate is mounted. No geometry changes. */
+.ws-scene:has(.wsi-power[data-phase="starting"]) .ws-monitor-chin i{background:#d2e4d5;box-shadow:0 0 6px #b1d7c980}.ws-scene:has(.wsi-power[data-phase="locked"]) .ws-monitor-chin i{background:#b6aa7e;box-shadow:0 0 4px #b6aa7e55}.ws-scene[data-decoration="lamp"]:has(.wsi-power-content) .ws-lamp b{box-shadow:0 7px 20px #e9ba7770,0 12px 24px #e9ba7730}

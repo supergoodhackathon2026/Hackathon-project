@@ -18,15 +18,19 @@ export type PowerPhase = 'ready' | 'starting' | 'locked';
 export function WorkstationPowerGate({phase,onContinue,autoAdvanceMs,children}:{phase:PowerPhase;onContinue:()=>void;autoAdvanceMs?:number;children:ReactNode}) {
   const button=useRef<HTMLButtonElement>(null);
   const prior=useRef<HTMLElement|null>(null);
+  const continued=useRef(false);
+  const aperture=useRef<HTMLElement|null>(null);
   const callback=useRef(onContinue);
   useEffect(()=>{callback.current=onContinue},[onContinue]);
   useEffect(()=>{
-    if(phase==='ready'){if(prior.current?.isConnected)prior.current.focus({preventScroll:true});prior.current=null;return;}
+    if(phase==='ready'){if(prior.current?.isConnected&&prior.current!==document.body)prior.current.focus({preventScroll:true});else aperture.current?.focus({preventScroll:true});prior.current=null;aperture.current=null;continued.current=false;return;}
+    continued.current=false;
+    aperture.current=button.current?.closest<HTMLElement>('.ws-screen')??null;
     if(!prior.current&&document.activeElement instanceof HTMLElement)prior.current=document.activeElement;
     button.current?.focus({preventScroll:true});
     if(phase!=='starting'||autoAdvanceMs===undefined||!Number.isFinite(autoAdvanceMs))return;
     const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const timer=window.setTimeout(()=>callback.current(),reduced?0:Math.max(250,Math.min(2000,autoAdvanceMs)));
+    const timer=window.setTimeout(()=>{if(!continued.current){continued.current=true;callback.current();}},reduced?0:Math.max(250,Math.min(2000,autoAdvanceMs)));
     return ()=>window.clearTimeout(timer);
   },[phase,autoAdvanceMs]);
   return <><div className="wsi-power-content" inert={phase!=='ready'} aria-hidden={phase!=='ready'?true:undefined}>{children}</div>
@@ -34,7 +38,7 @@ export function WorkstationPowerGate({phase,onContinue,autoAdvanceMs,children}:{
       <div className="wsi-power-inner"><NightShiftBrand subtitle="Local training workstation"/><p className="wsi-eyebrow">{phase==='starting'?'SYSTEM STARTUP':'WORKSTATION LOCKED'}</p>
       <h2>{phase==='starting'?'Preparing your desktop':'Ready when you are'}</h2><p>{phase==='starting'?'Local tools and assignments are available.':'Continue to your existing session.'}</p>
       {phase==='starting'&&<div className="wsi-start-indicator" aria-hidden="true"><i/></div>}
-      <button type="button" ref={button} onClick={onContinue}>{phase==='starting'?'Skip startup':'Unlock workstation'}</button></div>
+      <button type="button" ref={button} onClick={()=>{if(!continued.current){continued.current=true;onContinue();}}}>{phase==='starting'?'Skip startup':'Unlock workstation'}</button></div>
     </section>}
   </>;
 }
