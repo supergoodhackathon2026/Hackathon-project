@@ -1,5 +1,5 @@
 import { hire, advance, assignIdle, type WorkTime, type Assistant } from "./assistants";
-import { initialOffice, transitionOffice, type OfficeAction, type OfficeState } from "./office-state";
+import { awardCompletedPlaques, initialOffice, transitionOffice, type OfficeAction, type OfficeState } from "./office-state";
 import { job, findJob, jobs, eligibleJobs, careerFor, type JobDefinition, type Career } from "./jobs";
 export { job, jobs, eligibleJobs, careers, careerFor, findJob } from "./jobs";
 export const money = (value: number) =>
@@ -74,7 +74,8 @@ export function transition(s: State, a: Action): State {
   if (!a || typeof a !== "object" || s.balance <= 0) return s;
   if (a.type === "work") return advance(s, a);
   if (a.type === "hire") return hire(s, a.employeeId);
-  if (a.type === "buyCosmetic" || a.type === "equipCosmetic") return transitionOffice(s, a, applyTransaction);
+  if (a.type === "buyCosmetic" || a.type === "equipCosmetic" || a.type === "placePlaque" || a.type === "removePlaque")
+    return transitionOffice(s, a, applyTransaction);
   const id = a.jobId === undefined ? job.id : a.jobId;
   const definition = findJob(id);
   if (!definition) return s;
@@ -118,6 +119,7 @@ export function transition(s: State, a: Action): State {
       const result = { ...scored, delta: amount };
       const completed = result.tier === "Failed" ? s.completed : [...s.completed, id];
       return assignIdle({ ...next, status: "result", result, completed, career: careerFor(completed),
+        office: result.tier === "Failed" ? s.office : awardCompletedPlaques(s.office, completed, definition.date),
         reports: { ...s.reports, [id]: result },
         reputation: Math.max(0, Math.min(100, s.reputation + result.reputation)) });
     }
