@@ -40,3 +40,7 @@ On the dashboard, expand **Assistants** to hire Kit ($250) or Dev ($600) once pe
 Initial tuning is in `src/assistants.ts`. Kit covers Intern jobs; Dev covers up to Junior once the player has surpassed that rank. Base durations are 60 and 40 active seconds respectively. Developing jobs take 1.25× as long; higher career tiers multiply the base by rank plus one. Payouts are 10% of the job's maximum reward, rounded to whole dollars. The employee panel shows the current assignment, remaining seconds, payout and completion count.
 
 Time advances in whole seconds during visible campaign play. The menu, hidden tab and closed browser earn nothing. Reload and Continue resume the saved whole-second checkpoint. Repeated progress updates replace the trailing time window in the save journal. Existing v1 and v2 campaigns start with an empty employee inventory.
+
+## Office studio
+
+Use **Office** from the campaign navigation, then **Cosmetic catalogue** to buy and equip items with the shared balance. Owned items can be re-equipped for free. **Plaque collection** lists earned career awards. Place a plaque, drag it or use arrow keys to move it, or remove it without losing ownership. The dashboard and active investigation remain available from the office. All accepted changes are saved through the same campaign journal; the assistant clock continues during visible office play. See `src/office.integration.md` for integration contracts.

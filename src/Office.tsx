@@ -2,15 +2,12 @@ import { useMemo, useRef, useState, type PointerEvent } from "react";
 import {
   clampWallPosition,
   COSMETIC_CATALOGUE,
-  DEFAULT_EQUIPPED,
   getCosmetic,
-  SAMPLE_OWNED_COSMETICS,
-  SAMPLE_PLAQUES,
   type CompletionPlaque,
-  type EquippedCosmetics,
   type OfficeItem,
   type WallPosition,
 } from "./office";
+import type { OfficeAction, OfficeState } from "./office-state";
 import "./office.css";
 
 const ITEM_LABELS: Record<OfficeItem, string> = {
@@ -19,14 +16,13 @@ const ITEM_LABELS: Record<OfficeItem, string> = {
 };
 const ITEM_ORDER: OfficeItem[] = ["desk", "computer", "monitor", "chair", "wall", "decoration"];
 
-export function Office() {
+export function Office({ balance, office, act }: { balance: number; office: OfficeState; act: (action: OfficeAction) => void }) {
   const [tab, setTab] = useState<"room" | "catalogue" | "plaques">("room");
   const [item, setItem] = useState<OfficeItem>("desk");
-  const [balance, setBalance] = useState(420);
-  const [owned, setOwned] = useState<string[]>(SAMPLE_OWNED_COSMETICS);
-  const [equipped, setEquipped] = useState<EquippedCosmetics>(DEFAULT_EQUIPPED);
-  const [plaques, setPlaques] = useState<CompletionPlaque[]>(SAMPLE_PLAQUES);
-  const [selectedPlaque, setSelectedPlaque] = useState<string | null>("level-1");
+  const { ownedCosmeticIds: owned, equipped, plaques } = office;
+  const [selectedPlaque, setSelectedPlaque] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ id: string; position: WallPosition } | null>(null);
+  const [confirmId, setConfirmId] = useState<string | null>(null);
   const wallRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: string; pointerId: number; offsetX: number; offsetY: number } | null>(null);
   const selected = plaques.find((plaque) => plaque.id === selectedPlaque);
@@ -37,34 +33,35 @@ export function Office() {
     const cosmetic = COSMETIC_CATALOGUE.find((entry) => entry.id === id);
     if (!cosmetic) return;
     if (owned.includes(id)) {
-      setEquipped((current) => ({ ...current, [cosmetic.item]: id }));
+      act({ type: "equipCosmetic", cosmeticId: id });
       return;
     }
     if (balance < cosmetic.price) return;
-    setBalance((current) => current - cosmetic.price);
-    setOwned((current) => [...current, id]);
-    setEquipped((current) => ({ ...current, [cosmetic.item]: id }));
+    if (balance === cosmetic.price && confirmId !== id) {
+      setConfirmId(id);
+      return;
+    }
+    setConfirmId(null);
+    act({ type: "buyCosmetic", cosmeticId: id });
   }
 
-  function pointerPosition(event: PointerEvent<HTMLButtonElement>, id: string) {
+  function pointerPosition(event: PointerEvent<HTMLButtonElement>): WallPosition | null {
     const wall = wallRef.current;
-    const plaque = plaques.find((entry) => entry.id === id);
-    if (!wall || !plaque) return;
+    const drag = dragRef.current;
+    if (!wall || !drag || !wall.clientWidth || !wall.clientHeight) return null;
     const bounds = wall.getBoundingClientRect();
-    const width = 14;
-    const height = 18;
-    const next = clampWallPosition({
-      x: ((event.clientX - bounds.left) / bounds.width) * 100 - dragRef.current!.offsetX,
-      y: ((event.clientY - bounds.top) / bounds.height) * 100 - dragRef.current!.offsetY,
-    }, width, height);
-    setPlaques((current) => current.map((entry) => entry.id === id ? { ...entry, ...next, placed: true } : entry));
+    return clampWallPosition({
+      x: ((event.clientX - bounds.left - wall.clientLeft) / wall.clientWidth) * 100 - drag.offsetX,
+      y: ((event.clientY - bounds.top - wall.clientTop) / wall.clientHeight) * 100 - drag.offsetY,
+    });
   }
 
   function startDrag(event: PointerEvent<HTMLButtonElement>, plaque: CompletionPlaque) {
-    if (!wallRef.current) return;
-    const bounds = wallRef.current.getBoundingClientRect();
-    const x = ((event.clientX - bounds.left) / bounds.width) * 100;
-    const y = ((event.clientY - bounds.top) / bounds.height) * 100;
+    const wall = wallRef.current;
+    if (!wall || event.button !== 0 || dragRef.current || !wall.clientWidth || !wall.clientHeight) return;
+    const bounds = wall.getBoundingClientRect();
+    const x = ((event.clientX - bounds.left - wall.clientLeft) / wall.clientWidth) * 100;
+    const y = ((event.clientY - bounds.top - wall.clientTop) / wall.clientHeight) * 100;
     dragRef.current = { id: plaque.id, pointerId: event.pointerId, offsetX: x - plaque.x, offsetY: y - plaque.y };
     setSelectedPlaque(plaque.id);
     event.currentTarget.setPointerCapture(event.pointerId);
@@ -72,25 +69,29 @@ export function Office() {
 
   function moveDrag(event: PointerEvent<HTMLButtonElement>) {
     if (dragRef.current?.pointerId !== event.pointerId) return;
-    pointerPosition(event, dragRef.current.id);
+    const position = pointerPosition(event);
+    if (position) setPreview({ id: dragRef.current.id, position });
   }
 
   function endDrag(event: PointerEvent<HTMLButtonElement>) {
-    if (dragRef.current?.pointerId === event.pointerId) dragRef.current = null;
+    const drag = dragRef.current;
+    if (drag?.pointerId !== event.pointerId) return;
+    const position = event.type === "pointerup" ? pointerPosition(event) : null;
+    dragRef.current = null;
+    setPreview(null);
+    if (position) act({ type: "placePlaque", plaqueId: drag.id, ...position });
   }
 
   function placePlaque(id: string) {
     const plaque = plaques.find((entry) => entry.id === id);
     if (!plaque) return;
-    setPlaques((current) => current.map((entry) => entry.id === id ? {
-      ...entry, placed: true, ...clampWallPosition({ x: 8 + (entry.level - 1) * 17, y: 12 }),
-    } : entry));
+    act({ type: "placePlaque", plaqueId: id, x: plaque.x, y: plaque.y });
     setSelectedPlaque(id);
     setTab("room");
   }
 
   function removePlaque(id: string) {
-    setPlaques((current) => current.map((entry) => entry.id === id ? { ...entry, placed: false } : entry));
+    act({ type: "removePlaque", plaqueId: id });
     setSelectedPlaque(null);
   }
 
@@ -98,7 +99,7 @@ export function Office() {
     <section className="office-app" aria-label="Office customization">
       <div className="office-heading">
         <div><p className="office-kicker">Personal workspace</p><h2>Office studio</h2></div>
-        <div className="office-balance"><span>Sample balance</span><strong>${balance.toLocaleString("en-US")}</strong></div>
+        <div className="office-balance"><span>Campaign balance</span><strong>${balance.toLocaleString("en-US")}</strong></div>
       </div>
       <nav className="office-tabs" aria-label="Office sections">
         <button aria-pressed={tab === "room"} onClick={() => setTab("room")}>My office</button>
@@ -113,9 +114,16 @@ export function Office() {
               <span className="office-wall-label">CAREER MILESTONES · DRAG TO ARRANGE</span>
               {plaques.filter((plaque) => plaque.placed).map((plaque) => (
                 <button key={plaque.id} className={"office-plaque" + (selectedPlaque === plaque.id ? " is-selected" : "")}
-                  style={{ left: plaque.x + "%", top: plaque.y + "%" }} onClick={() => setSelectedPlaque(plaque.id)}
+                  style={{ left: (preview?.id === plaque.id ? preview.position.x : plaque.x) + "%", top: (preview?.id === plaque.id ? preview.position.y : plaque.y) + "%" }} onClick={() => setSelectedPlaque(plaque.id)}
+                  onKeyDown={event => {
+                    const directions: Record<string, WallPosition> = { ArrowLeft: {x:-2,y:0}, ArrowRight:{x:2,y:0}, ArrowUp:{x:0,y:-2}, ArrowDown:{x:0,y:2} };
+                    const delta = directions[event.key];
+                    if (!delta) return;
+                    event.preventDefault();
+                    act({ type: "placePlaque", plaqueId: plaque.id, x: plaque.x + delta.x, y: plaque.y + delta.y });
+                  }}
                   onPointerDown={(event) => startDrag(event, plaque)} onPointerMove={moveDrag} onPointerUp={endDrag}
-                  onPointerCancel={endDrag} aria-label={plaque.title + " plaque, drag to move"}>
+                  onPointerCancel={endDrag} onLostPointerCapture={endDrag} aria-label={plaque.title + " plaque, drag or use arrow keys to move"}>
                   <span>✦</span><small>LEVEL {plaque.level}</small><strong>{plaque.title}</strong>
                 </button>
               ))}
@@ -138,7 +146,7 @@ export function Office() {
             {ITEM_ORDER.map((key) => <div className="office-equipped-row" key={key}><span><i style={{ backgroundColor: style[key] }} />{ITEM_LABELS[key]}</span><strong>{getCosmetic(key, equipped[key]).name}</strong></div>)}
             <div className="office-selection">
               <p className="office-kicker">Wall plaque</p>
-              {selected?.placed ? <><strong>{selected.title}</strong><p>Level {selected.level} · drag the plaque to move it anywhere on the wall.</p><button onClick={() => removePlaque(selected.id)}>Remove from wall</button></> : <p>Select a displayed plaque or choose one from your collection.</p>}
+              {selected?.placed ? <><strong>{selected.title}</strong><p>Level {selected.level} · drag the plaque or use arrow keys to move it within the wall.</p><button onClick={() => removePlaque(selected.id)}>Remove from wall</button></> : <p>Select a displayed plaque or choose one from your collection.</p>}
               <button className="office-secondary" onClick={() => setTab("plaques")}>Manage collection</button>
             </div>
           </aside>
@@ -147,14 +155,15 @@ export function Office() {
       {tab === "catalogue" && (
         <div className="office-catalogue">
           <div className="office-item-tabs">{ITEM_ORDER.map((key) => <button key={key} aria-pressed={item === key} onClick={() => setItem(key)}>{ITEM_LABELS[key]}</button>)}</div>
-          <p className="office-note">Buy a look and it equips immediately. Owned cosmetics can be equipped again at no cost. Sample wallet only; purchases are not connected to the game economy.</p>
+          <p className="office-note">Buy a look and it equips immediately. Owned cosmetics can be equipped again at no cost. Purchases use your campaign balance and never affect gameplay abilities.</p>
           <div className="office-cosmetic-grid">{cosmetics.map((cosmetic) => {
             const isOwned = owned.includes(cosmetic.id);
             const isEquipped = equipped[item] === cosmetic.id;
             return <article className="office-cosmetic" key={cosmetic.id}>
               <div className="office-swatch" style={{ background: cosmetic.swatch }}><span>{cosmetic.item === "wall" ? "▥" : cosmetic.item === "decoration" ? "✦" : "◆"}</span></div>
-              <div><h4>{cosmetic.name}</h4><p>{cosmetic.description}</p><small>{isOwned ? "OWNED" : "SAMPLE PRICE · $" + cosmetic.price}</small></div>
-              <button disabled={isEquipped || (!isOwned && balance < cosmetic.price)} onClick={() => purchaseOrEquip(cosmetic.id)}>{isEquipped ? "Equipped" : isOwned ? "Equip" : "Buy · $" + cosmetic.price}</button>
+              <div><h4>{cosmetic.name}</h4><p>{cosmetic.description}</p><small>{isOwned ? "OWNED" : "PRICE · $" + cosmetic.price}</small></div>
+              <button disabled={isEquipped || (!isOwned && balance < cosmetic.price)} onClick={() => purchaseOrEquip(cosmetic.id)}>{isEquipped ? "Equipped" : isOwned ? "Equip" : balance < cosmetic.price ? "Insufficient funds" : confirmId === cosmetic.id && balance === cosmetic.price ? "Confirm bankruptcy purchase" : "Buy · $" + cosmetic.price}</button>
+              {confirmId === cosmetic.id && !isOwned && balance === cosmetic.price && <><p role="alert">This purchase will spend your entire balance and end the campaign.</p><button onClick={() => setConfirmId(null)}>Cancel</button></>}
             </article>;
           })}</div>
         </div>
@@ -162,7 +171,7 @@ export function Office() {
       {tab === "plaques" && (
         <div className="office-plaque-library"><div><p className="office-kicker">Career achievements</p><h3>Your completion plaques</h3><p className="office-note">Each completed level has a unique plaque. Remove one from the wall without losing it, then place it again whenever you like.</p></div>
           {plaques.map((plaque) => <article className="office-library-row" key={plaque.id}><div className="office-library-medal">✦</div><div><strong>{plaque.title}</strong><p>Level {plaque.level} · Completed {plaque.completedAt}</p><small>{plaque.placed ? "DISPLAYED ON WALL" : "IN COLLECTION"}</small></div>{plaque.placed ? <button onClick={() => removePlaque(plaque.id)}>Remove</button> : <button onClick={() => placePlaque(plaque.id)}>Place on wall</button>}</article>)}
-          <p className="office-integration-note">Demo data only. Level-completion awards and persistence will be supplied by the shared achievement and save interfaces.</p>
+          {plaques.length === 0 && <p>No plaques yet. Complete a career level to earn one.</p>}
         </div>
       )}
       <p className="office-disclaimer">Office items never change investigation speed, accuracy, tool access, employee efficiency or job rewards.</p>

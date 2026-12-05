@@ -5,10 +5,11 @@ import { careers } from "./jobs";
 import { useCampaign } from "./useCampaign";
 import { Investigation } from "./Investigation";
 import { Staff } from "./Staff";
+import { Office } from "./Office";
 import "./style.css";
 
 function App() {
-  const [screen, setScreen] = useState<"menu" | "dashboard" | "case">("menu");
+  const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
   const { state, campaign, update, warning } = useCampaign(screen !== "menu");
   const [confirm, setConfirm] = useState(false);
   const menu = screen === "menu" || !state;
@@ -104,11 +105,13 @@ function App() {
           <>
             <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
-              {screen === "case" && (
+              {screen !== "dashboard" && (
                 <button onClick={() => setScreen("dashboard")}>
                   Dashboard
                 </button>
               )}
+              {screen !== "office" && state.balance > 0 && <button onClick={() => setScreen("office")}>Office</button>}
+              {screen === "office" && state.status === "active" && state.balance > 0 && <button onClick={() => setScreen("case")}>Resume investigation</button>}
               <button onClick={restart}>Restart</button>
             </nav>
             {state.balance <= 0 ? (
@@ -124,6 +127,8 @@ function App() {
                 )}
                 <button onClick={restart}>Restart campaign</button>
               </section>
+            ) : screen === "office" ? (
+              <Office key={campaign!.id} balance={state.balance} office={state.office} act={action => void update(action)} />
             ) : screen === "case" && state.status === "active" ? (
               <Investigation key={campaign!.id + "/" + job.id} state={state} job={job}
                 act={(action) => { void update({ ...action, jobId: job.id }); }} />
@@ -220,6 +225,7 @@ function App() {
                 )}
                 <section className="panel">
                   <p className="eyebrow">Career progression</p>
+                  {state.office.plaques.length > 0 && <p role="status">Earned plaques: {state.office.plaques.map(p => p.title).join(", ")}. <button onClick={() => setScreen("office")}>View office</button></p>}
                   <h2>{state.career}</h2>
                   {state.career === "Intern" && <p>{state.completed.length} / {careers[0].completedRequired} Intern jobs completed toward Junior promotion.</p>}
                   {state.career === "Junior" && <p role="status">Promoted to Junior.</p>}
