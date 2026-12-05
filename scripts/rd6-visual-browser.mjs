@@ -1,0 +1,125 @@
+import assert from "node:assert/strict";
+import {spawn} from "node:child_process";
+import {mkdir,readFile} from "node:fs/promises";
+import {pathToFileURL} from "node:url";
+const {chromium}=await import(process.env.OFFICE_PLAYWRIGHT_MODULE?pathToFileURL(process.env.OFFICE_PLAYWRIGHT_MODULE).href:"playwright");
+const origin="http://127.0.0.1:4189";
+const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","preview","--host","127.0.0.1","--port","4189","--strictPort"],{stdio:"ignore"});
+const dir=process.env.SCREENSHOT_DIR || "visual-evidence";
+await mkdir(dir,{recursive:true});
+let browser, page;
+try{
+ for(let i=0;i<100;i++){try{if((await fetch(origin)).ok)break;}catch{}await new Promise(r=>setTimeout(r,100));}
+ browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
+ page=await browser.newPage({viewport:{width:1366,height:768},reducedMotion:"reduce"});
+ const errors=[],external=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ page.on("request",r=>{if(!r.url().startsWith(origin)&&!r.url().startsWith("data:"))external.push(r.url());});
+ page.on("dialog",d=>d.accept());
+ page.setDefaultTimeout(6000);
+ const btn=name=>page.getByRole("button",{name,exact:true});
+ const click=async name=>btn(name).click();
+ const app=async title=>page.locator(".wsd-app").filter({has:page.getByText(title,{exact:true})}).click();
+ const choose=async (label,value)=>{
+   const control=page.getByLabel(label,{exact:true});
+   await control.selectOption(value);
+   await page.waitForFunction(({label,value})=>document.querySelector('select[aria-label="'+label+'"]')?.value===value &&
+     !document.querySelector(".operation-controls:disabled"),{label,value});
+ };
+ const visible=async loc=>loc.waitFor({state:"visible"});
+ const heading=name=>visible(page.getByRole("heading",{name,exact:true}).first());
+ const open=async()=>click("Open job");
+ const verify=async()=>{await app("Verify & file");await click("Verify configuration");};
+ const file=async()=>{await verify();await click("File service report");await heading("Exceptional");await click("Return to dashboard");};
+ const saved=async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
+ const baseline=process.env.VISUAL_BASELINE==="1";
+ const sizes=[[1920,1080],[1366,768],[1280,720],[390,844]];
+ const geometry=[];
+ async function capture(name,selector){
+   for(const [width,height] of sizes){
+     await page.setViewportSize({width,height});
+     if(selector)await page.locator(selector).scrollIntoViewIfNeeded();
+     else await page.evaluate(()=>window.scrollTo(0,0));
+     const data=await page.evaluate(()=>{
+       const rect=e=>{const b=e.getBoundingClientRect();return {x:b.x,y:b.y,width:b.width,height:b.height,right:b.right,bottom:b.bottom}};
+       const clipping=e=>{const b=e.getBoundingClientRect();let top=b.top,left=b.left,right=b.right,bottom=b.bottom;const ancestors=[];for(let p=e.parentElement;p;p=p.parentElement){const c=getComputedStyle(p),r=p.getBoundingClientRect();if(/hidden|clip|auto|scroll/.test(c.overflowY)){top=Math.max(top,r.top+p.clientTop);bottom=Math.min(bottom,r.top+p.clientTop+p.clientHeight);ancestors.push({className:p.className,overflowY:c.overflowY,top:r.top,bottom:r.bottom});}if(/hidden|clip|auto|scroll/.test(c.overflowX)){left=Math.max(left,r.left+p.clientLeft);right=Math.min(right,r.left+p.clientLeft+p.clientWidth);}}return {visibleFraction:Math.max(0,right-left)*Math.max(0,bottom-top)/(b.width*b.height),ancestors};};
+       const visible=s=>[...document.querySelectorAll(s)].find(e=>e.getBoundingClientRect().width>0&&e.getBoundingClientRect().height>0);
+       const result={viewport:[innerWidth,innerHeight],documentWidth:document.documentElement.scrollWidth,documentHeight:document.documentElement.scrollHeight};
+       for(const s of ['.office-monitor','.office-floor','.office-wall','.ws-monitor','.ws-screen','.wsv-office-decor','.ws-views','.mast']){const el=visible(s);if(el)result[s]={...rect(el),...clipping(el)};}
+       const screen=visible('.ws-screen');if(screen){const b=screen.getBoundingClientRect();result.screenHits=[.15,.5,.85].flatMap(x=>[.15,.5,.85].map(y=>{const hit=document.elementFromPoint(b.left+b.width*x,b.top+b.height*y);return !!hit&&screen.contains(hit);}));}
+       return result;
+     });
+     geometry.push({name,width,height,...data});
+     if(!baseline){assert.ok(data.documentWidth<=width+1,'document overflow '+name+' '+width);
+       if(name==='office'||name==='upgraded-office'||name==='plaques')assert.ok(data['.office-monitor']?.visibleFraction>.98,JSON.stringify(data));
+       if(['dashboard','normal','identity','network','expanded'].includes(name)){assert.ok(data['.ws-monitor']?.visibleFraction>.98,JSON.stringify(data));assert.ok(data.screenHits?.every(Boolean),JSON.stringify(data));}}
+     await page.screenshot({path:dir+'/'+name+'-'+width+'x'+height+'.png',animations:'disabled'});
+     console.log('VISUAL '+JSON.stringify({name,width,height,office:data['.office-monitor']?.visibleFraction,screen:data['.ws-monitor']?.visibleFraction,hit:data.screenHits,documentWidth:data.documentWidth}));
+   }
+   await page.setViewportSize({width:1366,height:768});
+ }
+ await page.clock.install();await page.goto(origin);await capture('menu');await click("New Game");await heading("Intern dashboard");
+ await capture('dashboard','.ws-scene');
+ await capture('normal','.ws-scene');
+ await click("Office management");await capture('office','.office-monitor');await click("Return to workstation");
+ await page.getByText("Workstation sound",{exact:true}).click();
+ const mute=page.getByRole("checkbox",{name:"Master mute"});
+ assert.equal(await mute.isChecked(),true);
+ await mute.uncheck();await page.getByRole("slider",{name:"Master volume",exact:true}).focus();await page.keyboard.press("ArrowRight");await mute.check();
+ await page.getByText("Workstation sound",{exact:true}).click();
+ // Purchase and equip a cosmetic through the wider office.
+ await click("Office management");await click("Cosmetic catalogue");
+ await page.locator(".office-cosmetic").filter({hasText:"Carbon black"}).getByRole("button",{name:"Buy · $120",exact:true}).click();
+ await click("My office");await capture("upgraded-office",".office-monitor");await click("Return to workstation");assert.equal(await page.locator(".ws-scene").getAttribute("data-desk"),"carbon");
+ await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");
+ await open();await app("Identity desk");
+ for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
+   await page.setViewportSize({width,height});await page.locator(".ws-scene").scrollIntoViewIfNeeded();
+   await app("Client records");await app("Identity desk");
+   await btn("Authentication logs").focus();await page.keyboard.press("Enter");
+   await page.locator(".ws-screen").evaluate(el=>el.scrollTop=0);
+   await page.screenshot({path:dir+"/identity-"+width+".png"});
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"page overflow at "+width);
+ }
+ await capture("identity",".ws-scene");await page.setViewportSize({width:1366,height:768});await click("Expand computer");await capture("expanded",".ws-scene");
+ await click("Accounts");await click("Disable account");await verify();await visible(page.getByText("Needs attention · Verified devices retain access",{exact:true}));
+ await app("Identity desk");await click("Accounts");await click("Enable account");await click("Reset credentials");
+ await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");await click("Sessions");await click("Restore owner access · Managed laptop");
+ await app("Supervisor hints");await page.getByRole("button",{name:/^Buy hint/}).click();await visible(page.getByText(/^Hint 1 ·/));
+ await click("Office management");await click("Return to workstation");await page.reload();await click("Continue Game");
+ await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));
+ await file();console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
+ await open();await app("Network map");await capture("network",".ws-scene");await click("Inspect Guest access point");
+ await app("Firewall console");await choose("Guest access port","Guest VLAN");await choose("Guest → inventory","Deny");
+ await choose("Staff → inventory","Deny");await verify();await visible(page.getByText("Needs attention · Staff inventory probe delivered",{exact:true}));
+ await app("Firewall console");await choose("Staff → inventory","Allow");await file();await heading("Junior dashboard");
+ await click("Office management");await click("Plaque collection");await click("Place on wall");await capture("plaques",".office-monitor");await click("Return to workstation");
+ assert.ok(await page.locator(".ws-plaque").count()>0);console.log("PASS 2 network: corrected firewall, Junior promotion, placed plaque");
+ // Use the premium quote when eligible; verify the accepted terms on the result.
+ await page.locator(".contract-offer").filter({has:page.getByRole("button",{name:"Accept offer",exact:true,disabled:false})}).first().getByRole("button",{name:"Accept offer",exact:true}).click();
+ await app("Identity desk");await click("Sessions");await click("Revoke · Lost tablet");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
+ await app("Application grants");await choose("Mailbox authentication","Passkey");await choose("DocSort Demo","Revoked");
+ await page.clock.runFor(61000);await file();console.log("PASS 3 personal: competing contract, corrected grants and concurrent employee time");
+ const archive=async (f,ids)=>{
+   const data=JSON.parse(await readFile(new URL("../src/"+f,import.meta.url),"utf8"));
+   await app("Evidence vault");
+   for(const id of ids){const title=data.records.find(r=>r.id===id).title;await page.locator(".ir-records button").filter({hasText:title}).click();await click("Collect evidence");await click("Preserve snapshot");}
+   await app("Response console");for(const id of ids)await click("Append "+id);
+ };
+ await open();await archive("breach-case.json",["I3","D2"]);await choose("Remote export workstation","Isolated");await choose("Session HV-29","Revoked");await file();console.log("PASS 4 breach: preserved records, chronological reconstruction and containment");
+ await open();await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security");await click("Submit job");await heading("Exceptional");await click("Return to dashboard");await heading("Senior Analyst dashboard");console.log("PASS 5 patching and Senior Analyst promotion");
+ await open();await app("Network map");await click("Inspect Lab administration console");await archive("university-case.json",["U03","U06","U08"]);await choose("Lab administration console","Isolated");await choose("Session C-77","Revoked");await choose("Research share → external transfer","Deny");await choose("Exam platform service","Running");await file();console.log("PASS 6 campus: isolation, research policy, restored exams");
+ await open();await app("Process manager");await page.locator(".ns-system-processes button").filter({hasText:"Outbound worker"}).click();await click("Suspend process");
+ await app("Policy console");await choose("G-41 · external-send","Deny");await choose("External delivery policy","Human review");await choose("Unapproved outbound queue","Quarantined");await file();
+ await heading("Campaign complete");await visible(page.getByText("Senior Analyst completion",{exact:true}).first());
+ const history=await saved();assert.ok(history.events.some(e=>e.type==="work"&&e.to>=60));assert.equal(history.events.filter(e=>e.type==="submit").length,6);
+ await page.screenshot({path:dir+"/victory.png"});console.log("PASS 7 automation, required policies, victory and assistant work");
+ await click("Return to office");await click("Plaque collection");
+ for(const title of ["Intern completion","Junior completion","Senior Analyst completion"])await visible(page.getByText(title,{exact:true}).first());
+ // Separate fresh campaign through the actual restart path.
+ await click("Restart");await click("Restart campaign");await heading("Intern dashboard");await open();
+ for(let i=0;i<9;i++){await verify();await click("File service report");if(i<8){await heading("Failed");await click("Retry job");}}
+ await heading("Bankruptcy");await page.reload();await heading("Bankruptcy");await click("Restart campaign");await click("Restart campaign");await heading("Intern dashboard");
+ assert.equal((await saved()).events.length,0);assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
+ await import("node:fs/promises").then(fs=>fs.writeFile(dir+"/geometry.json",JSON.stringify({geometry,errors,external},null,2)));console.log("PASS bankruptcy, terminal reload and restart; no external runtime requests or page errors");
+}catch(error){console.error((await page?.locator("body").innerText())?.slice(-3400));throw error;}finally{await browser?.close();server.kill();}
