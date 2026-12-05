@@ -1,6 +1,6 @@
 import {initial,transition,transitionHistorical,type Action,type State,type Result} from "../game";
 import {job,findJob} from "../jobs";
-import type {Campaign} from "../save";
+import {restore,type Campaign} from "../save";
 import type {Operation} from "../operations/runtime";
 import type {Action as PatchAction} from "../simulations/patching/model";
 import type {IdentityAction} from "../simulations/identity/model";
@@ -55,10 +55,14 @@ function props(jobId:string,result:Result,campaign:Campaign):DebriefProps{
  const definition=findJob(jobId)!;
  return {job:definition,result,history:historyForReport(campaign,jobId,result)};
 }
-export function exampleReports():{label:string;props:DebriefProps}[]{
- const {state,campaign,failedReports}=campaignExamples(),legacy=historicalExample();
- return [...Object.entries(state.reports).map(([id,result])=>({label:id,props:props(id,result,campaign)})),
-  ...failedReports.map(r=>({label:"failed-"+r.jobId,props:props(r.jobId,r.result,r.campaign)})),
-  {label:"historical-partial",props:props(job.id,legacy.state.result!,legacy.campaign)},
-  {label:"missing-history",props:{job, result:legacy.state.result!}}];
+export function exampleJournals(){
+ const {campaign,failedReports}=campaignExamples(),legacy=historicalExample();
+ return {campaign,failed:failedReports.map(r=>({jobId:r.jobId,campaign:r.campaign})),legacy:legacy.campaign};
+}
+export function exampleReports(journals=exampleJournals()):{label:string;props:DebriefProps}[]{
+ const state=restore(journals.campaign),legacy=restore(journals.legacy);
+ return [...Object.entries(state.reports).map(([id,result])=>({label:id,props:props(id,result,journals.campaign)})),
+  ...journals.failed.map(r=>({label:"failed-"+r.jobId,props:props(r.jobId,restore(r.campaign).result!,r.campaign)})),
+  {label:"historical-partial",props:props(job.id,legacy.result!,journals.legacy)},
+  {label:"missing-history",props:{job,result:legacy.result!}}];
 }
