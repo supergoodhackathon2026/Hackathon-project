@@ -1,4 +1,5 @@
-import { job, findJob, jobs, eligibleJobs, careerFor, type JobDefinition, type Career } from "./jobs";
+import { act as patchAct, initialState as patchInitial, evaluate as patchEvaluate, type Progress, type Action as PatchAction } from "./simulations/patching/model";
+import { job, findJob, jobs, eligibleJobs, careerFor, type InvestigationJob, type Career } from "./jobs";
 export { job, jobs, eligibleJobs, careers, careerFor, findJob } from "./jobs";
 export const money = (value: number) =>
   value.toLocaleString("en-US", {
@@ -12,6 +13,7 @@ export type Action = (
   | { type: "pin"; id: string; pinned: boolean }
   | { type: "hint"; index: number }
   | { type: "submit"; attempt: number }
+  | { type: "simulation"; attempt:number; step:number; action:PatchAction }
 ) & { jobId?: string };
 export type Transaction = { id: string; label: string; amount: number };
 export type Result = { score: number; tier: string; delta: number; reputation: number };
@@ -30,6 +32,8 @@ export type State = {
   ledger: Transaction[];
   result: Result | null;
   reports: Record<string, Result>;
+  simulation?: Progress;
+  simulationStep?: number;
 };
 export function initial(): State {
   return {
@@ -49,7 +53,7 @@ export function applyTransaction(s: State, entry: Transaction): State {
     return s;
   return { ...s, balance: s.balance + entry.amount, ledger: [...s.ledger, entry] };
 }
-export function evaluate(answers: State["answers"], pins: string[], definition: JobDefinition = job): Result {
+export function evaluate(answers: State["answers"], pins: string[], definition: InvestigationJob = job): Result {
   const points = definition.questions.reduce(
     (sum, q) => sum + (answers[q.id] === q.answer ? q.points : 0), 0,
   );
@@ -71,19 +75,46 @@ export function transition(s: State, a: Action): State {
     if (s.status === "active" || (s.status === "result" && s.result?.tier === "Failed") ||
         !eligibleJobs(s).some(j => j.id === id)) return s;
     return { ...s, activeJobId: id, status: "active", attempt: s.attempt + 1,
-      answers: {}, pins: [], hints: 0, result: null };
+      answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
   }
   if (s.activeJobId !== id || s.completed.includes(id)) return s;
   if (a.type === "retry" && s.status === "result" && s.result?.tier === "Failed")
-    return { ...s, status: "active", attempt: s.attempt + 1, result: null };
+    return { ...s, status: "active", attempt: s.attempt + 1, result: null, ...(definition.kind==="simulation"?{simulation:{...patchInitial(),hints:s.hints},simulationStep:0}:{}) };
   if (s.status !== "active") return s;
+  if(definition.kind==="simulation" && a.type==="simulation"){
+    const p=s.simulation;
+    if(!p||a.attempt!==s.attempt||a.step!==s.simulationStep||!a.action||typeof a.action!=="object")return s;
+    const pa=a.action;
+    if(!["inspect","verify","patch","submit"].includes(pa.type))return s;
+    if("device" in pa && !definition.config.devices.some(d=>d.id===pa.device))return s;
+    if(pa.type!=="submit" && !("device" in pa))return s;
+    if(pa.type==="patch" && typeof pa.patch!=="string")return s;
+    const progress=patchAct(definition.config,p,pa);
+    if(progress===p)return s;
+    const next={...s,simulation:progress,simulationStep:(s.simulationStep??0)+1};
+    if(!progress.submitted)return next;
+    const score=patchEvaluate(definition.config,progress).score;
+    const tier=definition.tiers.find(t=>score>=t.minimum)!;
+    const amount=tier.name==="Failed"?-Math.min(s.balance,Math.round(definition.maxReward*definition.failureRate)):patchEvaluate(definition.config,progress).reward;
+    return settle(next, {score,tier:tier.name,delta:amount,reputation:tier.reputation});
+  }
+  function settle(current:State,scored:Result):State {
+    const amount=Math.max(-current.balance,scored.delta);
+    const next=applyTransaction(current,{id:id+"/attempt/"+current.attempt,label:definition!.title+" · "+scored.tier+" report",amount});
+    if(next===current)return s;
+    const result={...scored,delta:amount};
+    const completed=result.tier==="Failed"?current.completed:[...current.completed,id];
+    return {...next,status:"result",result,completed,career:careerFor(completed),reports:{...current.reports,[id]:result},reputation:Math.max(0,Math.min(100,current.reputation+result.reputation))};
+  }
   switch (a.type) {
     case "answer": {
+      if(definition.kind!=="investigation")return s;
       const q = definition.questions.find(q => q.id === a.id);
       if (!q?.options.includes(a.value) || s.answers[q.id] === a.value) return s;
       return { ...s, answers: { ...s.answers, [q.id]: a.value } };
     }
     case "pin": {
+      if(definition.kind!=="investigation")return s;
       if (typeof a.pinned !== "boolean" || !definition.records.some(r => r.id === a.id) ||
           s.pins.includes(a.id) === a.pinned || (a.pinned && s.pins.length >= definition.citations.length)) return s;
       return { ...s, pins: a.pinned ? [...s.pins, a.id] : s.pins.filter(id => id !== a.id) };
@@ -93,10 +124,10 @@ export function transition(s: State, a: Action): State {
       if (s.hints !== a.index || !hint || hint.price > s.balance) return s;
       const next = applyTransaction(s, { id: id + "/hint/" + a.index,
         label: definition.title + " · Hint " + (a.index + 1), amount: -hint.price });
-      return next === s ? s : { ...next, hints: s.hints + 1 };
+      return next === s ? s : { ...next, hints: s.hints + 1, ...(definition.kind==="simulation"&&s.simulation?{simulation:patchAct(definition.config,s.simulation,{type:"hint"})}:{}) };
     }
     case "submit": {
-      if (s.attempt !== a.attempt ||
+      if (definition.kind!=="investigation" || s.attempt !== a.attempt ||
           !definition.questions.every(q => q.options.includes(s.answers[q.id])) ||
           s.pins.length !== definition.citations.length) return s;
       const scored = evaluate(s.answers, s.pins, definition);
