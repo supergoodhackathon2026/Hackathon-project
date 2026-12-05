@@ -218,16 +218,31 @@ try{
    await app("Evidence vault");
    await page.getByLabel("Search records").fill("no-such-evidence");await visible(page.getByText("No matching records. Clear filters or choose another view.",{exact:true}));await click("Clear filters");
    for(const id of ids){const title=data.records.find(r=>r.id===id).title;await page.locator(".ir-records button").filter({hasText:title}).click();await click("Collect evidence");await click("Preserve snapshot");}
-   await app("Response console");for(const id of [...ids].reverse())await click("Append "+id);
-   const order=()=>page.locator(".ir-chronology > li > button").allTextContents();
+   await app("Response console");
+   const chronology=".ir-chronology > li",order=()=>page.locator(chronology).evaluateAll(rows=>rows.map(row=>row.getAttribute("data-record-id")));
+   const waitOrder=expected=>page.waitForFunction(expected=>JSON.stringify(Array.from(document.querySelectorAll(".ir-chronology > li")).map(row=>row.getAttribute("data-record-id")))===JSON.stringify(expected),expected);
+   const reversed=[...ids].reverse(),appended=[];
+   for(const id of reversed){await click("Append "+id);appended.push(id);await waitOrder([...appended]);}
+   assert.deepEqual(await order(),reversed);
+   await verify();await assertStatus("Chronology matches the linked incident","attention");await app("Response console");
+   const before=(await saved()).events.length;
    for(let target=0;target<ids.length;target++){
-     let rows=await order(),index=rows.findIndex(text=>text.includes(" · "+ids[target]+" · "));
-     while(index>target){await btn("Move "+ids[target]+" earlier").focus();await page.keyboard.press("Enter");
-       await page.waitForFunction(({id,index})=>document.querySelectorAll(".ir-chronology > li > button")[index-1]?.textContent?.includes(" · "+id+" · "),{id:ids[target],index});
-       await visible(page.getByText("Timeline reordered. Run current verification before filing.",{exact:true}));index--;}
+     let rows=await order(),index=rows.indexOf(ids[target]);assert.ok(index>=target);
+     while(index>target){
+       const next=[...rows];[next[index-1],next[index]]=[next[index],next[index-1]];
+       const move=btn("Move "+ids[target]+" earlier");
+       await move.focus();await page.keyboard.press("Enter");
+       await waitOrder(next);await visible(page.getByText("Timeline reordered. Run current verification before filing.",{exact:true}));
+       rows=next;index--;
+     }
    }
-   assert.ok((await order()).every((text,i)=>text.includes(" · "+ids[i]+" · ")));
-   await page.reload();await click("Continue Game");await app("Response console");assert.ok((await order()).every((text,i)=>text.includes(" · "+ids[i]+" · ")));
+   assert.deepEqual(await order(),ids);
+   const actions=(await saved()).events.slice(before).filter(e=>e.type==="operate");
+   assert.ok(actions.length>=2&&actions.every(e=>e.payload.tool==="timeline"));
+   for(let i=1;i<actions.length;i++)assert.equal(actions[i].revision,actions[i-1].revision+1);
+   await verify();await assertStatus("Chronology matches the linked incident","verified");
+   await page.reload();await click("Continue Game");await assertStatus("Chronology matches the linked incident","verified");await app("Response console");await waitOrder(ids);assert.deepEqual(await order(),ids);
+   console.log("PASS "+f+" reversed chronology, sequential accepted revisions, verification and reload");
    await shot("timeline-"+f.replace(".json",""),".ws-scene");
  };
  await open();await app("Evidence vault");await shot("job-04-breach",".ws-scene");await archive("breach-case.json",["I3","D2"]);await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Remote export workstation"}).click();await choose("Remote export workstation","Isolated");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Session HV-29"}).click();await choose("Session HV-29","Revoked");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Routing service"}).click();await choose("Routing service","Isolated");await verify();await visible(page.getByRole("region",{name:"Incident summary"}));await visible(page.getByText(/Needs attention ·/).first());await app("Response console");await page.getByRole("region",{name:"Incident containment"}).locator(".ir-records button").filter({hasText:"Routing service"}).click();await choose("Routing service","Connected");await file(800);console.log("PASS 4 breach: preserved records, chronological reconstruction and containment");

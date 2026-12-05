@@ -46,7 +46,7 @@ export function IncidentTimeline({records,evidence,timeline,onAction,onReorder,p
       </section>
       <section aria-label="Reconstructed chronology"><h3>Reconstructed chronology</h3>
         {!timeline.length&&<p>No events added. Select preserved evidence to build a chronology.</p>}
-        <ol className="ir-chronology">{timeline.map((id,i)=>{const r=recordFor(id);return <li key={id} className="ir-event">
+        <ol className="ir-chronology">{timeline.map((id,i)=>{const r=recordFor(id);return <li key={id} className="ir-event" data-record-id={id}>
           <button type="button" aria-pressed={selected===id} onClick={()=>setSelected(id)}>{r?.time??"Unknown time"} UTC · {id} · {r?.title??"Missing record"}</button>
           <small>{r?.source??"Unknown source"}</small>
           <div className="ir-controls">
