@@ -23,7 +23,7 @@ export type CompletionPlaque = {
 
 export type WallPosition = { x: number; y: number };
 
-// Catalogue prices are display/sample data only. The shared economy owns all real transactions.
+// Stable catalogue IDs and prices are used by the authoritative campaign reducer.
 export const COSMETIC_CATALOGUE: Cosmetic[] = [
   { id: "desk-oak", item: "desk", name: "Warm oak", description: "Natural wood grain and a clean edge.", price: 80, swatch: "#a87548" },
   { id: "desk-carbon", item: "desk", name: "Carbon black", description: "Dark, understated workstation.", price: 120, swatch: "#303b42" },

@@ -1,4 +1,5 @@
 import { hire, advance, assignIdle, type WorkTime, type Assistant } from "./assistants";
+import { initialOffice, transitionOffice, type OfficeAction, type OfficeState } from "./office-state";
 import { job, findJob, jobs, eligibleJobs, careerFor, type JobDefinition, type Career } from "./jobs";
 export { job, jobs, eligibleJobs, careers, careerFor, findJob } from "./jobs";
 export const money = (value: number) =>
@@ -9,6 +10,7 @@ export const money = (value: number) =>
 // All new UI actions carry a job ID, preventing stale cross-job submissions and charges.
 export type Action = (
   | WorkTime
+  | OfficeAction
   | { type: "hire"; employeeId: string }
   | { type: "start" | "retry" }
   | { type: "answer"; id: string; value: string }
@@ -19,6 +21,7 @@ export type Action = (
 export type Transaction = { id: string; label: string; amount: number };
 export type Result = { score: number; tier: string; delta: number; reputation: number };
 export type State = {
+  office: OfficeState;
   assistants: Assistant[];
   workTime: number;
   career: Career;
@@ -38,7 +41,7 @@ export type State = {
 };
 export function initial(): State {
   return {
-    assistants: [], workTime: 0, career: "Intern", balance: 1000, reputation: 0, completed: [],
+    office: initialOffice(), assistants: [], workTime: 0, career: "Intern", balance: 1000, reputation: 0, completed: [],
     activeJobId: null, status: "available", attempt: 0, hints: 0,
     answers: {}, pins: [], ledger: [{ id: "opening", label: "Starting balance", amount: 1000 }],
     result: null, reports: {},
@@ -71,6 +74,7 @@ export function transition(s: State, a: Action): State {
   if (!a || typeof a !== "object" || s.balance <= 0) return s;
   if (a.type === "work") return advance(s, a);
   if (a.type === "hire") return hire(s, a.employeeId);
+  if (a.type === "buyCosmetic" || a.type === "equipCosmetic") return transitionOffice(s, a, applyTransaction);
   const id = a.jobId === undefined ? job.id : a.jobId;
   const definition = findJob(id);
   if (!definition) return s;
