@@ -46,3 +46,24 @@
 .ns-zones{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}.ns-zones div{background:#1a303e;padding:6px;font-size:.75rem}.ns-connections{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
 
 .ns-line-permitted{stroke:#9ae5aa;stroke-width:4px}.ns-line-blocked{stroke:#f7bf73;stroke-width:4px;stroke-dasharray:8 3}.ns-line-isolated{stroke:#ffb6a7;stroke-dasharray:6 4}.ns-traffic{margin-top:12px}.ns-traffic-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:5px}.ns-traffic-buttons button{display:grid;text-align:left;gap:3px;font-size:.78rem}.ns-traffic-buttons small[data-allowed=true]{color:#a9efb6}.ns-traffic-buttons small[data-allowed=false]{color:#ffb6a7}
+
+/* Layout follows the available monitor width, not the outer viewport. */
+.ns-topology{container-type:inline-size}
+.ns-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.ns-toolbar [role=group]{display:flex;gap:4px}.ns-toolbar button{min-height:36px;padding:6px 10px;font-size:.8rem}
+.ns-secondary{min-width:0;grid-column:1/-1}
+.ns-topology .ns-map{height:440px;min-width:560px}
+.ns-topology .ns-map[data-campus=true]{height:490px;min-width:650px}
+.ns-topology .ns-node{min-height:64px;width:clamp(88px,15%,116px);line-height:1.15}
+.ns-topology .ns-node[aria-pressed=true]{background:#24465b;outline:2px solid #b7e7ff;z-index:2}
+.ns-inspected-mark{position:absolute;right:3px;top:3px;color:#a9efb6;font-size:.72rem}
+.ns-node small[data-device-status=Isolated],.ns-node small[data-device-status="Service stopped"]{color:#ffb6a7;font-weight:700}
+.ns-line-unavailable{stroke:#a4b1b9;stroke-width:4px;stroke-dasharray:2 5}
+.ns-device-list{list-style:none;display:grid;gap:6px;padding:0;margin:0}
+.ns-device-list button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-width:0}
+.ns-device-list button>span:last-child{display:grid;gap:2px;min-width:0}
+.ns-inspector .ns-device-id{font-size:.75rem;color:#bcd6e5}
+.ns-probe-result{padding:9px;border-left:3px solid #87b9d4;background:#1b303c;margin-top:8px}
+.ns-connection-inventory{margin-top:10px}
+.ns-connection-inventory summary,.nw-reference summary{cursor:pointer;padding:9px;font-weight:600;font-size:.85rem}
+@container (min-width:920px){.ns-layout{grid-template-columns:minmax(0,2fr) minmax(240px,1fr)}}
