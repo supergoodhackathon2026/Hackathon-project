@@ -1,0 +1,24 @@
+.investigation-experience,.ix-learning {min-width:0;overflow-wrap:anywhere}
+.investigation-experience .ix-filters {display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);align-items:end;gap:12px}
+.investigation-experience .ix-filters label {display:grid;gap:6px;min-width:0}
+.investigation-experience .ix-filters input,.investigation-experience .ix-filters select {width:100%;min-width:0;margin:0;font:inherit;padding:10px;border:1px solid #60776b;border-radius:5px;color:#eef8f1;background:#22312c}
+.investigation-experience .split,.investigation-experience .fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+.investigation-experience .records {align-content:start;min-width:0}
+.investigation-experience .record {min-width:0;flex-wrap:wrap;min-height:44px}
+.investigation-experience .record span {flex:1;min-width:0}
+.investigation-experience .record[aria-pressed="true"] {border:2px solid var(--mint);padding:7px;box-shadow:inset 3px 0 var(--mint)}
+.investigation-experience .ix-pin-tag {font-size:.8rem;color:var(--mint)}
+.investigation-experience .ix-pins {border:1px solid var(--line);border-radius:5px;padding:12px;margin-bottom:16px}
+.investigation-experience .ix-pins h3 {font-size:1.1rem}
+.investigation-experience .ix-pins ul {list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.investigation-experience .ix-pins li {display:flex;flex-wrap:wrap;gap:6px}
+.investigation-experience .ix-pins li button:first-child {flex:1;text-align:left}
+.investigation-experience .detail {min-width:0;align-self:start}
+.investigation-experience .preserve {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7}
+.investigation-experience .fields select {min-width:0;width:100%}
+.ix-learning .ix-glossary {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ix-learning .ix-glossary div {border-bottom:1px solid var(--line);padding:8px 0}
+.ix-learning .ix-glossary dt {color:var(--mint);font-weight:700;font-size:1rem}
+.ix-learning .ix-glossary dd {margin:6px 0;line-height:1.6}
+.investigation-experience button:focus-visible,.investigation-experience input:focus-visible,.investigation-experience select:focus-visible,.ix-learning :focus-visible {outline:3px solid #ffd88b;outline-offset:3px}
+@media(max-width:720px){.investigation-experience .ix-filters,.investigation-experience .split,.investigation-experience .fields,.ix-learning .ix-glossary{grid-template-columns:minmax(0,1fr)}}
