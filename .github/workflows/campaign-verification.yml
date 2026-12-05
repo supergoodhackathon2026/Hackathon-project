@@ -49,6 +49,16 @@ jobs:
           name: live-campaign-screenshots
           path: playtest-screenshots/*.png
           if-no-files-found: error
+      - name: Verify actual integrated workstation geometry and revised-economy campaign
+        if: github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.base_ref == 'integration/hands-on-playtest-1'
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/rd6-visual-browser.mjs
+      - name: Upload integrated workstation evidence
+        if: always() && (github.ref == 'refs/heads/integration/hands-on-playtest-2' || github.base_ref == 'integration/hands-on-playtest-1')
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrated-visual-round2
+          path: visual-evidence/
+          if-no-files-found: error
 
   windows-startup:
     runs-on: windows-latest

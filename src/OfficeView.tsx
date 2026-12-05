@@ -110,7 +110,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
       </nav>
       {tab === "room" && (
         <div className="office-layout">
-          <div className="office-scene">
+          <div className="office-scene" data-desk={equipped.desk} data-monitor={equipped.monitor} data-computer={equipped.computer} data-chair={equipped.chair} data-wall={equipped.wall} data-decoration={equipped.decoration}>
             <div className="office-wall" ref={wallRef} style={{ backgroundColor: style.wall }}>
               <div className="office-wall-light" />
               <span className="office-wall-label">CAREER MILESTONES · DRAG TO ARRANGE</span>
@@ -126,7 +126,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
                   }}
                   onPointerDown={(event) => startDrag(event, plaque)} onPointerMove={moveDrag} onPointerUp={endDrag}
                   onPointerCancel={endDrag} onLostPointerCapture={endDrag} aria-label={plaque.title + " plaque, drag or use arrow keys to move"}>
-                  <span>✦</span><small>LEVEL {plaque.level}</small><strong>{plaque.title}</strong>
+                  <span className="office-medallion" aria-hidden="true" /><small>LEVEL {plaque.level}</small><strong>{plaque.title}</strong>
                 </button>
               ))}
               <div className="office-shelf"><i /><i /><i /></div>
@@ -135,7 +135,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
               <div className="office-desk" style={{ backgroundColor: style.desk }}>
                 <div className="office-monitor" style={{ backgroundColor: style.monitor }}><div /><span /></div>
                 <div className="office-computer" style={{ backgroundColor: style.computer }}><i /><i /><i /></div>
-                <div className="office-decor" style={{ color: style.decoration }}>{equipped.decoration === "decor-lamp" ? "⌁" : equipped.decoration === "decor-books" ? "▤" : "♣"}</div>
+                <div className="office-decor" aria-hidden="true" /><div className="office-keyboard" aria-hidden="true" /><div className="office-mouse" aria-hidden="true" />
                 <div className="office-desk-leg left" /><div className="office-desk-leg right" />
               </div>
               <div className="office-chair" style={{ backgroundColor: style.chair }}><i /></div>

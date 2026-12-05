@@ -334,3 +334,37 @@ main.live-campaign { max-width: none; padding: 0; }
 }
 
 .operation-controls { margin:0; padding:0; border:0; min-width:0; }
+
+/* RD6 cohesive presentation. Do not affect authoritative state, tool evaluation or transactions. */
+:root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;--line:#455762;--muted:#b8c9cf;--mint:#b5dec5;color:#e9eff1;background:#15232b}
+body{background:radial-gradient(ellipse at 16% 0%,#384e59 0,transparent 58%),#15232b}
+.mast{background:#20323c;border-bottom:1px solid #516672;padding:12px max(3vw,14px)}
+.brand{font-family:system-ui,sans-serif;letter-spacing:.12em}.mark{transform:none;border:1px solid #9fbcca;border-radius:3px;background:#314f5e;color:#e9f2f5;padding:4px 9px}
+.mastRight,.eyebrow,.dossierTop,dt{font-family:system-ui,sans-serif}.eyebrow,.dossierTop{color:#b0ced9;letter-spacing:.08em}
+button,select{border-color:#647c89;border-radius:3px;background:#293f4c;color:#eff4f6}
+button:hover:enabled{border-color:#b6d8e6;background:#3a5565}
+button.primary{background:#a9d5bd;border-color:#a9d5bd;color:#142c25}
+button.primary:hover:enabled{background:#c7ead5}
+.panel,.dossier,.stats{background:#22333d;border:1px solid #465c69;border-radius:4px;box-shadow:none}
+.panel,.dossier{padding:clamp(12px,2vw,22px)}
+p{color:#d0dce0}
+.menu .dossier{position:relative;isolation:isolate;overflow:hidden;border-top:2px solid #b0cbd4;padding-top:clamp(18px,2vw,28px);background:linear-gradient(180deg,#22343c22,#14242cf0 65%),url('./workstation/scene/assets/overhaul/room-architecture.svg') center / cover no-repeat,#22333d}
+.menu .dossierTop{color:#e5f0f0;text-shadow:0 1px 2px #14232a}.menu .signal{height:clamp(105px,16vw,190px);background:none;opacity:.38;align-items:flex-end}.menu .signal i{background:#d1e3de}
+.menu .dossier h2,.menu .dossier small,.menu .dossier .eyebrow{color:#edf3f5}
+.menu .title span{color:#b2d6df}.menu .intro{color:#d8e3e6}
+.live-monitor{background:#192832;color:#e9eff2;min-height:100%}
+.live-monitor>.topnav{padding:7px 10px;background:#263a46;border-bottom:1px solid #4d626e}
+.live-monitor>.pagehead,.live-monitor>.stats,.live-monitor>.panel,.live-monitor>.contract-board{margin:10px}
+.live-monitor .pagehead h1{font-size:clamp(1.4rem,2.5vw,2rem);letter-spacing:-.02em}
+.live-monitor .stats{padding:12px;gap:10px}.live-monitor .stats dd{font-size:clamp(1rem,1.8vw,1.6rem)}
+.live-monitor .review{padding:8px 0;border-color:#435762}
+.live-monitor .operation-controls :is(select,input){max-width:100%}
+.live-monitor .operation-controls label{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.live-monitor .operation-controls .review p{margin:4px 0 0;color:#bdcbd0}
+/* Include the actual application masthead in viewport sizing instead of adding a second 100svh. */
+#root:has(>main.live-campaign .ws-views){height:100svh;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#root:has(>main.live-campaign .ws-views)>.mast{flex:none}
+main.live-campaign:has(.ws-views){display:flex;flex-direction:column;flex:1;min-height:0;width:100%;margin:0;padding:0}
+main.live-campaign:has(.ws-views)>.ws-views{height:auto;flex:1;min-height:0;max-height:none}
+main.live-campaign:has(.ws-views)>.notice{flex:none;margin:5px 12px}
+@media(max-width:540px){.mast{padding:8px 10px}.brand{font-size:13px;gap:6px}.mark{padding:3px 6px}.mastRight{font-size:.7rem}.live-monitor>.stats{margin:7px;gap:8px}.live-monitor>.panel,.live-monitor>.pagehead,.live-monitor>.contract-board{margin:7px}.live-monitor>.topnav button{padding:7px 9px}}
