@@ -1,3 +1,4 @@
+import {ToolEducation} from "../../education/Education";
 import { useState, useEffect, useRef } from "react";
 import type { IdentityAction, IdentityConfig, IdentityState } from "./model";
 import {IdentityHelp,FeedbackNotice,identityImpact,prepareIdentityAction,feedbackForState} from "./IdentityHelp";
@@ -59,6 +60,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
     <nav aria-label="Identity tools" className="identity-nav">
       {views.map(item=><button key={item} type="button" {...guide("view:"+item)} aria-pressed={view===item} onClick={()=>{setView(item);setReceipt(null);}}>{item}</button>)}
     </nav>
+    <ToolEducation key={view==="Authentication logs"?"auth-logs":"identity"} tool={view==="Authentication logs"?"auth-logs":"identity"}/>
     {view==="Authentication logs" ? <section className="identity-panel" aria-label="Authentication log viewer">
       <h3>Authentication records</h3>
       <p>Inspect sign-in events, then compare devices and account information. A denied sign-in does not issue a session.</p>

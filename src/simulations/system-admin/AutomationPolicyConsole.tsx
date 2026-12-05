@@ -1,3 +1,4 @@
+import {ToolEducation,ConceptList} from "../../education/Education";
 import { useId, useState } from 'react';
 import type { SystemCatalog, SystemState } from './model';
 import { deliveryPreview, readAutomationSettings, filterActivity, type AutomationSettingAction, type AutomationAuditRecord } from './automation-view';
@@ -31,6 +32,7 @@ export function AutomationPolicyConsole({catalog,system,settings,records,onActio
   return <section className="ns-system-admin ns-policy-console" aria-labelledby={heading}>
     <h2 id={heading}>Automation policy console</h2>
     <p>Fictional service administration · Historical audit records are immutable. This is deterministic simulated behavior, not a live AI service.</p>
+    <ToolEducation tool="automation"/>
     <h3>Service identity grants</h3>
     <p className="ns-admin-note">A grant authorizes an operation for a workload identity. Compare access scope with the documented purpose; a running process is not necessarily authorized to perform every operation.</p>
     <div className="ns-system-table"><table><thead><tr><th>Grant / identity</th><th>Access scope</th><th>Current access</th><th>Control</th></tr></thead><tbody>
@@ -66,11 +68,6 @@ export function AutomationPolicyConsole({catalog,system,settings,records,onActio
       <div className="ns-system-processes" aria-label="Activity record list">{!filtered.length&&<p>No matching records. Change or clear filters.</p>}{filtered.map(r=><button type="button" key={r.id} aria-pressed={selected===r.id} onClick={()=>setSelected(r.id)}><span>{r.time} · {r.title}</span><small>{r.id} · {r.source}</small></button>)}</div>
       <section className="ns-system-inspection" aria-label="Activity record inspection">{inspected?<><h4>{inspected.title}</h4><p>{inspected.detail}</p><small>{inspected.id} · {inspected.source} · {inspected.time}</small><p className="ns-admin-note">Historical record — not a live status.</p></>:<p>Select an activity record to inspect its original details.</p>}</section>
     </div>
-    <details className="ns-admin-reference"><summary>Security administration reference</summary><dl>
-      <dt>Service identity</dt><dd>An account or principal representing a workload, not a human operator.</dd>
-      <dt>Excessive privilege</dt><dd>Access beyond the workload’s approved purpose. Least privilege means limiting scope to the necessary operations.</dd>
-      <dt>Human approval</dt><dd>A separate decision boundary for sensitive operations; it does not itself remove a grant.</dd>
-      <dt>Containment</dt><dd>Limit ongoing unsafe activity while preserving original evidence and necessary services. A stopped process, a revoked grant and a quarantined queue affect different boundaries.</dd>
-    </dl></details>
+    <details className="ns-admin-reference"><summary>Security administration reference</summary><ConceptList ids={["service-identities","least-privilege","approval","containment"]}/></details>
   </section>;
 }

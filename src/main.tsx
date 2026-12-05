@@ -1,6 +1,8 @@
 import { createRoot } from "react-dom/client";
 import { useState,useEffect } from "react";
 import {usePreferences} from "./preferences";
+import {EducationProvider,KnowledgeLibrary} from "./education/Education";
+import {changeEducation,type EducationAction} from "./education/preferences";
 import {TrainingEntryContext,TrainingEntry,TrainingRoute} from "./simulations/training/TrainingRoute";
 import {PracticeCenter} from "./practice/PracticeCenter";
 import {deriveAchievements} from "./recognition/achievements";
@@ -31,10 +33,11 @@ function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office">("menu");
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [practiceOpen,setPracticeOpen]=useState(false);
+  const [libraryOpen,setLibraryOpen]=useState(false);
   const [training,setTraining]=useState<{restart:boolean}|null>(null);
   const [importEpoch,setImportEpoch]=useState(0);
   const {preferences,change:changePreferences,warning:preferencesWarning}=usePreferences();
-  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&!settingsOpen&&!practiceOpen&&!training);
+  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen);
   useEffect(()=>{document.documentElement.dataset.reducedMotion=String(preferences.reducedMotion);return()=>{delete document.documentElement.dataset.reducedMotion;};},[preferences.reducedMotion]);
   const [confirm, setConfirm] = useState(false);
   const [contractNotice, setContractNotice] = useState("");
@@ -44,7 +47,7 @@ function App() {
   const selectedApplication=applicationRoute.scope===routeScope?applicationRoute.id:null;
   const menu = !state || (screen === "menu" && state.balance > 0);
   const achievements=state?deriveAchievements(state):[];
-  const recognition=useRecognition(campaign?campaign.id+"/"+importEpoch:null,achievements,!menu&&!confirm&&!settingsOpen&&!practiceOpen);
+  const recognition=useRecognition(campaign?campaign.id+"/"+importEpoch:null,achievements,!menu&&!confirm&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen);
   const recognitionNotice=<RecognitionNotice {...recognition}/>;
   const economy=economyAdapter(policyFor(state?.economyVersion??1));
   const job = economy.findJob(state?.activeJobId ?? null) ?? economy.findJob(northline.id)!;
@@ -66,7 +69,9 @@ function App() {
     if (campaign || warning) setConfirm(true);
     else fresh();
   }
+  function updateEducation(action:EducationAction){changePreferences(previous=>{const next=changeEducation({version:1,enabled:previous.contextualGuidance,seen:previous.educationSeen},action);return {...previous,contextualGuidance:next.enabled,educationSeen:[...next.seen]};});}
   return (
+    <EducationProvider preferences={{version:1,enabled:preferences.contextualGuidance,seen:preferences.educationSeen}} onAction={updateEducation}>
     <TrainingEntryContext.Provider value={restart=>setTraining({restart:!!restart})}>
       <RecognitionAnnouncement items={recognition.items}/>
       <header className="mast">
@@ -81,18 +86,20 @@ function App() {
             ? "Investigation workstation"
             : state.career + " / " + money(state.balance)}
         </span>
-        {!settingsOpen&&!practiceOpen&&!training&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
+        {!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!confirm&&<button onClick={()=>setLibraryOpen(true)}>Knowledge library</button>}
+        {!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
       </header>
-      <main className={!menu && campaign?.experience && !confirm && !settingsOpen && !practiceOpen && !training ? "live-campaign" : undefined}>
+      <main className={!menu && campaign?.experience && !confirm && !settingsOpen && !practiceOpen && !training && !libraryOpen ? "live-campaign" : undefined}>
         {warning && (
           <p role="status" className="notice">
             {warning}
           </p>
         )}
         {settingsOpen&&<PlayerSettings preferences={preferences} onChange={changePreferences} warning={preferencesWarning} hasCampaign={!!campaign} exportSave={exportSave} backupToken={backupToken} importSave={importSave} onClose={()=>setSettingsOpen(false)} onImported={()=>{setImportEpoch(i=>i+1);setApplicationRoute({scope:"",id:null});setConfirm(false);setContractNotice("");setScreen("menu");setSettingsOpen(false);}}/>}
+        {libraryOpen&&<KnowledgeLibrary onClose={()=>setLibraryOpen(false)}/>}
         {training&&<TrainingRoute restart={training.restart} onExit={()=>setTraining(null)}/>}
         {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} onExit={()=>setPracticeOpen(false)}/>}
-        <div hidden={settingsOpen||practiceOpen||!!training} inert={settingsOpen||practiceOpen||!!training} className="campaign-screen">
+        <div hidden={settingsOpen||practiceOpen||!!training||libraryOpen} inert={settingsOpen||practiceOpen||!!training||libraryOpen} className="campaign-screen">
         {confirm ? (
           <section className="panel confirm">
             <h1>Restart campaign?</h1>
@@ -131,7 +138,7 @@ function App() {
                   Continue Game
                 </button>
               </div>
-              <TrainingEntry/>
+              <TrainingEntry offer={preferences.interactiveTutorial}/>
             </section>
             <aside className="dossier">
               <div className="dossierTop">
@@ -151,7 +158,7 @@ function App() {
             </aside>
           </div>
         ) : (
-          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training} recognition={recognitionNotice} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
+          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training||libraryOpen} recognition={recognitionNotice} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
             {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
               {screen !== "dashboard" && (
@@ -203,7 +210,7 @@ function App() {
                   <p className="eyebrow">Career workstation</p>
                   <h1>{state.career} dashboard</h1>
                 </header>
-                <TrainingEntry/>
+                <TrainingEntry offer={preferences.interactiveTutorial}/>
                 <dl className="stats">
                   {[
                     ...(!campaign?.experience ? [["Position", state.career], ["Balance", money(state.balance)]] : []),
@@ -272,6 +279,7 @@ function App() {
         </div>
       </main>
     </TrainingEntryContext.Provider>
+    </EducationProvider>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

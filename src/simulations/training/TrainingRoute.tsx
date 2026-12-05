@@ -21,9 +21,10 @@ function empty():Progress{return {journal:{version:1,events:[]},state:newTrainin
 export type TrainingLauncher=(restart?:boolean)=>void;
 /** RD3 supplies a route transition. The practice component never sees campaign data. */
 export const TrainingEntryContext=createContext<TrainingLauncher|null>(null);
-export function TrainingEntry({reference}:{reference?:ReactNode}){
+export function TrainingEntry({reference,offer=true}:{reference?:ReactNode;offer?:boolean}){
  const start=useContext(TrainingEntryContext);
- const [dismissed,setDismissed]=useState(isGuideDismissed);
+ const [skipped,setDismissed]=useState(isGuideDismissed);
+ const dismissed=skipped||!offer;
  const progress=loadPractice();
  const replay=progress?.state.stage===8;
  const resumable=!!progress&&progress.state.stage<8&&progress.journal.events.length>0;

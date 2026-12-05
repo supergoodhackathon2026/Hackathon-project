@@ -1,3 +1,4 @@
+import {ToolEducation} from "../../education/Education";
 import {useState} from "react";
 import {RecordInspector} from "./EvidenceWorkstation";
 import type {EvidenceRecord,EvidenceState} from "./evidence";
@@ -37,6 +38,7 @@ export function IncidentContainment({fields,settings,records,evidence,onAction,p
   const record=records.find(r=>r.id===recordId);
   return <section className="ir-evidence" aria-label="Incident containment">
     <header><h2>Containment console</h2><p>Inspect the affected system, preserve relevant audit records, and consider service dependencies before changing access.</p></header>
+    <ToolEducation tool="containment"/>
     <p role="status">{evidence.preserved.length} preserved records. A configuration change requires a new final verification.</p>
     <div className="ir-split">
       <div className="ir-records" aria-label="Systems and policies">{entries.map(([id,f])=><button key={id} type="button" aria-pressed={id===key} onClick={()=>setSelected(id)}>
