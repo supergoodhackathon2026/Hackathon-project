@@ -67,3 +67,6 @@
 .ns-connection-inventory{margin-top:10px}
 .ns-connection-inventory summary,.nw-reference summary{cursor:pointer;padding:9px;font-weight:600;font-size:.85rem}
 @container (min-width:920px){.ns-layout{grid-template-columns:minmax(0,2fr) minmax(240px,1fr)}}
+
+/* The tool is a size-query container inside the fieldset; ensure its inline size is not intrinsic/shrink-to-fit. */
+.ns-topology{width:100%;min-width:0;box-sizing:border-box}

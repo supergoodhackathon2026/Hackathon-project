@@ -134,7 +134,9 @@ try{
  await file(300);await balance(730);
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await visible(page.getByText("$500 once · 65s per beginner assignment",{exact:true}));await click("Hire Kit Rowan");await click("Confirm hire");await balance(230);
  console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
- await open();await app("Network map");await capture("network",".ws-scene");await click("Inspect Guest access point");
+ await open();await app("Network map");await capture("network",".ws-scene");await app("Network map");
+ console.log("NETWORK MOUNT "+JSON.stringify(await page.locator(".operation-controls").evaluate(el=>({html:el.innerHTML.slice(0,450),rect:el.getBoundingClientRect().toJSON(),network:el.querySelector(".ns-topology")?.getBoundingClientRect().toJSON()}))));
+ await click("Inspect Guest access point");
  await app("Firewall console");await choose("Guest access port","Guest VLAN");await choose("Guest → inventory","Deny");
  await choose("Staff → inventory","Deny");await verify();await visible(page.getByText("Needs attention · Staff inventory probe delivered",{exact:true}));
  await app("Firewall console");await choose("Staff → inventory","Allow");await file(420);await heading("Junior dashboard");await balance(650);
