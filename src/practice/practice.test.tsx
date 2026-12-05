@@ -119,3 +119,59 @@ describe('historical statistics and report history',()=>{
     expect(stats).toContain('Unavailable');
   });
 });
+
+import { practiceGroups, practiceReferences, practiceFeedback, filterHistory } from './refinement';
+
+describe('practice experience refinements',()=>{
+  it('groups only eligible jobs and limits case-specific references to completed assignments',()=>{
+    const partial=practiceFixture(2).state;
+    expect(practiceGroups(partial).map(g=>[g.career,g.jobs.length])).toEqual([['Intern',2]]);
+    expect(practiceReferences(partial,'nd-014')).toEqual(['auth-logs','identity']);
+    expect(practiceReferences(partial,'ai-073')).toEqual([]);
+    const {state}=practiceFixture();
+    expect(practiceGroups(state).map(g=>[g.career,g.jobs.length])).toEqual([['Intern',2],['Junior',3],['Senior Analyst',2]]);
+    expect(practiceReferences(state,'ai-073')).toContain('automation');
+    expect(practiceReferences({...state,balance:0},'ai-073')).toEqual([]);
+  });
+  it('shows actual retained/invalidated checks and filed strengths or unresolved outcomes',()=>{
+    const {state}=practiceFixture();
+    let p=startPractice(state,'ai-073',1)!;
+    expect(practiceFeedback(p)).toMatchObject({verified:0,finalCurrent:false,strengths:[],improvements:[]});
+    for(const op of [{tool:'Process manager',action:{type:'suspend',processId:'send'}},setting('grant','Deny'),setting('policy','Human review'),setting('queue','Quarantined'),{tool:'verify'}] as Operation[])p=advance(p,op);
+    expect(practiceFeedback(p)).toMatchObject({verified:5,total:5,finalCurrent:true});
+    p=advance(p,{tool:'Process manager',action:{type:'suspend',processId:'core'}});
+    expect(practiceFeedback(p).checks.some(c=>c.status==='invalidated')).toBe(true);
+    expect(practiceFeedback(p).finalCurrent).toBe(false);
+    p=advance(p,{tool:'verify'});
+    p=practiceOperation(p,submit(p));
+    expect(p.report?.outcome).toBe('Failed');
+    expect(practiceFeedback(p).improvements).toContain('Approved drafting and indexing available');
+    expect(practiceFeedback(p).strengths).toContain('External delivery permission removed');
+  });
+  it('reports patch verification and rejected deployments without recomputing the score',()=>{
+    const {state}=practiceFixture();
+    let p=startPractice(state,patching.id,1)!;
+    p=practicePatch(p,{type:'inspect',device:'desk'});
+    p=practicePatch(p,{type:'patch',device:'desk',patch:'beta'});
+    expect(practiceFeedback(p)).toMatchObject({verified:0,total:3,rejectedDeployments:1});
+    for(const d of patching.config.devices){
+      p=practicePatch(p,{type:'inspect',device:d.id});
+      if(d.required)p=practicePatch(p,{type:'patch',device:d.id,patch:d.required});
+      p=practicePatch(p,{type:'verify',device:d.id});
+    }
+    p=practicePatch(p,{type:'submit'});
+    expect(p.report?.score).toBe(90);
+    expect(practiceFeedback(p)).toMatchObject({verified:3,total:3,rejectedDeployments:1,improvements:[]});
+  });
+  it('uses actual promotion events, filters history without mutation and labels missing replay',()=>{
+    const {state,campaign}=practiceFixture();
+    const s=campaignStatistics(state,campaign),before=JSON.stringify(s.history);
+    expect(s.promotions).toEqual([{from:'Intern',to:'Junior',jobId:'network-021',attempt:3},{from:'Junior',to:'Senior Analyst',jobId:'patching-052',attempt:6}]);
+    expect(filterHistory(s.history,{jobId:'nd-014',career:'Intern',outcome:'Failed'}).map(e=>e.attempt)).toEqual([1]);
+    expect(filterHistory(s.history,{jobId:'All',career:'Senior Analyst',outcome:'All'}).map(e=>e.jobId)).toEqual(['ai-073','university-061']);
+    expect(filterHistory(s.history,{jobId:'nd-014',career:'Senior Analyst',outcome:'All'})).toEqual([]);
+    expect(JSON.stringify(s.history)).toBe(before);
+    expect(campaignStatistics(state).promotions).toBeNull();
+    expect(campaignStatistics(initial(),{version:2,id:'empty',events:[],legacyWorkThrough:0}).promotions).toEqual([]);
+  });
+});

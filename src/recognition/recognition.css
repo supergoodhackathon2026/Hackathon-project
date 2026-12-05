@@ -48,3 +48,23 @@
 .nsr-assignments small{grid-column:1/-1;color:#b8ccd7;font-family:inherit}
 @media(max-width:540px){.nsr-grid{grid-template-columns:1fr}.nsr-grid li{grid-template-columns:44px minmax(0,1fr);padding:8px}.nsr-notice{margin:6px 7px;gap:6px;grid-template-columns:28px minmax(0,1fr) auto;padding:7px}.nsr-notice button{padding:5px 7px}.nsr-assignments li{font-size:.78rem}}
 @media(prefers-reduced-motion:reduce){.nsr-collection *,.nsr-notice *,.nsr-victory *{animation:none!important;transition:none!important}}
+
+/* Distinct engraved insignia families, with explicit status text. */
+.nsr-collection{border-top-color:#bca46f;background:#203440}
+.nsr-collection[open] summary{padding-bottom:9px;border-bottom:1px solid #526d7b}
+.nsr-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:8px}
+.nsr-grid li{grid-template-columns:56px minmax(0,1fr);gap:10px;background:#192d38}
+.nsr-grid li[data-unlocked="true"]{background:linear-gradient(125deg,#31463e,#23373e);border-color:#819d8e}
+.nsr-medal-highlight{stroke:#91a5ad;opacity:.6}.nsr-medal-pin{fill:#a3b4bc}
+[data-unlocked="true"] .nsr-medal-highlight,.nsr-notice .nsr-medal-highlight,.nsr-victory .nsr-medal-highlight{stroke:#f6dba0;opacity:.9}
+[data-unlocked="true"] .nsr-medal-pin,.nsr-notice .nsr-medal-pin,.nsr-victory .nsr-medal-pin{fill:#f2d696}
+:is([data-unlocked="true"],.nsr-notice,.nsr-victory) .nsr-medal[data-medal-group="specialization"] .nsr-medal-inset{fill:#243f4a;stroke:#7bb3c4}
+:is([data-unlocked="true"],.nsr-notice,.nsr-victory) .nsr-medal[data-medal-group="workspace"] .nsr-medal-inset{fill:#44362a;stroke:#c2a275}
+:is([data-unlocked="true"],.nsr-notice,.nsr-victory) .nsr-medal[data-medal-group="career"] .nsr-medal-inset{fill:#284335;stroke:#a7c7a1}
+.nsr-medal[data-medal-id="career-complete"] .nsr-medal-rim{stroke-width:2.3}
+.nsr-entry h3{font-size:.96rem}.nsr-entry p{color:#c9d9df}
+.nsr-state{font-weight:600;color:#b7cbd5}
+.nsr-notice{border-left-width:4px;background:#293f43;box-shadow:inset 0 1px #789a8320}
+.nsr-notice p{overflow-wrap:anywhere}.nsr-notice button:focus-visible,.nsr-filters button:focus-visible,.nsr-collection summary:focus-visible{outline:2px solid #bde7f8;outline-offset:3px}
+.nsr-victory-icons{gap:8px}.nsr-victory-icons>span{width:40px}
+@media(max-width:540px){.nsr-grid{grid-template-columns:1fr}.nsr-grid li{grid-template-columns:43px minmax(0,1fr);gap:8px}.nsr-notice{grid-template-columns:28px minmax(0,1fr) auto}.nsr-victory-icons>span{width:32px}}

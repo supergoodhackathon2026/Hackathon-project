@@ -29,6 +29,7 @@ import {clientBriefings} from "./operations/clientBriefings";
 import {economyAdapter} from "./economy/adapter";
 import {policyFor} from "./economy/policy";
 import "./style.css";
+import "./workstation/presentation/player-experience.css";
 
 function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office" | "report">("menu");
@@ -85,7 +86,7 @@ function App() {
   return (
     <EducationProvider preferences={{version:1,enabled:preferences.contextualGuidance,seen:preferences.educationSeen}} onAction={updateEducation}>
     <TrainingEntryContext.Provider value={restart=>setTraining({restart:!!restart})}>
-      <RecognitionAnnouncement items={recognition.items}/>
+      <RecognitionAnnouncement items={recognition.announcement}/>
       <header className="mast">
         <span className="brand">
           <b className="mark" aria-hidden="true">
@@ -98,8 +99,8 @@ function App() {
             ? "Investigation workstation"
             : state.career + " / " + money(state.balance)}
         </span>
-        {!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!confirm&&<button onClick={()=>setLibraryOpen(true)}>Knowledge library</button>}
-        {!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
+        {!menu&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!confirm&&<button onClick={()=>setLibraryOpen(true)}>Knowledge library</button>}
+        {!menu&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
       </header>
       <main className={!menu && campaign?.experience && !confirm && !settingsOpen && !practiceOpen && !training && !libraryOpen ? "live-campaign" : undefined}>
         {warning && (
@@ -110,7 +111,7 @@ function App() {
         {settingsOpen&&<PlayerSettings preferences={preferences} onChange={changePreferences} warning={preferencesWarning} hasCampaign={!!campaign} exportSave={exportSave} backupToken={backupToken} importSave={importSave} onClose={()=>setSettingsOpen(false)} onImported={()=>{setImportEpoch(i=>i+1);setReportSelection(null);setApplicationRoute({scope:"",id:null});setConfirm(false);setContractNotice("");setScreen("menu");setSettingsOpen(false);}}/>}
         {libraryOpen&&<KnowledgeLibrary onClose={()=>setLibraryOpen(false)}/>}
         {training&&<TrainingRoute restart={training.restart} onExit={()=>setTraining(null)} careerLabel={campaign?"Continue career":"Begin career"} onBeginCareer={()=>{setTraining(null);if(campaign)setScreen(state?.status==="active"?"case":"dashboard");else restart();}} onReturnToMenu={()=>{setTraining(null);setScreen("menu");}}/>}
-        {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} onExit={()=>setPracticeOpen(false)}/>}
+        {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} onExit={()=>setPracticeOpen(false)} onReviewReport={id=>{setPracticeOpen(false);openReport(id);}}/>}
         <div hidden={settingsOpen||practiceOpen||!!training||libraryOpen} inert={settingsOpen||practiceOpen||!!training||libraryOpen} className="campaign-screen">
         {confirm ? (
           <section className="panel confirm">
@@ -137,11 +138,14 @@ function App() {
                 Take the intern desk. Follow the evidence and file your first
                 incident report.
               </p>
+              <nav className="nsx-menu-campaign" aria-label="Campaign actions">
+              <p className="nsx-label">Campaign</p>
               <div className="actions">
-                <button className="primary" onClick={restart}>
+                <button className={!campaign?"primary":undefined} onClick={restart}>
                   New Game
                 </button>
                 <button
+                  className={campaign?"primary":undefined}
                   disabled={!campaign}
                   onClick={() =>
                     setScreen(state?.status === "active" ? "case" : "dashboard")
@@ -150,7 +154,10 @@ function App() {
                   Continue Game
                 </button>
               </div>
-              <TrainingEntry offer={preferences.interactiveTutorial}/>
+              <p className="nsx-save-summary">{campaign&&state?`${state.career} · ${state.completed.length} / ${jobs.length} assignments complete`:"No campaign saved on this device."}</p>
+              </nav>
+              <section className="nsx-menu-training" aria-label="Training and reference"><p className="nsx-label">Training &amp; reference</p><TrainingEntry offer={preferences.interactiveTutorial}/><button type="button" onClick={()=>setLibraryOpen(true)}>Knowledge library</button></section>
+              <section className="nsx-menu-services" aria-label="Campaign history and settings"><p className="nsx-label">Career &amp; preferences</p><button type="button" disabled={!campaign||!state||state.balance<=0} onClick={()=>setPracticeOpen(true)}>Practice &amp; statistics</button><button type="button" onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button><small>Manage audio, guidance, display and local save backups.</small></section>
             </section>
             <aside className="dossier">
               <div className="dossierTop">
@@ -170,7 +177,7 @@ function App() {
             </aside>
           </div>
         ) : (
-          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training||libraryOpen} recognition={recognitionNotice} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
+          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training||libraryOpen} recognition={recognitionNotice} recognitionIds={achievements.filter(a=>a.unlocked).map(a=>a.id)} activeApplicationId={selectedApplication} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
             {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
               <button onClick={() => setScreen("menu")}>Main menu</button>
               {screen !== "dashboard" && (
@@ -236,7 +243,8 @@ function App() {
                   ))}
                 </dl>
                 <AchievementCollection achievements={achievements}/>
-                <section className="panel" aria-label="Promotion progress">
+                <section className="panel nsx-career-progress" aria-label="Promotion progress">
+                  <div className="nsr-progress"><progress value={promotionProgress(state).completed} max={promotionProgress(state).required} aria-label="Current career level progress"/><span>{promotionProgress(state).completed} / {promotionProgress(state).required} assignments</span></div>
                   <p className="eyebrow">Career progression</p>
                   {state.career === "Intern" && <p>{promotionProgress(state).completed} / {promotionProgress(state).required} Intern jobs completed toward Junior promotion.</p>}
                   {state.career === "Junior" && <p role="status">Promoted to Junior. {promotionProgress(state).completed} / {promotionProgress(state).required} Junior jobs completed toward Senior Analyst promotion.</p>}
