@@ -17,3 +17,20 @@
 .training-verification li[data-practice-verification="invalidated"],.training-verification li[data-practice-verification="attention"]{color:#ffc28e}
 .training-verification ul,.training-result ul{padding-left:20px}
 @media(max-width:520px){.training-workspace{margin:6px auto;padding:6px}.training-guide{padding:10px}.training-header h1{font-size:1.2rem}.training-actions button{min-height:40px}.training-workspace .wsd-workspace{overflow-x:auto}}
+
+/* Compact step tracker and persistent distinction between guidance and feedback. */
+.training-workspace .training-guide{padding:12px}
+.training-step-label{font-size:.85rem;font-weight:700;color:#bed7e0}
+.training-steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;list-style:none;margin:6px 0;padding:0}
+.training-steps li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:5px 2px;border-bottom:2px solid #536d7c;color:#c1ccd1}
+.training-steps li span{border:1px solid #76909f;border-radius:50%;display:grid;place-items:center;width:24px;height:24px;font-weight:700}
+.training-steps li small{font-size:.69rem;line-height:1.2}
+.training-steps li[data-stage-status="done"]{border-color:#a6d0b5;color:#a6d0b5}
+.training-steps li[data-stage-status="current"]{border-color:#ffdb82;color:#ffdb82}
+.training-instruction{font-weight:600;color:#f1e2bd}
+.training-message[data-notice="true"]{border-left-color:#f2c78b;background:#3a3125}
+.training-summary{background:#1b3031;border:1px solid #57756b;border-radius:4px;padding:10px 10px 10px 28px}
+.training-workspace .practice-control-tip{max-width:24ch}
+.training-workspace .identity-nav button[data-practice-cue]{border-color:#ffdb82}
+.training-workspace .identity-table-wrap{max-width:100%;overflow:auto}
+@media(max-width:680px){.training-steps li small{display:none}.training-steps li{padding:3px}.training-header h1{font-size:1.15rem}.training-workspace .training-guide{padding:9px}}
