@@ -2,11 +2,14 @@ import { useState } from "react";
 import { money, type Action, type State } from "./game";
 import type { InvestigationJob } from "./jobs";
 import { filterEvidence, selectedEvidence, type SortOrder } from "./investigation/evidence";
+import { Tutorial } from "./investigation/Tutorial";
+import { Glossary } from "./investigation/Glossary";
 import "./investigation/experience.css";
 
 type Props = { state: State; job: InvestigationJob; act: (action: Action) => void };
 export function Investigation({ state, job, act }: Props) {
   const [view, setView] = useState("Evidence");
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   const [source, setSource] = useState("All sources");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortOrder>("oldest");
@@ -26,8 +29,10 @@ export function Investigation({ state, job, act }: Props) {
         <h1>{job.title}</h1>
         <p>{job.briefing}</p>
       </header>
+      <div className="actions"><button onClick={()=>setTutorialOpen(v=>!v)} aria-expanded={tutorialOpen}>Beginner tutorial</button></div>
+      {tutorialOpen && <Tutorial onDismiss={()=>setTutorialOpen(false)} onComplete={()=>setTutorialOpen(false)} />}
       <nav className="tabs" aria-label="Investigation views">
-        {["Evidence", "Report", "Hints"].map((t) => (
+        {["Evidence", "Report", "Hints", "Reference"].map((t) => (
           <button key={t} aria-pressed={view === t} onClick={() => setView(t)}>
             {t}
             {t === "Hints" && state.hints > 0 ? " · " + state.hints : ""}
@@ -144,6 +149,7 @@ export function Investigation({ state, job, act }: Props) {
           </form>
         </section>
       )}
+      {view === "Reference" && <Glossary />}
       {view === "Hints" && (
         <section className="panel">
           <h2>Supervisor hints</h2>
