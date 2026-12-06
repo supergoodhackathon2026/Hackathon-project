@@ -22,6 +22,11 @@ describe("RD4 controlled refinements",()=>{
     expect(visibleEvidence(records,evidence,"all","","Identity","",true).map(r=>r.id)).toEqual(["a","c"]);
     expect(visibleEvidence(records,evidence,"file","30 B","","/case",false).map(r=>r.id)).toEqual(["b"]);
     expect(visibleEvidence(records,empty,"collection","","","",false)).toEqual([]);
+    expect(visibleEvidence(records,evidence,"preserved","","","",false).map(r=>r.id)).toEqual(["c","a","b"]);
+    expect(visibleEvidence(records,empty,"preserved","","","",false)).toEqual([]);
+    const collected=applyEvidenceAction(records,empty,{type:"collect",id:"a"});
+    expect(visibleEvidence(records,collected,"collection","","","",false).map(r=>r.id)).toEqual(["a"]);
+    expect(visibleEvidence(records,collected,"preserved","","","",false)).toEqual([]);
     expect(recordStatus(records,evidence,"a")).toBe("Preserved · intact");
     expect(recordStatus([{...records[0],detail:"changed"}],evidence,"a")).toBe("Preserved · changed");
   });
@@ -41,7 +46,7 @@ describe("RD4 controlled refinements",()=>{
   it("renders controlled views without mutating caller state and describes mistakes",()=>{
     const before=JSON.stringify({evidence,settings});
     const vault=renderToStaticMarkup(createElement(EvidenceWorkstation,{records,state:evidence,onAction:()=>{}}));
-    expect(vault).toContain("Timestamp order");expect(vault).toContain("Preserved · intact");
+    expect(vault).toContain("Timestamp order");expect(vault).toContain("Evidence custody views");expect(vault).toContain("Original records");expect(vault).toContain("Preserved evidence");expect(vault).toContain("Preserved · intact");
     const timeline=renderToStaticMarkup(createElement(IncidentTimeline,{records,evidence,timeline:["b","a"],onAction:()=>{},onReorder:()=>{}}));
     expect(timeline).toContain("Move a earlier");expect(timeline).toContain("Append c");
     const containment=renderToStaticMarkup(createElement(IncidentContainment,{records,evidence,fields,settings,onAction:()=>{}}));
