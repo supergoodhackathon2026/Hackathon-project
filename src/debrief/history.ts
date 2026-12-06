@@ -141,6 +141,7 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
      actions:[...actions],mistakes:[...mistakes,...prevented],
      services:servicesFromReport(jobId,result),
      hintCount:after.hints,
+     harmCharges:after.ledger.filter(t=>t.id.startsWith(jobId+"/attempt/"+after.attempt+"/harm/")).map(t=>({label:t.label,amount:t.amount})),
      hintCharges:after.ledger.filter(t=>t.id.startsWith(jobId+(result.attemptMode==="recovery"?"/recovery/"+after.attempt:"")+"/hint/")).map(t=>({label:t.label,amount:t.amount})),
      patch,legacy:!after.operations&&!patch?{findings:Object.keys(after.answers).length,citations:after.pins.length}:undefined
     };

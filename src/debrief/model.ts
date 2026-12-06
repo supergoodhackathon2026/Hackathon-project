@@ -10,6 +10,7 @@ export type DebriefHistory = Readonly<{
  mistakes:readonly DebriefMistake[];
  services:readonly DebriefService[];
  hintCount:number;hintCharges:readonly {label:string;amount:number}[];
+ harmCharges?:readonly {label:string;amount:number}[];
  patch?:{inspected:number;verified:number;installed:readonly string[];rejected:number};
  legacy?:{findings:number;citations:number};
 }>;

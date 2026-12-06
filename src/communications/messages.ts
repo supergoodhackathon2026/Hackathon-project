@@ -1,20 +1,20 @@
 import type {State} from "../game";
-import {jobs,careerRank} from "../jobs";
+import {jobs,puzzleJobs,careerRank} from "../jobs";
 import {clientCopy,supervisor,supervisorCopy} from "./content";
 
 export type Category="Client"|"Supervisor";
 export type Message=Readonly<{id:string;category:Category;sender:string;subject:string;body:string;jobId?:string;assignment?:string;attempt?:number}>;
-export type MessageInput=Pick<State,"activeJobId"|"status"|"attempt"|"operations"|"simulationStep"|"answers"|"pins"|"hints"|"ledger"|"completed"|"career">;
+export type MessageInput=Pick<State,"activeJobId"|"status"|"attempt"|"operations"|"simulationStep"|"answers"|"pins"|"hints"|"ledger"|"completed"|"career"|"puzzle">;
 type Tier="Exceptional"|"Successful"|"Partial"|"Failed";
 type Receipt={jobId:string;attempt:number;tier:Tier;delta:number};
 // These are existing authoritative transaction identifiers and labels, not a new
 // report evaluator. Failed attempts remain in the ledger even after a retry.
-export function reportReceipts(state:Pick<State,"ledger">):Receipt[]{
+export function reportReceipts(state:Pick<State,"ledger"|"puzzle">):Receipt[]{
  const result:Receipt[]=[];const seen=new Set<string>();
  for(const t of state.ledger){
   const match=/^([^/]+)\/attempt\/([1-9]\d*)$/.exec(t.id);
   if(!match||seen.has(t.id))continue;
-  const j=jobs.find(j=>j.id===match[1]);if(!j)continue;
+  const j=(state.puzzle?puzzleJobs:jobs).find(j=>j.id===match[1]);if(!j)continue;
   const tier=j.tiers.find(x=>t.label===j.title+" · "+x.name+" report")?.name;
   const attempt=Number(match[2]);
   if(!Number.isSafeInteger(attempt)||!["Exceptional","Successful","Partial","Failed"].includes(tier??""))continue;
@@ -33,7 +33,7 @@ export function deriveMessages(state:MessageInput):readonly Message[]{
   add({id:"client/"+jobId+"/"+key+(attempt!==undefined?"/"+attempt:""),category:"Client",sender:copy.sender,...copy[key],jobId,assignment:job.title,attempt});
  };
  const note=(key:keyof typeof supervisorCopy,jobId?:string,attempt?:number,perAttempt=false)=>{
-  add({id:"supervisor/"+key+(perAttempt?"/"+jobId+"/"+attempt:""),category:"Supervisor",sender:supervisor,...supervisorCopy[key],jobId,assignment:jobs.find(j=>j.id===jobId)?.title,attempt});
+  add({id:"supervisor/"+key+(perAttempt?"/"+jobId+"/"+attempt:""),category:"Supervisor",sender:supervisor,...supervisorCopy[key],jobId,assignment:(state.puzzle?puzzleJobs:jobs).find(j=>j.id===jobId)?.title,attempt});
  };
  note("welcome");
  const receipts=reportReceipts(state);
@@ -56,7 +56,7 @@ export function deriveMessages(state:MessageInput):readonly Message[]{
  }
  if(careerRank(state.career)>=1)note("junior");
  if(careerRank(state.career)>=2)note("senior");
- if(jobs.every(j=>state.completed.includes(j.id)))note("complete");
+ if(state.puzzle?Object.keys(state.puzzle.credits).length===jobs.length:jobs.every(j=>state.completed.includes(j.id)))note("complete");
  return messages;
 }
 
