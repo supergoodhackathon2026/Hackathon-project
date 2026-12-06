@@ -1,0 +1,67 @@
+name: RD5 final assistant flow
+on:
+  push:
+    branches: [development/help-desk-final-assistant-flow]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Existing normal and historical assistant controls
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node src/puzzle/delegation-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd5-final-existing-evidence
+          path: assistant-evidence/
+          if-no-files-found: ignore
+  comparison:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: d462ea30182b6274bdb2f54ae25201a7786f0a4b
+          path: frozen-reference
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - working-directory: frozen-reference
+        run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Frozen actual-control baseline
+        run: |
+          cp src/puzzle/final-assistant-browser.mjs frozen-reference/src/puzzle/final-assistant-browser.mjs
+          cd frozen-reference
+          OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" RD5_EVIDENCE=rd5-baseline-evidence node src/puzzle/final-assistant-browser.mjs
+      - name: Preview RD9 confirmed mount in disposable runner checkout
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";const p="src/main.tsx";const s=fs.readFileSync(p,"utf8");const before="delegate={a=>void update(a)} compact";if(s.split(before).length!==2)throw Error("Unexpected mount");fs.writeFileSync(p,s.replace(before,"confirmedDelegate={update} readCurrent={readCurrent} compact"));'
+          npm run build
+      - name: Actual one-click preview
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" RD5_CONFIRMED=1 node src/puzzle/final-assistant-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd5-final-flow-comparison
+          path: |
+            frozen-reference/rd5-baseline-evidence/
+            rd5-final-flow-evidence/
+          if-no-files-found: ignore
