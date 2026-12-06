@@ -22,7 +22,7 @@ export function delegationFixture(version:1|2|3=3){
  function preserve(ids:string[]){for(const id of ids){op({tool:"Evidence vault",action:{type:"collect",id}});op({tool:"Evidence vault",action:{type:"preserve",id}});op({tool:"timeline",record:id,add:true})}}
  function throughJunior(){start("nd-014");identity();start("network-021");network();start("personal-033");identity(true)}
  function breach(){preserve(["I3","D2"]);setting("endpoint","Isolated");setting("session","Revoked");submit()}
- function patching(){for(const id of ["desk","server","office"]){patch({type:"inspect",device:id});if(id!=="office")patch({type:"patch",device:id,patch:"stable"});patch({type:"verify",device:id})}patch({type:"submit"})}
+ function patching(){for(const id of ["desk","server","office"]){if(!state.simulation!.inspected.includes(id))patch({type:"inspect",device:id});if(id!=="office")patch({type:"patch",device:id,patch:"stable"});patch({type:"verify",device:id})}patch({type:"submit"})}
  function university(){op({tool:"Network map",action:{type:"inspect-device",id:"staff-pc"}});preserve(["U03","U06","U08"]);setting("endpoint","Isolated");setting("session","Revoked");setting("exfil","Deny");setting("exam","Running");submit()}
  function command(employeeId:string,taskId:string,type:DelegationAction["type"]):DelegationAction{
   const scope=assistantScope(state);
