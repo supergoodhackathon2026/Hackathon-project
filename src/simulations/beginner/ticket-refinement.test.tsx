@@ -3,6 +3,8 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {TicketGuidance,ticketDirection} from "./TicketGuidance";
 import {assignmentCue} from "./assignmentGuidance";
 import {ticketWorkflow} from "./workflow";
+import {Patching} from "../patching/Patching";
+import {act,initialState,job} from "../patching/model";
 import {TicketDocumentation} from "../../education/TicketDocumentation";
 import {mainClientRecords,sideClientRecords} from "../../education/clientRecords";
 
@@ -36,6 +38,21 @@ describe("RD8 contextual assignment guidance",()=>{
   expect(html).toContain("No operation was accepted.");
   const empty=renderToStaticMarkup(<TicketDocumentation application="Identity desk" jobId="nd-014"/>);
   expect(empty).not.toContain("No operation was accepted.");
+ });
+ it("uses real patch verification results before suggesting submission",()=>{
+  const fresh=initialState();
+  const before=renderToStaticMarkup(<Patching initial={fresh}/>);
+  expect(before).toContain(assignmentCue("patching-052","investigate"));
+  expect(before).not.toContain("Review the current results before filing.");
+  let progress=fresh;
+  for(const device of job.devices){
+   progress=act(job,progress,{type:"inspect",device:device.id});
+   if(device.required)progress=act(job,progress,{type:"patch",device:device.id,patch:device.required});
+   progress=act(job,progress,{type:"verify",device:device.id});
+  }
+  const after=renderToStaticMarkup(<Patching initial={progress}/>);
+  expect(after).toContain("Review the current results before filing.");
+  expect(after).toContain("3 of 3 checks verified");
  });
  it("retains all six steps and manual disclosure when automatic guidance is disabled",()=>{
   const html=renderToStaticMarkup(<TicketGuidance jobId="side-app-dependency" context="investigate" enabled={false}/>);
