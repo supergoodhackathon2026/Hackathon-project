@@ -25,9 +25,9 @@ try{
     const visible=s=>[...document.querySelectorAll(s)].find(e=>e.getClientRects().length>0);
     const measure=s=>{const e=visible(s);if(!e)return null;const r=e.getBoundingClientRect();const parent=e.closest(".ws-scene,.office-scene")?.getBoundingClientRect();return {width:r.width,height:r.height,inside:parent?r.left>=parent.left-1&&r.right<=parent.right+1&&r.top>=parent.top-1&&r.bottom<=parent.bottom+1:true};};
     const screen=visible(".ws-screen"),r=screen?.getBoundingClientRect();const hit=r&&r.width>0&&r.height>0?[.15,.5,.85].flatMap(x=>[.15,.5,.85].map(y=>{const px=r.x+r.width*x,py=r.y+r.height*y;if(px<0||px>=innerWidth||py<0||py>=innerHeight)return null;return screen.contains(document.elementFromPoint(px,py));})):null;
-    return {documentWidth:document.documentElement.scrollWidth,monitor:measure(".ws-monitor"),screen:measure(".ws-screen"),officeMonitor:measure(".office-monitor"),hit,nav:[...document.querySelectorAll(".wsd-nav .wsd-app strong")].map(e=>e.textContent),documentationTop:!!document.querySelector(".wsd-documentation"),body:document.body.innerText.slice(0,160)};
+    const launcher=visible(".wsd-nav");return {launcherOverflow:launcher?Math.max(0,launcher.scrollWidth-launcher.clientWidth):null,documentWidth:document.documentElement.scrollWidth,monitor:measure(".ws-monitor"),screen:measure(".ws-screen"),officeMonitor:measure(".office-monitor"),hit,nav:[...document.querySelectorAll(".wsd-nav .wsd-app strong")].map(e=>e.textContent),documentationTop:!!document.querySelector(".wsd-documentation"),body:document.body.innerText.slice(0,160)};
    });
-   geometry.push({name,width,height,...data});assert.ok(data.documentWidth<=width+1,name+" horizontal overflow "+width);
+   geometry.push({name,width,height,...data});assert.ok(data.documentWidth<=width+1,name+" horizontal overflow "+width);if(!baseline&&width===390&&data.launcherOverflow!==null)assert.ok(data.launcherOverflow<=1,name+" launcher horizontal overflow");
    if(data.monitor)assert.ok(data.monitor.inside,name+" clipped monitor");
    if(data.officeMonitor)assert.ok(data.officeMonitor.inside,name+" clipped office monitor");
    if(data.hit)assert.ok(data.hit.filter(x=>x!==null).every(Boolean),name+" obstructed screen");

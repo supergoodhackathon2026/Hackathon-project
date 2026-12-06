@@ -194,3 +194,6 @@
    existing context list accessible, and allocate the reclaimed width to tools. */
 @container(min-width:851px){.ws-desktop .wsd-layout:has(.wsd-checks:not([open])){grid-template-columns:minmax(140px,17%) minmax(0,1fr) minmax(125px,14%)}}
 .ws-desktop .wsd-ticket-top strong{line-height:1.25}.ws-desktop .wsd-documentation summary:focus-visible,.ws-desktop .wsd-checks summary:focus-visible{outline:2px solid #bde7f8;outline-offset:2px}
+
+/* Keep a narrow launcher vertically scrollable, never wrapped into an off-screen column. */
+@container(max-width:540px){.ws-desktop .wsd-nav{flex-wrap:nowrap;align-items:stretch;overflow-x:hidden;overflow-y:auto}.ws-desktop .wsd-nav>.wsd-app,.ws-desktop .wsd-nav-group{flex:0 0 auto;min-width:0;max-width:100%}.ws-desktop .wsd-nav-group .wsd-nav-entry{min-width:0}.ws-desktop .wsd-nav-label{width:auto;margin:4px 3px}}
