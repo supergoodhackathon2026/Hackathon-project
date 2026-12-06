@@ -1,6 +1,6 @@
 import {transitionDelegation,type DelegationAction} from "./puzzle/delegation";
 import {emptyPuzzle,canStartPaid,canStartRecovery,filePuzzleResult,puzzleCareer,puzzleComplete,creditedMainIds,type PuzzleProgress,type AttemptMode} from "./puzzle/rules";
-import {operationHarm,harmCost} from "./puzzle/harm";
+import {operationHarm,helpDeskHarm,describeOperation,harmCost} from "./puzzle/harm";
 import {policyFor,priceOfHint,type EconomyVersion,type CampaignMode} from "./economy/policy";
 import {jobCatalogue,companyCatalogue} from "./economy/adapter";
 import type { AutomaticReport } from "./simulations/contract";
@@ -33,9 +33,9 @@ export type Action = (
   | { type: "submit"; attempt: number }
   | { type: "simulation"; attempt:number; step:number; action:PatchAction }
 ) & { jobId?: string; experience?:"operations-v1"; revision?:number };
-export type ConsequenceReceipt = Readonly<{jobId:string;attempt:number;scope:string;operation:string;affected:readonly string[];normalPenalty:number;chargedAmount:number;hypothetical:boolean}>;
+export type ConsequenceReceipt = Readonly<{jobId:string;attempt:number;scope:string;operation:string;affected:readonly string[];effect:string;normalPenalty:number;chargedAmount:number;hypothetical:boolean}>;
 export type Transaction = { id: string; label: string; amount: number; consequence?:ConsequenceReceipt };
-export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract; serviceReport?:AutomaticReport; attemptMode?:AttemptMode; attemptId?:number };
+export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract; serviceReport?:AutomaticReport; attemptMode?:AttemptMode; attemptId?:number; hypotheticalPenalty?:number };
 export type State = {
   /** Missing denotes the immutable historical economy. */
   economyVersion?: EconomyVersion;
@@ -161,8 +161,8 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
       if(next===session)return s;
       const changed={...s,operations:next};
       if(!puzzle)return changed;
-      const harm=operationHarm(session,next,a.payload);
-      return harm.length?chargeHarm(changed,"revision/"+next.revision,harm.join("; "),a.payload.tool,harm):changed;
+      const harm=s.economyVersion===4?helpDeskHarm(session,next,a.payload):operationHarm(session,next,a.payload);
+      return harm.length?chargeHarm(changed,"revision/"+next.revision,harm.join("; "),s.economyVersion===4?describeOperation(session,a.payload):a.payload.tool,harm):changed;
     }
     if(a.type==="submit"){
       if(a.attempt!==s.attempt||!session.state.verified)return s;
@@ -197,7 +197,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
     if(!current.puzzle)return current;
     const normalPenalty=harmCost[definition!.career];
     const amount=developer||current.puzzle.mode==="recovery"?0:-Math.min(current.balance,normalPenalty);
-    return applyTransaction(current,{id:id+"/attempt/"+current.attempt+"/harm/"+scope,label:definition!.title+" · "+label,amount,...(current.economyVersion===4?{consequence:{jobId:id,attempt:current.attempt,scope,operation,affected,normalPenalty,chargedAmount:Math.abs(amount),hypothetical:developer}}:{})});
+    return applyTransaction(current,{id:id+"/attempt/"+current.attempt+"/harm/"+scope,label:definition!.title+" · "+label,amount,...(current.economyVersion===4?{consequence:{jobId:id,attempt:current.attempt,scope,operation,affected,effect:label,normalPenalty,chargedAmount:Math.abs(amount),hypothetical:developer}}:{})});
   }
   function settle(current:State,scored:Result):State {
     const policy = definition!.kind === "simulation" && current.simulation
@@ -209,10 +209,10 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
       const mode=current.puzzle.mode;
       if(!mode)return s;
       const amount=developer||mode==="recovery"?0:Math.max(-current.balance,current.contracts.accepted?quoted:scored.delta);
-      const result:Result={...scored,delta:amount,reputation:developer||mode==="recovery"?0:scored.reputation,attemptMode:mode,attemptId:current.attempt,...(mode==="paid"&&current.contracts.accepted?{contract:current.contracts.accepted}:{})};
+      const result:Result={...scored,delta:amount,reputation:developer||mode==="recovery"?0:scored.reputation,attemptMode:mode,attemptId:current.attempt,...(developer&&scored.tier==="Failed"?{hypotheticalPenalty:Math.round(definition!.maxReward*definition!.failureRate)}:{}),...(mode==="paid"&&current.contracts.accepted?{contract:current.contracts.accepted}:{})};
       const progress=developer?{...current.puzzle,mode:null,paid:{...current.puzzle.paid,[id]:{jobId:id,attempt:current.attempt,mode,result}}}:filePuzzleResult(current.puzzle,{jobId:id,attempt:current.attempt,mode,result});
       if(progress===current.puzzle)return s;
-      const next=applyTransaction(current,{id:id+"/"+(mode==="paid"?"attempt":"recovery")+"/"+current.attempt,label:definition!.title+" · "+(mode==="recovery"?"Recovery · ":"")+result.tier+" report",amount});
+      const next=applyTransaction(current,{id:id+"/"+(mode==="paid"?"attempt":"recovery")+"/"+current.attempt,label:definition!.title+" · "+(mode==="recovery"?"Recovery · ":"")+result.tier+" report",amount,...(current.economyVersion===4&&result.tier==="Failed"?{consequence:{jobId:id,attempt:current.attempt,scope:"report",operation:"Submit report",affected:["Required report checks not satisfied"],effect:"Failed report",normalPenalty:Math.round(definition!.maxReward*definition!.failureRate),chargedAmount:Math.abs(amount),hypothetical:developer}}:{})});
       if(next===current)return s;
       const completed=mode==="paid"&&result.tier!=="Failed"&&!current.completed.includes(id)?[...current.completed,id]:current.completed;
       return {...next,puzzle:progress,status:"result",result,completed,career:developer?"Senior Analyst":puzzleCareer(progress),
