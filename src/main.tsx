@@ -31,11 +31,14 @@ import {policyFor} from "./economy/policy";
 import {careerMap} from "./puzzle/rules";
 import {CareerMapView,displayMapTitle} from "./workstation/presentation/CareerMapView";
 import {listOffers} from "./contracts/contracts";
+import {HarmFeedback} from "./workstation/presentation/HarmFeedback";
 import "./style.css";
 import "./workstation/presentation/player-experience.css";
 
 function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office" | "report">("menu");
+  const [mapBusy,setMapBusy]=useState(false);
+  const [mapNotice,setMapNotice]=useState("");
   const [careerPage,setCareerPage]=useState<"map"|"achievements"|null>(null);
   const [reportSelection,setReportSelection]=useState<{scope:string;id:string}|null>(null);
   const [settingsOpen,setSettingsOpen]=useState(false);
@@ -70,12 +73,12 @@ function App() {
   const map=state?.puzzle?careerMap({...state,puzzle:state.puzzle},economy.jobs.map(j=>j.id)):null;
   const offersCatalogue=economy.jobs.map(j=>campaign?.experience && clientBriefings[j.id]?{...j,briefing:clientBriefings[j.id].briefing}:j);
   async function chooseMapJob(id:string){
-    if(!state||!map?.some(e=>e.id===id&&e.canStartPaid))return;
+    if(mapBusy||!state||!map?.some(e=>e.id===id&&e.canStartPaid))return;
     const offer=listOffers(state,state.contracts,offersCatalogue,economy.companies).find(o=>o.jobId===id&&o.direct&&o.eligible);
-    if(!offer){setContractNotice("No current eligible offer. Return to the dashboard and refresh the contract board.");setCareerPage(null);return;}
-    await selectContract({type:"acceptContract",jobId:id,offerId:offer.id,quotedMaxReward:offer.maxReward});setCareerPage(null);
+    if(!offer){setMapNotice("No current eligible offer. Return to the dashboard and review the contract board.");return;}
+    setMapBusy(true);setMapNotice("");try{if(await selectContract({type:"acceptContract",jobId:id,offerId:offer.id,quotedMaxReward:offer.maxReward}))setCareerPage(null);else setMapNotice("The offer is no longer available. Review the current career map.");}finally{setMapBusy(false);}
   }
-  async function recoverMapJob(id:string){if(!map?.some(e=>e.id===id&&e.canStartRecovery))return;if(await update({type:"startRecovery",jobId:id})){setScreen("case");setCareerPage(null);}}
+  async function recoverMapJob(id:string){if(mapBusy||!map?.some(e=>e.id===id&&e.canStartRecovery))return;setMapBusy(true);setMapNotice("");try{if(await update({type:"startRecovery",jobId:id})){setScreen("case");setCareerPage(null);}else setMapNotice("Recovery is no longer available. Review the current career map.");}finally{setMapBusy(false);}}
   function fresh() {
     void update("reset").then(ok => {
       if (!ok) return;
@@ -90,6 +93,7 @@ function App() {
     const ok = await update({...action, experience:campaign?.experience});
     setContractNotice(ok ? "" : "Offer no longer available. Review the current quotes and try again.");
     if (ok && action.type === "acceptContract") setScreen("case");
+    return ok;
   }
   function restart() {
     if (campaign || warning) setConfirm(true);
@@ -125,7 +129,7 @@ function App() {
         {libraryOpen&&<KnowledgeLibrary onClose={()=>setLibraryOpen(false)}/>}
         {training&&<TrainingRoute restart={training.restart} onExit={()=>setTraining(null)} careerLabel={campaign?"Continue career":"Begin career"} onBeginCareer={()=>{setTraining(null);if(campaign)setScreen(state?.status==="active"?"case":"dashboard");else restart();}} onReturnToMenu={()=>{setTraining(null);setScreen("menu");}}/>}
         {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} initialTab={state.puzzle?"statistics":"practice"} onExit={()=>setPracticeOpen(false)} onReviewReport={id=>{setPracticeOpen(false);openReport(id);}}/>}
-        {careerPage==="map"&&map&&<CareerMapView entries={map} titleFor={id=>displayMapTitle(id,x=>economy.findJob(x)?.title)} onSelect={id=>void chooseMapJob(id)} onRecovery={id=>void recoverMapJob(id)} onResume={()=>{setScreen("case");setCareerPage(null);}} onReport={id=>{openReport(id);setCareerPage(null);}} onClose={()=>setCareerPage(null)}/>}
+        {careerPage==="map"&&map&&<CareerMapView entries={map} busy={mapBusy} notice={mapNotice} titleFor={id=>displayMapTitle(id,x=>economy.findJob(x)?.title)} onSelect={id=>void chooseMapJob(id)} onRecovery={id=>void recoverMapJob(id)} onResume={()=>{setScreen("case");setCareerPage(null);}} onReport={id=>{openReport(id);setCareerPage(null);}} onClose={()=>setCareerPage(null)}/>}
         {careerPage==="achievements"&&<AchievementPage achievements={achievements} onClose={()=>setCareerPage(null)}/>}
         <div hidden={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} inert={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} className="campaign-screen">
         {confirm ? (
@@ -172,7 +176,7 @@ function App() {
               <p className="nsx-save-summary">{campaign&&state?`${state.career} · ${state.completed.length} / ${jobs.length} assignments complete`:"No campaign saved on this device."}</p>
               </nav>
               <section className="nsx-menu-training" aria-label="Training and reference"><p className="nsx-label">Training &amp; reference</p><TrainingEntry offer={preferences.interactiveTutorial}/><button type="button" onClick={()=>setLibraryOpen(true)}>Knowledge library</button></section>
-              <section className="nsx-menu-services" aria-label="Campaign history and settings"><p className="nsx-label">Career &amp; preferences</p><button type="button" disabled={!campaign||!state||state.balance<=0} onClick={()=>setPracticeOpen(true)}>{state?.puzzle?"Career history":"Practice & statistics"}</button>{map&&<button type="button" onClick={()=>setCareerPage("map")}>Career map</button>}<button type="button" disabled={!campaign} onClick={()=>setCareerPage("achievements")}>Achievements</button><button type="button" onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button><small>Manage audio, guidance, display and local save backups.</small></section>
+              <section className="nsx-menu-services" aria-label="Campaign history and settings"><p className="nsx-label">Career &amp; preferences</p><button type="button" disabled={!campaign||!state||state.balance<=0} onClick={()=>setPracticeOpen(true)}>{state?.puzzle?"Career history":"Practice & statistics"}</button>{map&&<button type="button" onClick={()=>{setMapNotice("");setCareerPage("map");}}>Career map</button>}<button type="button" disabled={!campaign} onClick={()=>setCareerPage("achievements")}>Achievements</button><button type="button" onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button><small>Manage audio, guidance, display and local save backups.</small></section>
             </section>
             <aside className="dossier">
               <div className="dossierTop">
@@ -193,26 +197,26 @@ function App() {
           </div>
         ) : (
           <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} recognition={recognitionNotice} recognitionIds={achievements.filter(a=>a.unlocked).map(a=>a.id)} activeApplicationId={selectedApplication} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
-            {state.balance > 0 && <nav className="topnav" aria-label="Campaign navigation">
-              <button onClick={() => setScreen("menu")}>Main menu</button>
+            {state.balance > 0 && <nav className={"topnav"+(screen==="case"&&state.status==="active"?" nsdc-active-nav":"")} aria-label="Campaign navigation">
+              {!(screen==="case"&&state.status==="active")&&<button onClick={() => setScreen("menu")}>Main menu</button>}
               {screen !== "dashboard" && (
                 <button onClick={() => setScreen("dashboard")}>
                   Dashboard
                 </button>
               )}
-              {screen !== "office" && state.balance > 0 && <button onClick={() => setScreen("office")}>Office</button>}
+              {screen !== "office" && !(campaign?.experience&&screen==="case"&&state.status==="active") && state.balance > 0 && <button onClick={() => setScreen("office")}>Office</button>}
               {screen === "office" && state.status === "active" && state.balance > 0 && <button onClick={() => setScreen("case")}>{job.kind === "investigation" ? "Resume investigation" : "Resume job"}</button>}
-              {map&&<button onClick={()=>setCareerPage("map")}>Career map</button>}
-              <details className="nsdc-more"><summary>Career &amp; options</summary><div><button onClick={()=>setCareerPage("achievements")}>Achievements</button><button onClick={()=>setPracticeOpen(true)}>{state?.puzzle?"Career history":"Practice & statistics"}</button><button onClick={restart}>Restart</button></div></details>
+              {map&&<button onClick={()=>{setMapNotice("");setCareerPage("map");}}>Career map</button>}
+              <details className="nsdc-more"><summary>Career &amp; options</summary><div>{screen==="case"&&state.status==="active"&&<button onClick={()=>setScreen("menu")}>Main menu</button>}<button onClick={()=>setCareerPage("achievements")}>Achievements</button><button onClick={()=>setPracticeOpen(true)}>{state?.puzzle?"Career history":"Practice & statistics"}</button><button onClick={restart}>Restart</button></div></details>
             </nav>}
             {state.balance <= 0 ? (
               <BankruptcyCutscene balance={state.balance} career={state.career} completedJobs={state.completed.length} reputation={state.reputation} onRestart={restart} reduceMotion={preferences.reducedMotion} />
             ) : screen === "office" ? (
               <Office key={campaign!.id} balance={state.balance} office={state.office} economyVersion={state.economyVersion} act={action => void update(action)} />
             ) : screen === "case" && state.status === "active" ? (
-              <>{state.contracts.accepted&&<details className="nsdc-contract"><summary>Contract terms · {state.contracts.accepted.companyName} · {money(state.contracts.accepted.maxReward)} maximum</summary><ContractTerms contract={state.contracts.accepted} job={job}/></details>}
+              <><div className="nsdc-task-strip">{state.contracts.accepted&&<details className="nsdc-contract"><summary>Contract terms · {state.contracts.accepted.companyName} · {money(state.contracts.accepted.maxReward)} maximum</summary><ContractTerms contract={state.contracts.accepted} job={job}/></details>}
               {state.puzzle&&<><p className="nsdc-attempt-mode" role="status">{state.puzzle.mode==="recovery"?"Unpaid recovery — no settlement, hint charges or harm fees.":"Paid attempt — harmful changes incur fees and failed reports cannot be retried."}</p><Staff state={state} hire={employeeId=>void update({type:"hire",employeeId})} delegate={a=>void update(a)} compact/></>}
-              {state.puzzle&&state.ledger.some(t=>t.id.startsWith(job.id+"/attempt/"+state.attempt+"/harm/"))&&<p className="nsdc-harm" role="status">Harmful change fees this attempt: {money(state.ledger.filter(t=>t.id.startsWith(job.id+"/attempt/"+state.attempt+"/harm/")).reduce((sum,t)=>sum-t.amount,0))}. Repair does not refund fees.</p>}
+              </div>{state.puzzle&&<HarmFeedback state={state} jobId={job.id}/>}
               {state.operations ? <OperationsDesk key={state.attempt} state={state} act={update} readCurrent={readCurrent} interactiveTutorial={preferences.interactiveTutorial} activeApplicationId={selectedApplication} onApplicationChange={id=>setApplicationRoute({scope:routeScope,id})}/> : job.kind==="simulation" && state.simulation ? <Patching key={campaign!.id+"/"+job.id+"/"+state.attempt} config={job.config} controlled={state.simulation} onAction={action=>{ if(action.type==="hint"){const hint=job.hints[state.hints];if(hint && hint.price<=state.balance && window.confirm("Spend "+money(hint.price)+" on hint?"+(hint.price===state.balance?" This will end your campaign.":"")))void update({type:"hint",index:state.hints,jobId:job.id});}else void update({type:"simulation",jobId:job.id,attempt:state.attempt,step:state.simulationStep??0,action});}}/> : job.kind==="investigation" ? <Investigation key={campaign!.id + "/" + job.id} state={state} job={job} act={(action) => { void update({ ...action, jobId: job.id }); }} /> : null}</>
             ) : screen === "report" && historicalJob && historicalResult ? (
               <section className="panel">
@@ -259,7 +263,7 @@ function App() {
                     </div>
                   ))}
                 </dl>
-                <nav className="nsdc-career-links" aria-label="Career pages">{map&&<button onClick={()=>setCareerPage("map")}>Open career map</button>}<button onClick={()=>setCareerPage("achievements")}>Achievement collection · {achievements.filter(a=>a.unlocked).length}/{achievements.length}</button></nav>
+                <nav className="nsdc-career-links" aria-label="Career pages">{map&&<button onClick={()=>{setMapNotice("");setCareerPage("map");}}>Open career map</button>}<button onClick={()=>setCareerPage("achievements")}>Achievement collection · {achievements.filter(a=>a.unlocked).length}/{achievements.length}</button></nav>
                 <section className="panel nsx-career-progress" aria-label="Promotion progress">
                   <div className="nsr-progress"><progress value={promotionProgress(state).completed} max={promotionProgress(state).required} aria-label="Current career level progress"/><span>{promotionProgress(state).completed} / {promotionProgress(state).required} assignments</span></div>
                   <p className="eyebrow">Career progression</p>

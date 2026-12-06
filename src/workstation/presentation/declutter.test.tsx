@@ -5,6 +5,7 @@ import {careerMap,emptyPuzzle,requirements,members} from "../../puzzle/rules";
 import {AchievementPage} from "../../recognition/Recognition";
 import {deriveAchievements} from "../../recognition/achievements";
 import {initial} from "../../game";
+import {HarmFeedback} from "./HarmFeedback";
 import {WorkstationDesktop} from "../desktop/WorkstationDesktop";
 const props={titleFor:(id:string)=>displayMapTitle(id,x=>x.startsWith("side-")?undefined:x),onSelect:vi.fn(),onRecovery:vi.fn(),onResume:vi.fn(),onReport:vi.fn(),onClose:vi.fn()};
 const projection=careerMap({balance:1000,status:"available",activeJobId:null,puzzle:emptyPuzzle()},requirements.map(g=>g.main));
@@ -34,5 +35,14 @@ describe("controlled career and decluttered presentation",()=>{
  expect(html.indexOf(">Desktop<")).toBeLessThan(html.indexOf(">Client records<"));
  expect(html.indexOf(">Client records<")).toBeLessThan(html.indexOf(">INVESTIGATION<"));
  expect(html).toContain('data-verification="attention"');expect(html).toContain("need attention");
+ });
+});
+
+describe("authoritative penalty display",()=>{
+ it("shows only actual scoped harm receipts, including zero charge recovery",()=>{
+ const state={attempt:3,ledger:[{id:"nd-014/attempt/3/harm/revision/2",label:"After-hours access · Required account disabled: owner",amount:-15},{id:"nd-014/attempt/2/harm/revision/2",label:"old attempt",amount:-15},{id:"nd-014/attempt/3/harm/revision/5",label:"Verified devices retain access",amount:0}]};
+ const html=renderToStaticMarkup(<HarmFeedback state={state} jobId="nd-014"/>);
+ expect(html).toContain("No financial deduction");expect(html).toContain("Required account disabled: owner");expect(html).toContain("$15 deducted");expect(html).toContain("$15 total fees");expect(html).not.toContain("old attempt");
+ expect(renderToStaticMarkup(<HarmFeedback state={state} jobId="network-021"/>)).toBe("");
  });
 });

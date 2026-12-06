@@ -197,3 +197,7 @@
 
 /* Keep a narrow launcher vertically scrollable, never wrapped into an off-screen column. */
 @container(max-width:540px){.ws-desktop .wsd-nav{flex-wrap:nowrap;align-items:stretch;overflow-x:hidden;overflow-y:auto}.ws-desktop .wsd-nav>.wsd-app,.ws-desktop .wsd-nav-group{flex:0 0 auto;min-width:0;max-width:100%}.ws-desktop .wsd-nav-group .wsd-nav-entry{min-width:0}.ws-desktop .wsd-nav-label{width:auto;margin:4px 3px}}
+
+.ws-desktop .wsd-documentation .wsd-direction{margin:0 0 4px;font-size:12px;line-height:1.35;color:#c9dce5}
+.ws-desktop .wsd-direction strong{color:#b6d9c5}
+@container(max-width:540px){.ws-desktop .wsd-nav{max-height:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:5px}.ws-desktop .wsd-nav>.wsd-app{grid-column:1;grid-row:1}.ws-desktop .wsd-records{grid-column:2;grid-row:1;margin:0}.ws-desktop .wsd-nav-group:not(.wsd-records){grid-column:1/-1}.ws-desktop .wsd-nav-label{margin:2px 3px}.ws-desktop .wsd-app{min-height:36px}.ws-desktop .wsd-nav-group{gap:3px}.ws-desktop .wsd-header{flex-direction:row;align-items:center}.ws-desktop .wsd-header-state{justify-content:flex-end}.ws-desktop .wsd-documentation .wsd-direction{font-size:11px}}

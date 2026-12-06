@@ -24,11 +24,17 @@ jobs:
         env:
           OFFICE_PLAYWRIGHT_MODULE: ${{ runner.temp }}/rd6-browser/node_modules/playwright/index.mjs
         run: node scripts/rd6-declutter-browser.mjs
+      - name: Existing interactive training regression
+        env:
+          OFFICE_PLAYWRIGHT_MODULE: ${{ runner.temp }}/rd6-browser/node_modules/playwright/index.mjs
+        run: node scripts/training-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: declutter-candidate
-          path: declutter-evidence/
+          path: |
+            declutter-evidence/
+            training-evidence/
       - uses: actions/checkout@v4
         if: always()
         with:

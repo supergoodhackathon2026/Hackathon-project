@@ -39,3 +39,34 @@
 .nsdc-assistance{margin:4px 10px;padding:5px 8px}.nsdc-attempt-mode{margin:4px 10px;font-size:.75rem;padding:4px 7px}
 .nsdc-assistance .review{margin:5px 0;padding:6px 0}.nsdc-assistance h3{font-size:1rem;margin:5px 0}
 @media(max-width:540px){.nsdc-contract,.nsdc-assistance,.nsdc-attempt-mode{margin-inline:6px}.nsdc-contract>summary{font-size:.75rem}}
+
+/* Compact active-case header based on verified desktop/mobile screenshots. */
+.nsdc-active-nav{gap:5px;padding-block:4px}.nsdc-active-nav>button,.nsdc-active-nav .nsdc-more summary{font-size:.76rem;min-height:32px;padding:6px 9px}
+.nsdc-task-strip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;margin:4px 10px;align-items:start}
+.nsdc-task-strip>.nsdc-contract,.nsdc-task-strip>.nsdc-assistance,.nsdc-task-strip>.nsdc-attempt-mode{margin:0}
+.nsdc-task-strip>.nsdc-attempt-mode{grid-column:1/-1;grid-row:2}
+.nsdc-task-strip>.nsdc-assistance{min-width:0}.nsdc-task-strip>.nsdc-assistance[open]{grid-column:1/-1;grid-row:3}
+.nsdc-task-strip>.nsdc-contract[open]{grid-column:1/-1}
+.nsdc-task-strip>.nsdc-assistance>summary,.nsdc-task-strip>.nsdc-contract>summary{font-size:.76rem;line-height:1.35}
+.nsdc-harm strong{display:block;font-size:.82rem}.nsdc-harm p{margin:3px 0;line-height:1.4}.nsdc-harm details{margin-top:5px;font-size:.75rem}.nsdc-harm ul{padding-left:18px;margin:5px 0}
+.nsdc-rank h2{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.nsdc-rank h2 small{font-size:.75rem;color:#c2d6de;font-weight:500}
+.nsdc-map-notice{border-left:3px solid #e5b489;background:#382f2b;padding:8px;color:#ffd5ba}
+.nsdc-requirement:has(.nsdc-job[data-job-status="available"])>header{border-left:3px solid #a5c9b4;padding-left:8px}
+.nsdc-job[data-job-status="recovered"]{border-left-style:double;border-left-width:5px}
+.nsdc-job[data-job-status="recovery-available"]{border-left-style:double;border-left-width:5px}
+.nsdc-job[data-job-status="in-progress"] .nsdc-status{color:#bce9f6}
+/* RD2 #123 uses these actual semantic classes. No unlock logic or invented stars. */
+.edu-library .edu-level-heading{padding:6px 8px;border-left:3px solid #9bc4db;background:#293f4d;color:#d4e9f3;font-weight:650}
+.edu-library .edu-results>section:nth-of-type(2) .edu-level-heading{border-left-color:#a6c9b4}
+.edu-library .edu-results>section:nth-of-type(3) .edu-level-heading{border-left-color:#d5bc86}
+.edu-library .edu-star{display:block;color:#f1d49a;font-size:.75rem;font-weight:650;white-space:normal}
+.edu-library .edu-locked{border:1px solid #536b79;padding:8px;margin-top:8px;background:#202f39;opacity:1}
+.edu-library .edu-locked summary{font-weight:650;color:#d1dfe6}
+.edu-library .edu-level-filter{padding:7px;background:#203642;border:1px solid #4c6877}
+.edu-library .edu-concept-group button:has(.edu-star){border-left:3px solid #d4bb80}
+.edu-library .edu-ticket-doc,.wsd-documentation .edu-ticket-doc{margin:0;min-width:0}
+.nsdc-assistance .ns-delegate-status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;color:#c8e1e9}
+.nsdc-assistance .ns-delegate-receipt{padding:8px;border-left:3px solid #9bbfa9;background:#263d41}
+.nsdc-assistance .ns-delegate-tasks>article{padding:8px;border:1px solid #4d6878;background:#203542}
+.nsdc-assistance .ns-delegate-tasks h4{margin:0 0 5px;font-size:.9rem}
+@media(max-width:540px){.nsdc-task-strip{grid-template-columns:minmax(0,1fr);margin-inline:6px}.nsdc-task-strip>.nsdc-attempt-mode,.nsdc-task-strip>.nsdc-assistance[open]{grid-row:auto}.nsdc-task-strip>.nsdc-assistance{grid-column:1/-1}.nsdc-active-nav{gap:4px}.nsdc-active-nav>button,.nsdc-active-nav .nsdc-more summary{min-height:34px}.nsdc-harm{margin-inline:6px}.nsdc-harm p{font-size:.76rem}}

@@ -76,6 +76,7 @@ export function WorkstationDesktop({
   const finalTools = applications.filter(app=>!records.includes(app)&&!tools.includes(app));
   const [checksOpen,setChecksOpen]=useState(false);
   const concernCount=job?.objectives.filter(o=>o.verificationStatus==="attention"||o.verificationStatus==="invalidated").length??0;
+  const direction=!active||records.includes(active)?"Read the ticket and client records before changing anything.":finalTools.includes(active)&&active.title==="Verify & file"?"Check the current configuration and review the results before filing.":"Inspect the available evidence; preserve legitimate services and verify your changes.";
   const choose = (id: string | null) => requestDesktopApplication(applications, id, onApplicationChange);
   return <div className="ws-desktop">
     <header className="wsd-header">
@@ -85,7 +86,7 @@ export function WorkstationDesktop({
       </div>
     </header>
     {job&&<div className="wsd-ticket-top"><div><small>Current assignment</small><strong>{job.title}</strong></div><p className="wsd-count">{achieved} / {job.objectives.length} objectives verified{concernCount>0&&<span className="wsd-concern"> · {concernCount} need attention</span>}</p></div>}
-    {documentation&&<section className="wsd-documentation" aria-label="Documentation">{documentation}</section>}
+    {documentation&&<section className="wsd-documentation" aria-label="Documentation"><p className="wsd-direction"><strong>Next step:</strong> {direction}</p>{documentation}</section>}
     <div className="wsd-layout">
       <nav className="wsd-nav" aria-label="Workstation applications">
         <button type="button" className="wsd-app" aria-current={!active ? 'page' : undefined} onClick={() => choose(null)}>
