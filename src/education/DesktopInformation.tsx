@@ -3,13 +3,13 @@ import {clientRecordFor,type ClientRecord} from "./clientRecords";
 import {changeExpansion,expandedFor,type RecordExpansion,type ExpansionAction,type OriginalRecord,type OwnerNote} from "./desktopInformation";
 import "./desktop-information.css";
 export type DesktopInformationProps={
- jobId:string;title?:string;record?:ClientRecord;records:readonly OriginalRecord[];ownerNotes?:readonly OwnerNote[];
+ jobId:string;title?:string;record?:ClientRecord;scenarioVersion?:1|2;records:readonly OriginalRecord[];ownerNotes?:readonly OwnerNote[];
  /** Use validated assignment/attempt identity from the parent, not navigation state. */
  scope:string;expansion?:RecordExpansion;onExpansionChange?:(next:RecordExpansion)=>void;children?:ReactNode;
 };
 /** No operation or dispatch prop: reading cannot collect evidence, verify or award credit. */
-export function DesktopInformation({jobId,title,record,records,ownerNotes=[],scope,expansion,onExpansionChange,children}:DesktopInformationProps){
- const data=record??clientRecordFor(jobId);
+export function DesktopInformation({jobId,title,record,scenarioVersion=1,records,ownerNotes=[],scope,expansion,onExpansionChange,children}:DesktopInformationProps){
+ const data=record??clientRecordFor(jobId,{},scenarioVersion);
  const [local,setLocal]=useState<RecordExpansion>({scope,ids:[]});
  const state=expansion??local,openIds=expandedFor(state,scope,records);
  const required=ownerNotes.filter(n=>n.required),optional=ownerNotes.filter(n=>!n.required);
