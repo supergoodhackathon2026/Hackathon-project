@@ -10,3 +10,13 @@
 .ns-delegate-tasks button{margin-top:.5rem;max-width:100%;white-space:normal;text-align:left}
 .ns-delegate summary{cursor:pointer}
 .ns-delegate button:focus-visible,.ns-delegate summary:focus-visible{outline:2px solid #8da9b5;outline-offset:2px}
+
+.ns-assistance-entry{font-weight:normal;font-size:.83em;white-space:normal}
+.ns-assistant-chooser{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+.ns-assistant-chooser button{white-space:normal;text-align:left}
+[data-assistant]:focus-visible{outline:2px solid #8da9b5;outline-offset:2px}
+.ns-delegate-tasks label{font-weight:600}
+.ns-delegate-tasks select{box-sizing:border-box;min-width:0;width:100%;font:inherit;padding:.5rem;background:#263b45;color:#edf2f3;border:1px solid #7896a4;border-radius:3px}
+.ns-delegate-tasks select:focus-visible{outline:2px solid #b8e5d1;outline-offset:2px}
+.ns-delegate-tasks>article{display:block}
+.ns-practice-metrics small{display:block;margin-top:.25rem;font-size:.78rem;line-height:1.35}
