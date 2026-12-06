@@ -2,7 +2,7 @@ import { useState, useRef, useId } from "react";
 import {employeeCatalogue} from "./economy/adapter";
 import {policyFor} from "./economy/policy";
 import { employees } from "./assistants";
-import { findJob, money, type State } from "./game";
+import { findJob, money, transition, type State } from "./game";
 import type {DelegationAction} from "./puzzle/delegation";
 import {AssistantDelegation} from "./puzzle/AssistantDelegation";
 import {assistantProfile} from "./puzzle/assistant-catalogue";
@@ -12,15 +12,29 @@ import "./puzzle/assistant-delegation.css";
  * Absent projection is deliberately non-purchasable on these new modes.
  */
 export type AssistantHireOption = Readonly<{employeeId:string;cost:number;canHire:boolean;reason?:string}>;
-export function Staff({ state, hire,delegate,compact=false,mode="campaign",hireOptions }: {
+export function Staff({ state, hire,delegate,compact=false,mode:requestedMode,hireOptions }: {
  state: State; hire: (id: string) => void; delegate?:(a:DelegationAction)=>void;compact?:boolean;
  mode?:"campaign"|"developer";hireOptions?:readonly AssistantHireOption[]
 }) {
   const [pending, setPending] = useState<string | null>(null);
   const selectedRef=useRef<HTMLDetailsElement>(null);
   const prefix=useId();
-  const projected=mode==="developer"||Number(state.economyVersion??1)>=4||hireOptions!==undefined;
+  const authoritativeMode=(state as State & {mode?:"campaign"|"developer"}).mode;
+  const mode=requestedMode??authoritativeMode??"campaign";
+  const newPolicy=Number(state.economyVersion??1)>=4;
+  const projected=mode==="developer"||newPolicy||hireOptions!==undefined;
   const catalogue=projected?employees:employeeCatalogue(policyFor(state.economyVersion??1));
+  // New authoritative State carries mode and economy version. A pure reducer preview
+  // determines affordability, without committing a transaction or creating UI state.
+  const effectiveQuote=(id:string)=>{
+    if(hireOptions!==undefined)return hireOptions.find(x=>x.employeeId===id);
+    if(!newPolicy||authoritativeMode!==mode)return undefined;
+    const entry=employeeCatalogue(policyFor(state.economyVersion??1)).find(e=>e.id===id);
+    if(!entry)return undefined;
+    const cost=mode==="developer"?0:entry.cost;
+    const canHire=transition(state,{type:"hire",employeeId:id})!==state;
+    return {employeeId:id,cost,canHire,reason:canHire?undefined:state.balance<cost?"Insufficient funds":"Hiring unavailable"};
+  };
   const modern=!!state.puzzle||mode==="developer";
   const pick=(id:string)=>{
     const target=selectedRef.current?.querySelector<HTMLElement>('[data-assistant="'+id+'"]');
@@ -36,7 +50,7 @@ export function Staff({ state, hire,delegate,compact=false,mode="campaign",hireO
       const task = worker?.task;
       const elapsed = task ? state.workTime - task.startedAt : 0;
       const profile=modern?assistantProfile(employee.id):undefined;
-      const quote=projected?hireOptions?.find(x=>x.employeeId===employee.id):{cost:employee.cost,canHire:state.balance>=employee.cost,reason:state.balance<employee.cost?"Insufficient funds":undefined};
+      const quote=projected?effectiveQuote(employee.id):{cost:employee.cost,canHire:state.balance>=employee.cost,reason:state.balance<employee.cost?"Insufficient funds":undefined};
       return <article className="review" key={employee.id} id={prefix+employee.id} data-assistant={employee.id} tabIndex={-1}>
         <h3>{employee.name}</h3>
         <small>Level {employee.level} · {employee.role}</small>
