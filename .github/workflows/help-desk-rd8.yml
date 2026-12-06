@@ -61,3 +61,31 @@ jobs:
           name: rd8-training-evidence
           path: rd8-training-evidence/
           if-no-files-found: ignore
+  developer-identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Select the immutable RD7 controller checkpoint
+        run: |
+          cp scripts/help-desk-developer-identity-browser.mjs "$RUNNER_TEMP/help-desk-developer-identity-browser.mjs"
+          git checkout --detach d4b1813525a3e14b63d1d80d5d8615924bad300f
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual RD7 sandbox identity controls
+        run: SCREENSHOT_DIR=rd8-developer-evidence OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node "$RUNNER_TEMP/help-desk-developer-identity-browser.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd8-developer-evidence
+          path: rd8-developer-evidence/
+          if-no-files-found: ignore
