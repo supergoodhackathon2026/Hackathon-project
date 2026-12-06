@@ -24,7 +24,7 @@ export function migrate(value: unknown): Campaign {
       typeof c.id !== "string" || !c.id || !Array.isArray(c.events))
     throw Error("Unsupported save");
   policyForEnvelope(c);
-  if("activeTimeMs" in c&&(!validActiveTime(c.activeTimeMs)||c.version===1||(c.version===5&&c.mode==="developer")))throw Error("Invalid active campaign time");
+  if((c.version===1&&Object.hasOwn(c,"activeTimeMs"))||("activeTimeMs" in c&&(!validActiveTime(c.activeTimeMs)||(c.version===5&&c.mode==="developer"))))throw Error("Invalid active campaign time");
   if(c.version===3||c.version===4||c.version===5){
     if(c.experience!=="operations-v1" || c.legacyWorkThrough!==0)throw Error("Invalid revised campaign envelope");
     return c;
