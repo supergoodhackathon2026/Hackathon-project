@@ -9,6 +9,7 @@ import {
   type WallPosition,
 } from "./office";
 import type { OfficeAction, OfficeState } from "./office-state";
+import "./workstation/scene/physical-anchors.css";
 import "./office.css";
 
 const ITEM_LABELS: Record<OfficeItem, string> = {

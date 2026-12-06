@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react';
+import './physical-anchors.css';
 import './workstation-scene.css';
 
 export type WorkstationMaterial = 'laminate' | 'walnut' | 'oak' | 'carbon' | 'white';
