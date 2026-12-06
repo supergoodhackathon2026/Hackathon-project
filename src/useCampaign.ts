@@ -1,12 +1,14 @@
+import type {CampaignMode} from "./economy/policy";
 import { useEffect, useRef, useState } from "react";
 import { type Action } from "./game";
-import { key, newCampaign, readCampaign, restore, recordAction, type Campaign } from "./save";
+import { storageKey, newCampaign, readCampaign, restore, recordAction, type Campaign } from "./save";
 
 import {parseBackup,serializeBackup,type ValidatedSave} from "./saveBackup";
 import { startWorkClock } from "./workClock";
 
-export function useCampaign(playing: boolean) {
-  const [loaded] = useState(readCampaign);
+export function useCampaign(playing: boolean,mode:CampaignMode="campaign") {
+  const key=storageKey(mode);
+  const [loaded] = useState(()=>readCampaign(mode));
   const [campaign, setCampaign] = useState(loaded.campaign);
   const current = useRef(campaign);
   const volatile = useRef(false);
@@ -21,7 +23,7 @@ export function useCampaign(playing: boolean) {
     function sync(event: StorageEvent) {
       if (event.key !== key && event.key !== null) return;
       generation.current++;
-      const saved = readCampaign();
+      const saved = readCampaign(mode);
       volatile.current = false;
       show(saved.campaign);
       warn(saved.warning);
@@ -33,7 +35,7 @@ export function useCampaign(playing: boolean) {
     const expectedId = campaign?.id,expectedGeneration=generation.current;
     function apply(): boolean {
       if(generation.current!==expectedGeneration||(action!=="reset"&&action.type==="work"&&!playingRef.current))return false;
-      const stored = readCampaign();
+      const stored = readCampaign(mode);
       const previous = volatile.current ? current.current : stored.campaign;
       if (previous?.id !== expectedId) {
         show(previous);
@@ -41,7 +43,7 @@ export function useCampaign(playing: boolean) {
         return false;
       }
       let next: Campaign;
-      if (action === "reset"){next = newCampaign(3);generation.current++;}
+      if (action === "reset"){next = newCampaign(4,mode);generation.current++;}
       else {
         if (!previous) return false;
         const state = restore(previous);
@@ -75,7 +77,7 @@ export function useCampaign(playing: boolean) {
     catch{throw Error("Local storage is unavailable. Import cannot safely replace progress.");}
   }
   async function importSave(candidate:ValidatedSave,expected:ReturnType<typeof backupToken>){
-    const next=parseBackup(serializeBackup(candidate.campaign)).campaign;
+    const next=parseBackup(serializeBackup(candidate.campaign),mode).campaign;
     function apply(){
       const now=backupToken();
       if(now.raw!==expected.raw||now.journal!==expected.journal||now.generation!==expected.generation)throw Error("Campaign changed after preview. Select the file again before replacing progress.");

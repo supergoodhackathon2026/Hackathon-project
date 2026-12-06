@@ -17,7 +17,7 @@ const ITEM_LABELS: Record<OfficeItem, string> = {
 };
 const ITEM_ORDER: OfficeItem[] = ["desk", "computer", "monitor", "chair", "wall", "decoration"];
 
-export function Office({ balance, office, act, economyVersion=1 }: { balance: number; office: OfficeState; act: (action: OfficeAction) => void; economyVersion?:EconomyVersion }) {
+export function Office({ balance, office, act, economyVersion=1,developer=false }: { balance: number; office: OfficeState; act: (action: OfficeAction) => void; economyVersion?:EconomyVersion;developer?:boolean }) {
   const [tab, setTab] = useState<"room" | "catalogue" | "plaques">("room");
   const [item, setItem] = useState<OfficeItem>("desk");
   const { ownedCosmeticIds: owned, equipped, plaques } = office;
@@ -27,7 +27,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
   const wallRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: string; pointerId: number; offsetX: number; offsetY: number } | null>(null);
   const selected = plaques.find((plaque) => plaque.id === selectedPlaque);
-  const catalogue=useMemo(()=>cosmeticCatalogue(policyFor(economyVersion)),[economyVersion]);
+  const catalogue=useMemo(()=>cosmeticCatalogue(policyFor(economyVersion)).map(c=>developer?{...c,price:0}:c),[economyVersion,developer]);
   const cosmetics = useMemo(() => catalogue.filter((cosmetic) => cosmetic.item === item), [item,catalogue]);
   const style = Object.fromEntries(ITEM_ORDER.map((key) => [key, getCosmetic(key, equipped[key]).swatch])) as Record<OfficeItem, string>;
 

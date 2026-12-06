@@ -130,7 +130,7 @@ export function transitionContracts(state: ContractState, context: ContractConte
 // The caller MUST atomically start the selected job using the existing reducer.
 // The accepted snapshot is bound to that job across failed attempts and retries.
 export function isBound(accepted: AcceptedContract, context: ContractContext): boolean {
-  return accepted.jobId === context.activeJobId && !context.completed.includes(accepted.jobId) &&
+  return accepted.jobId === context.activeJobId && (context.mode==="developer"||!context.completed.includes(accepted.jobId)) &&
     Number.isSafeInteger(context.attempt) && context.attempt >= accepted.initialAttempt &&
     (context.status === "active" || (context.status === "result" && context.result?.tier === "Failed"));
 }
@@ -157,7 +157,7 @@ export function calculateReward(job: ContractJob, accepted: AcceptedContract | n
 export function settlementForReport(state: ContractState, context: ContractContext, job: ContractJob,
     attempt: number, score: number, tier: string, policy?: SettlementPolicy): number | null {
   if (context.balance <= 0 || context.status !== "active" || context.activeJobId !== job.id ||
-      context.attempt !== attempt || context.completed.includes(job.id) ||
+      context.attempt !== attempt || (context.mode!=="developer"&&context.completed.includes(job.id)) ||
       (state.accepted && !isBound(state.accepted, context))) return null;
   return calculateReward(job, state.accepted, score, tier, policy);
 }

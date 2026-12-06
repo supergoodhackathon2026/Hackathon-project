@@ -11,7 +11,8 @@ export function Staff({ state, hire,delegate,compact=false }: { state: State; hi
   return <details className={compact?"nsdc-assistance":"panel"}>
     <summary>{compact?"Request Assistance":"Assistants"} ({state.assistants.length} hired)</summary>
     <p>{state.puzzle?"Delegate one scoped task to each hired assistant per attempt. No passive income.":"Employees repeat jobs you have completed at a lower career level. Work starts after promotion and continues while your game is visible."}</p>
-    {employeeCatalogue(policyFor(state.economyVersion??1)).map(employee => {
+    {employeeCatalogue(policyFor(state.economyVersion??1)).map(entry => {
+      const employee=state.mode==="developer"?{...entry,cost:0}:entry;
       const worker = state.assistants.find(item => item.id === employee.id);
       const task = worker?.task;
       const elapsed = task ? state.workTime - task.startedAt : 0;

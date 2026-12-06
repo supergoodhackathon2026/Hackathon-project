@@ -1,5 +1,5 @@
 import {initial,transition,transitionHistorical,type Action,type Result,type State} from "../game";
-import {migrate} from "../save";
+import {migrate,campaignMode} from "../save";
 import {policyForEnvelope} from "../economy/policy";
 import {inspect} from "../operations/runtime";
 import {scenarios,identityConfig} from "../operations/scenarios";
@@ -101,7 +101,7 @@ function description(action:Action, before:State, after:State):string|undefined{
 export function historyForReport(campaign:unknown,jobId:string,result:Result):DebriefHistory|undefined{
  try{
   const c=migrate(campaign);
-  let state=initial(policyForEnvelope(c).version), latest:DebriefHistory|undefined;
+  let state=initial(policyForEnvelope(c).version,campaignMode(c)), latest:DebriefHistory|undefined;
   let actions:DebriefAction[]=[], tracked=new Map<string,Tracked>(), prevented:DebriefMistake[]=[];
   for(let i=0;i<c.events.length;i++){
    const a=c.events[i], before=state;
@@ -109,7 +109,7 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
    if(after===before)return undefined;
    state=after;
    if(after.activeJobId!==jobId)continue;
-   if(before.activeJobId!==jobId||((a.type==="start"||a.type==="startRecovery"||a.type==="acceptContract")&&after.status==="active")){
+   if(before.activeJobId!==jobId||((a.type==="start"||a.type==="startRecovery"||a.type==="restartAssignment"||a.type==="acceptContract")&&after.status==="active")){
     actions=[];tracked=new Map();prevented=[];
    }
    if(before.activeJobId===jobId&&before.status==="active"){
@@ -142,7 +142,7 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
      services:servicesFromReport(jobId,result),
      hintCount:after.hints,
      harmCharges:after.ledger.filter(t=>t.id.startsWith(jobId+"/attempt/"+after.attempt+"/harm/")).map(t=>({label:t.label,amount:t.amount})),
-     hintCharges:after.ledger.filter(t=>t.id.startsWith(jobId+(result.attemptMode==="recovery"?"/recovery/"+after.attempt:"")+"/hint/")).map(t=>({label:t.label,amount:t.amount})),
+     hintCharges:after.ledger.filter(t=>t.id.startsWith(jobId+(after.mode==="developer"?"/sandbox/"+after.attempt:result.attemptMode==="recovery"?"/recovery/"+after.attempt:"")+"/hint/")).map(t=>({label:t.label,amount:t.amount})),
      patch,legacy:!after.operations&&!patch?{findings:Object.keys(after.answers).length,citations:after.pins.length}:undefined
     };
    }
