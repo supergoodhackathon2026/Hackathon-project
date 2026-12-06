@@ -49,7 +49,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
   const [training,setTraining]=useState<{restart:boolean}|null>(null);
   const [importEpoch,setImportEpoch]=useState(0);
   const {preferences,change:changePreferences,warning:preferencesWarning}=usePreferences(mode);
-  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&screen!=="report"&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!careerPage,mode,screen!=="menu"&&!training);
+  const { state, campaign, update, warning, readCurrent,backupToken,importSave,exportSave } = useCampaign(screen !== "menu"&&screen!=="report"&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!careerPage,mode,(screen!=="menu"||settingsOpen||practiceOpen||libraryOpen||!!careerPage)&&!training);
   useEffect(()=>{document.documentElement.dataset.reducedMotion=String(preferences.reducedMotion);return()=>{delete document.documentElement.dataset.reducedMotion;};},[preferences.reducedMotion]);
   const [confirm, setConfirm] = useState(false);
   const [contractNotice, setContractNotice] = useState("");

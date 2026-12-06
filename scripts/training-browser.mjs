@@ -118,9 +118,9 @@ try{
  };
  if(mounted){await completeClean();assert.equal(await saved(),null);await click("Begin career");}else{await click("Skip training");await click("New Game");}
  await page.getByRole("heading",{name:"Intern dashboard",exact:true}).waitFor();
- const fresh=await saved();assert.ok(fresh);assert.equal(JSON.parse(fresh).version,4);
+ const fresh=await saved();assert.ok(fresh);assert.equal(JSON.parse(fresh).version,5);
  await click(mounted?"Replay training":"Open beginner tutorial");await stage(1);await click("Pause training");
- assert.equal(await saved(),fresh);
+ assert.deepEqual(JSON.parse(await saved()).events,JSON.parse(fresh).events);
  // Complete real Northline using unchanged controls, then hire an assistant.
  await click("Open career map");await page.locator('[data-job="nd-014"]').getByRole("button",{name:"Choose assignment",exact:true}).click();
  if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){
@@ -134,6 +134,13 @@ try{
  await click("Sessions");await click("Revoke · Tablet browser");
  await app("Verify & file");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1")await page.locator(".beginner-ticket-guide").getByText("Run the free checks. Confirm security and the services the client needs.",{exact:true}).waitFor();await click("Verify configuration");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){const help=page.locator(".beginner-ticket-guide");await help.getByText("Review the current results before filing. Unresolved checks may affect the outcome.",{exact:true}).waitFor();assert.equal(await help.locator("li[aria-current=step]").innerText(),"Submit the ticket");await shot("10-paid-submission-guidance",".beginner-ticket-guide");}await click("File service report");
  await page.locator(".ns-db-score").getByText("Exceptional",{exact:true}).waitFor();await click("Return to dashboard");
+ // Earn the actual approved hire price through three completed assignments.
+ await page.getByText("Assistants (0 hired)",{exact:true}).click();assert.ok(await btn("Hire Kit Rowan").isDisabled());await page.getByText("Assistants (0 hired)",{exact:true}).click();
+ const openPaid=async id=>{await click("Open career map");await page.locator('[data-job="'+id+'"]').getByRole("button",{name:"Choose assignment",exact:true}).click();};
+ const finishPaid=async()=>{await app("Verify & file");await click("Verify configuration");await click("File service report");await page.locator(".ns-db-score").getByText("Exceptional",{exact:true}).waitFor();await click("Return to dashboard");};
+ await openPaid("network-021");await app("Network map");await click("Inspect Guest access point");await app("Firewall console");await page.getByLabel("Guest access port",{exact:false}).selectOption("Guest VLAN");await page.getByLabel("Guest → inventory",{exact:false}).selectOption("Deny");await finishPaid();
+ await openPaid("personal-033");await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");await app("Application grants");await page.getByLabel("Mailbox authentication",{exact:false}).selectOption("Passkey");await page.getByLabel("DocSort Demo",{exact:false}).selectOption("Revoked");await finishPaid();
+ await page.getByRole("heading",{name:"Junior dashboard",exact:true}).waitFor();
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");
  await page.getByText("Assistants (1 hired)",{exact:true}).waitFor();
  // Enter from the active dashboard, not the already-paused main menu.
@@ -143,7 +150,7 @@ try{
  await page.clock.runFor(70000);
  assert.equal(await saved(),withAssistant,"campaign journal (including assistant work, career, ledger and plaque events) changed in practice");
  if(mounted){await completeClean();assert.equal(await saved(),withAssistant);await click("Continue career");}else await click("Pause training");
- await page.getByRole("heading",{name:"Intern dashboard",exact:true}).waitFor();
+ await page.getByRole("heading",{name:"Junior dashboard",exact:true}).waitFor();
  assert.deepEqual(JSON.parse(await saved()).events.filter(e=>e.type!=="work"),JSON.parse(withAssistant).events.filter(e=>e.type!=="work"));
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log("PASS refined training: actual settings, wrong-device investigation, dynamic repair prerequisites, pre-fault and final-stage mistakes, all seven interaction-driven stages, pause/resume/reload, skip/restart/replay, keyboard, narrow viewport, practice report and zero campaign journal changes including 70 seconds with hired assistant");

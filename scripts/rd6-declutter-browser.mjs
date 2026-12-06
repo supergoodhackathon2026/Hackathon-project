@@ -16,6 +16,7 @@ try{
  const btn=name=>page.getByRole("button",{name,exact:true}),click=name=>btn(name).first().click();
  const heading=name=>page.getByRole("heading",{name,exact:true}).first().waitFor();
  const app=title=>page.locator(".wsd-app").filter({has:page.getByText(title,{exact:true})}).click();
+ const progress=j=>{const {activeTimeMs,...rest}=j;return rest};
  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
  const capture=async(name,selector)=>{
   for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
@@ -45,15 +46,15 @@ try{
  await capture("dashboard",".ws-scene");
  if(baseline){await capture("career-map-preview","[aria-label='Puzzle career map']");await page.locator(".nsr-collection summary").click();await capture("achievements",".nsr-collection");await page.locator(".nsr-collection summary").click();await click("Open job");}
  else {
-  const before=await saved();await click("Open career map");await heading("Career map");assert.equal(await page.locator(".nsdc-job").count(),13);assert.equal(await page.locator('[data-job-status="unregistered"]').count(),0);assert.equal(await page.locator(".nsdc-job").getByRole("button",{name:"Choose assignment"}).count(),2);await capture("career-map",".nsdc-map");await click("Return to previous screen");assert.deepEqual(await saved(),before);
-  await click("Achievement collection · 0/13");await heading("Achievements");assert.equal(await page.locator('[data-unlocked="false"]').count(),13);await capture("achievements",".nsdc-page");await click("Return to previous screen");assert.deepEqual(await saved(),before);
+  const before=await saved();await click("Open career map");await heading("Career map");assert.equal(await page.locator(".nsdc-job").count(),13);assert.equal(await page.locator('[data-job-status="unregistered"]').count(),0);assert.equal(await page.locator(".nsdc-job").getByRole("button",{name:"Choose assignment"}).count(),2);await capture("career-map",".nsdc-map");await click("Return to previous screen");assert.deepEqual(progress(await saved()),progress(before));
+  await click("Achievement collection · 0/13");await heading("Achievements");assert.equal(await page.locator('[data-unlocked="false"]').count(),13);await capture("achievements",".nsdc-page");await click("Return to previous screen");assert.deepEqual(progress(await saved()),progress(before));
   await click("Open career map");await page.locator('[data-job="nd-014"]').getByRole("button",{name:"Choose assignment"}).click();
  }
  await page.locator(".ws-desktop").waitFor();await capture("active-assignment",".ws-scene");
  if(!baseline){const nav=await page.locator(".wsd-nav .wsd-app strong").allTextContents();assert.deepEqual(nav.slice(0,2),["Desktop","Client records"]);assert.equal(await page.locator(".wsd-documentation").count(),1);await page.locator(".wsd-documentation summary").click();await capture("documentation",".wsd-documentation");await page.locator(".wsd-documentation summary").click();}
  if(!baseline){const records=page.locator(".wsd-app").filter({has:page.getByText("Client records",{exact:true})});await records.focus();await page.keyboard.press("Enter");assert.equal(await records.getAttribute("aria-current"),"page");}else await app("Client records");await capture("client-records",".ws-scene");
  await app("Identity desk");await capture("investigation",".ws-scene");
- const journal=await saved();await click("Knowledge library");await page.locator(".edu-library").waitFor();await page.getByRole("searchbox").fill("MFA");await capture("library",".edu-library");await click("Return to tool");assert.deepEqual(await saved(),journal);
+ const journal=await saved();await click("Knowledge library");await page.locator(".edu-library").waitFor();await page.getByRole("searchbox").fill("MFA");await capture("library",".edu-library");await click("Return to tool");assert.deepEqual(progress(await saved()),progress(journal));
  const summary=baseline?page.getByText("Assistants (0 hired)",{exact:true}):page.getByText("Request Assistance (0 hired)",{exact:true});await summary.click();await click("Hire Kit Rowan");await click("Confirm hire");await click("Assign: Review authentication inventory");await click("Complete: Review authentication inventory");await page.getByText(/recorded sign-in events;.*active sessions/).waitFor();await capture("assistant",baseline?"details:has-text('Assistants (1 hired)')":".nsdc-assistance");await page.getByText(baseline?"Assistants (1 hired)":"Request Assistance (1 hired)",{exact:true}).click();
  await click("Accounts");await click("Disable account");if(!baseline){const harm=page.locator(".nsdc-harm");await harm.waitFor();assert.match(await harm.innerText(),/\$15 deducted/);assert.match(await harm.innerText(),/Required account disabled/);await capture("harm-feedback",".nsdc-harm");}await click("Enable account");await click("Reset credentials");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");await click("Sessions");await click("Restore owner access · Managed laptop");if(await btn("Revoke · Tablet browser").count())await click("Revoke · Tablet browser");
  await app("Verify & file");await click("Verify configuration");await page.locator(".operation-verification [data-verification=verified]").first().waitFor();await capture("verification",".ws-scene");
