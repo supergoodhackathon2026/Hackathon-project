@@ -1,6 +1,7 @@
 import {describe,it,expect} from "vitest";
 import {begin,perform,inspect,automaticReport,objectiveVerification,type Operation} from "../runtime";
 import {sideJobs,sideJobFor,sideHarm,sideAssistantAction} from "./index";
+import {sideReportReview} from "./report-history";
 import {validateEvidenceState} from "../../simulations/incident-response/evidence";
 const setting=(key:string,value:string):Operation=>({tool:"settings",key,value});
 const evidence=(id:string):Operation[]=>[{tool:"Evidence vault",action:{type:"collect",id}},{tool:"Evidence vault",action:{type:"preserve",id}}];
@@ -44,8 +45,14 @@ describe("side operations: shared reducer only",()=>{
   expect(inspect(s).score).toBe(100);expect(automaticReport(s).improvements).toEqual([]);
   expect(JSON.parse(JSON.stringify(journal)).reduce((a:ReturnType<typeof begin>,op:Operation)=>perform(a,op),begin(j.id,1))).toEqual(s);
   expect(perform(s,setting("unknown","bad"))).toBe(s);
+  const review=sideReportReview(j.id,automaticReport(s),{jobId:j.id,attempt:1,operations:journal})!;
+  expect(review.corrected.length).toBeGreaterThan(0);expect(review.protectedPassing.length).toBeGreaterThan(0);expect(review.recovered?.length).toBeGreaterThan(0);
+  expect(sideReportReview(j.id,automaticReport(s),{jobId:j.id,attempt:1,operations:[]})?.recovered).toBeNull();
+  const fresh=begin(j.id,99);expect(fresh.state).toEqual(initial.state);expect(fresh.attempt).toBe(99);expect(fresh.revision).toBe(0);
+  const recovered=[...solutions[j.id],{tool:"verify"} as Operation].reduce(perform,fresh);expect(inspect(recovered).score).toBe(100);expect(recovered.attempt).toBe(99);
  });
  for(const j of sideJobs)it(j.id+" assistant tasks are real harmless operations and not submission",()=>{
+  if(j.career!=="Intern")for(const t of j.assistantTasks)expect(sideAssistantAction(j.id,"kit",t.id)).toBeUndefined();
   for(const t of j.assistantTasks){
    const s=begin(j.id,2),op=sideAssistantAction(j.id,t.employeeIds[0],t.id)!;expect(op).toEqual(t.action);
    const next=perform(s,op);expect(next).not.toBe(s);expect(sideHarm(s,next,op)).toEqual([]);expect(next.state.verified).toBe(false);expect(inspect(next).score).toBeLessThan(100);
