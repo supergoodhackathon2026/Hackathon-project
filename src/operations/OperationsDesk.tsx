@@ -23,11 +23,14 @@ import {inspect,objectiveVerification,type Operation} from "./runtime";
 import {applicationDescriptions} from "./clientBriefings";
 import {policyFor,priceOfHint} from "../economy/policy";
 import {filingPreview} from "./orientation";
+import {GuidedTesting} from "../simulations/beginner/GuidedTesting";
+import {operationTasks} from "../simulations/beginner/developerGuide";
 
-export function OperationsDesk({state,act,readCurrent,activeApplicationId,onApplicationChange,practice=false,interactiveTutorial=true}:{interactiveTutorial?:boolean;practice?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
+export function OperationsDesk({state,act,readCurrent,activeApplicationId,onApplicationChange,practice=false,interactiveTutorial=true,guidedTesting=true,onGuidedTestingChange}:{guidedTesting?:boolean;onGuidedTestingChange?:(value:boolean)=>void;interactiveTutorial?:boolean;practice?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
   const session=state.operations!, id=session.jobId, version=session.scenarioVersion??1,c=scenarioFor(id,version), job=findCampaignJob(id,state.rulesVersion)!,side=sideJobFor(id,version);
   const app=activeApplicationId==="Client records"?null:activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
+  const [localGuided,setLocalGuided]=useState(true);
   const focusRecords=useRef(false);
   function readClientRecords(){focusRecords.current=true;if(app!==null)open(null);else focusDesktopRecord();}
   function focusDesktopRecord(){const section=document.getElementById("client-records");if(section){section.focus({preventScroll:true});section.scrollIntoView({block:"start"});focusRecords.current=false;}}
@@ -90,7 +93,7 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   const apps=[...c.tools,"Verify & file",...(practice?[]:["Supervisor hints"])].map(title=>({id:title,title,available:true,description:title==="Verify & file"?(practice?"Check the configuration and file a practice report without campaign settlement.":"Verify for free. Unchanged successes stay visible; filing requires a current final check."):applicationDescriptions[title]}));
   return <KnowledgeProvider view={knowledgeFor(state.puzzle,id,inheritedKnowledge.developer?"developer":"campaign",version)}><WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:verification.map(o=>({id:o.id,title:o.title,achieved:o.status==="verified",verificationStatus:o.status}))}}
-    documentation={<TicketDocumentation application={app} jobId={id} scenarioVersion={version} onClientRecords={readClientRecords} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>}
+    documentation={<><TicketDocumentation application={app} jobId={id} scenarioVersion={version} onClientRecords={readClientRecords} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>{state.mode==="developer"&&!practice&&<GuidedTesting enabled={onGuidedTestingChange?guidedTesting:localGuided} onEnabled={onGuidedTestingChange??setLocalGuided} app={app} started={session.revision>0} tasks={visited=>operationTasks(state.mode,session,visited)}/>}</>}
     homeContent={<><div className="hd-desktop-actions">{id==="nd-014"&&!practice&&interactiveTutorial&&state.mode!=="developer"?<FirstJobGuide extraAction={<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}/>:<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}</div>{information}</>}>
     <fieldset className="operation-controls" disabled={pending}>
     {side&&app&&side.tools.includes(app)&&<SideJobTool session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
@@ -116,11 +119,11 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
         <ol>{s.timeline.map(r=><li key={r}>{r} · {records.find(x=>x.id===r)?.title} <button onClick={()=>void edit({tool:"timeline",record:r,add:false})}>Remove {r}</button></li>)}</ol></section>}
       <p role="status">{s.message}</p></section>}
     </>}
-    {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
+    {app==="Verify & file"&&<><button data-guide-key="verify" onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
       {checkList}
       {incident&&<IncidentSummary records={records} evidence={s.evidence} timeline={s.timeline} fields={c.settings} settings={s.settings} verification={verification} finalVerified={s.verified}/>}
       {practiceAssessment?<><p>{practiceAssessment.objectives.every(o=>o.achieved)?practiceAssessment.score:Math.min(59,practiceAssessment.score)}/100 practice report score. No campaign payment or penalty.</p><button onClick={()=>void commitAction({type:"submit",jobId:id,attempt:state.attempt,revision:session.revision},"Practice report not filed. Verify again.")}>File practice report</button></>:preview?<><p>{preview.score}/100 report score · {preview.tier}. {state.mode==="developer"||state.puzzle?.mode==="recovery"?state.mode==="developer"?"Developer Mode: no actual settlement.":"Unpaid recovery: no additional settlement.":preview.delta<0?"Filing now deducts "+money(-preview.delta)+".":"Filing now pays "+money(preview.delta)+"."} {preview.endsCampaign?"This would end your campaign.":preview.tier==="Failed"?"Correct the unresolved checks before filing if possible.":"All required checks passed."}</p>
-      <button onClick={()=>void commitAction({type:"submit",jobId:id,attempt:state.attempt,revision:session.revision},"Report not filed. Review the current assignment and run verification again.")}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
+      <button data-guide-key="submit" onClick={()=>void commitAction({type:"submit",jobId:id,attempt:state.attempt,revision:session.revision},"Report not filed. Review the current assignment and run verification again.")}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
     {!practice&&app==="Supervisor hints"&&<>{hints.slice(0,state.hints).map((h,i)=><p key={h}>Hint {i+1} · {h}</p>)}
       {state.hints>=hints.length&&<p>All guidance for this assignment has been purchased.</p>}
       {state.hints<hints.length&&state.balance<price&&<p>Not enough funds for the next hint ({money(price)}).</p>}
