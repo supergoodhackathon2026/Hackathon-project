@@ -4,7 +4,7 @@ import {requirements,members,emptyPuzzle} from "../puzzle/rules";
 import {evidenceFor,identityConfig} from "../operations/scenarios";
 import {job as patchJob} from "../simulations/patching/model";
 import {initialEvidenceState} from "../simulations/incident-response/evidence";
-import {originalRecordsFor,ownerNotesFor,requiredOwnerNotes,patchInventoryRecords,expandedFor,changeExpansion} from "./desktopInformation";
+import {originalRecordsFor,ownerNotesFor,requiredOwnerNotes,patchInventoryRecords,expandedFor,changeExpansion} from "./desktop-records";
 import {DesktopInformation} from "./DesktopInformation";
 import {knowledgeFor,libraryResults,validateKnowledgeCoverage} from "./progression";
 import {KnowledgeLibrary} from "./Education";
