@@ -13,7 +13,13 @@ function ReadingSessionScope({children}:{children:ReactNode}){
  * Callers must validate IDs against current visible content before displaying them. */
 export function useReadingState<T>(key:string|undefined,initial:T|(()=>T)){
  const store=useContext(ReadingContext);
- const [value,setValue]=useState<T>(()=>key&&store?.has(key)?store.get(key) as T:typeof initial==="function"?(initial as ()=>T)():initial);
+ const read=():T=>key&&store?.has(key)?store.get(key) as T:typeof initial==="function"?(initial as ()=>T)():initial;
+ const [entry,setEntry]=useState(()=>({key,value:read()}));
+ const value=entry.key===key?entry.value:read();
+ if(entry.key!==key)setEntry({key,value});
  useEffect(()=>{if(key&&store)store.set(key,value)},[key,store,value]);
- return [value,setValue] as const satisfies readonly [T,(next:SetStateAction<T>)=>void];
+ function setValue(next:SetStateAction<T>){
+  setEntry(old=>{const prior=old.key===key?old.value:read();return {key,value:typeof next==="function"?(next as (v:T)=>T)(prior):next};});
+ }
+ return [value,setValue] as const;
 }
