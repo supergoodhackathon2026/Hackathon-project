@@ -19,7 +19,7 @@ export function IncidentSummary({records,evidence,timeline,fields,settings,verif
   const concerns=verification.filter(v=>v.status!=="verified");
   return <section className="ir-evidence" aria-label="Incident summary">
     <header><h2>Investigation summary</h2><p>{evidence.preserved.length} preserved records · {timeline.length} reconstructed events. {finalVerified?"Final verification recorded.":"Current final verification required."}</p></header>
-    <section className="ir-detail"><h3>Reconstructed chronology</h3>
+    <div className="ir-summary-grid"><section className="ir-detail"><h3>Reconstructed chronology</h3>
       {timeline.length?<ol>{timeline.map(id=>{const r=lookup(id);return <li key={id}>{r?.time??"Unknown time"} UTC · {id} · {r?.title??"Missing record"}</li>})}</ol>:<p>No reconstructed events.</p>}
     </section>
     <section className="ir-detail"><h3>Evidence preserved</h3>
@@ -28,7 +28,7 @@ export function IncidentSummary({records,evidence,timeline,fields,settings,verif
     {["Containment status","Service availability"].map((title,i)=><section className="ir-detail" key={title}><h3>{title}</h3>
       <dl>{Object.entries(fields).filter(([key])=>(settingGroup(key)==="Service continuity")===(i===1)).map(([key,f])=><div key={key}><dt>{f.label} · {settings[key]??"Unknown"}</dt><dd>{settingEffect(key,settings[key]??"")}</dd></div>)}</dl>
     </section>)}
-    <section className="ir-detail"><h3>Outstanding concerns</h3>
+    </div><section className="ir-detail"><h3>Outstanding concerns</h3>
       {concerns.length?<ul>{concerns.map(v=><li key={v.id}>{v.title} — {v.status==="unverified"?"Not yet verified":v.status==="invalidated"?"Recheck required":"Needs attention"}</li>)}</ul>:<p>No outstanding concerns in the supplied objective checks.</p>}
       <p>Preserve evidence before changing systems; distinguish confirmed events from blocked attempts and confirm essential services remain available. Reverify before filing.</p>
     </section>
