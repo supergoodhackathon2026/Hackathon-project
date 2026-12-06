@@ -57,7 +57,8 @@ describe("controlled Help Desk assistance and statistics",()=>{
    expect(p.state.operations!.state.verified).toBe(false);
    const op=descriptor.action;
    if(op.tool==="Evidence vault")expect(p.state.operations!.state.evidence.collected).toContain(op.action.id);
-   else if(op.tool==="Network map")expect(p.state.operations!.state.network.inspectedDevices).toContain(op.action.id);
+   else if(op.tool==="Network map"&&op.action.type==="inspect-device")expect(p.state.operations!.state.network.inspectedDevices).toContain(op.action.id);
+   else if(op.tool==="Network map"&&op.action.type==="inspect-link")expect(p.state.operations!.state.network.inspectedLinks).toContain(op.action.id);
    else throw Error("Unexpected authored task type");
    expect(availableAssistantTasks(p.state,employee)).toHaveLength(0);
    for(const action of solutions[id]){
