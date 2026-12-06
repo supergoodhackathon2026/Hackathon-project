@@ -4,6 +4,7 @@ import type {Action as PatchAction} from "../simulations/patching/model";
 import {evidenceFor,automationCatalog,scenarios} from "../operations/scenarios";
 import {processStatuses} from "../simulations/system-admin/model";
 import {findCampaignJob} from "../jobs";
+import type {EvidenceRecord} from "../simulations/incident-response/evidence";
 import {operationHarm} from "./harm";
 import {act as patchAct} from "../simulations/patching/model";
 
@@ -77,10 +78,11 @@ export function additionalTasks(s:State,employeeId:string):AdditionalTask[]{
 
 /** Structural adapter for RD4's published AssistantOpportunity shape.
  * RD7 must supply the registered active job's authored opportunities, never arbitrary UI payloads.
+ * Pass the records from the same version-selected definition as the opportunities.
  * Only supporting collection/inspection is accepted; do not offer verify, submit or config changes.
  */
 export type SupportingOpportunity=Readonly<{id:string;employeeIds:readonly ("kit"|"dev")[];label:string;action:Operation}>;
-export function adaptRegisteredSupportingTasks(s:State,employeeId:string,opportunities:readonly SupportingOpportunity[]):AdditionalTask[]{
+export function adaptRegisteredSupportingTasks(s:State,employeeId:string,opportunities:readonly SupportingOpportunity[],registeredRecords?:readonly EvidenceRecord[]):AdditionalTask[]{
  const session=s.operations,id=s.activeJobId;
  const job=findCampaignJob(id??"",s.rulesVersion);
  if(!s.puzzle||s.status!=="active"||s.balance<=0||!s.assistants.some(w=>w.id===employeeId)||!id||!session||session.jobId!==id||!Object.hasOwn(scenarios,id)||!job||!assistantProfile(employeeId)||employeeId==="kit"&&job.career!=="Intern")return [];
@@ -91,14 +93,18 @@ export function adaptRegisteredSupportingTasks(s:State,employeeId:string,opportu
   if(!opportunity.employeeIds.some(e=>e===employeeId))continue;
   const op=opportunity.action;
   if(op.tool==="Evidence vault"&&op.action.type==="collect"){
-   const recordId=op.action.id,record=evidenceFor(id).find(r=>r.id===recordId);
-   if(!record||session.state.evidence.collected.includes(recordId)||perform(session,op)===session)continue;
+   const recordId=op.action.id,record=(registeredRecords??evidenceFor(id)).find(r=>r.id===recordId);
+   if(!record||session.state.evidence.collected.includes(recordId))continue;
+   const preview=perform(session,op);
+   if(preview===session||!preview.state.evidence.collected.includes(recordId))continue;
    tasks.push({id:opportunity.id,label:opportunity.label,capability:"Evidence collection",kind:"operate",operation:op,
     finding:state=>state.operations!.state.evidence.collected.includes(recordId)?"Collected "+record.id+" · "+record.title+" ("+record.time+"). Preservation and interpretation remain with the player.":"Collection not present in resulting state."});
   }else if(op.tool==="Network map"&&(op.action.type==="inspect-device"||op.action.type==="inspect-link")){
    const target=op.action.id,isDevice=op.action.type==="inspect-device";
    const inspected=isDevice?session.state.network.inspectedDevices:session.state.network.inspectedLinks;
-   if(inspected.includes(target)||perform(session,op)===session)continue;
+   if(inspected.includes(target))continue;
+   const preview=perform(session,op);
+   if(preview===session||!(isDevice?preview.state.network.inspectedDevices:preview.state.network.inspectedLinks).includes(target))continue;
    tasks.push({id:opportunity.id,label:opportunity.label,capability:"Network inspection",kind:"operate",operation:op,
     finding:state=>(isDevice?state.operations!.state.network.inspectedDevices:state.operations!.state.network.inspectedLinks).includes(target)?"Inspection accepted for "+target+". Review the current topology and verify the service.":"Inspection not present in resulting state."});
   }
