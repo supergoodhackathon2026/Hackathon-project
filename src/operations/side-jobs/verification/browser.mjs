@@ -11,13 +11,15 @@ try{
  await mkdir(dir,{recursive:true});let ready=false;
  for(let i=0;i<100;i++){try{if((await fetch(origin)).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,100));}assert.ok(ready);
  browser=await chromium.launch({headless:true});
+ const failures=[];
  for(const id of ids){
   const page=await browser.newPage({viewport:{width:1366,height:900}});page.setDefaultTimeout(7000);
   const errors=[];page.on("pageerror",e=>errors.push(e.message));
   const button=name=>page.getByRole("button",{name,exact:true});
   const click=async name=>button(name).click();
   const app=async name=>page.getByRole("navigation",{name:"Applications"}).getByRole("button",{name,exact:true}).click();
-  const change=async(label,value)=>page.getByLabel(label,{exact:true}).selectOption(value);
+  // Nested select labels may include option text in the accessible name. Scope to the actual control.
+  const change=async(label,value)=>{const control=page.getByRole("combobox",{name:new RegExp("^"+label.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,"\\const change=async(label,value)=>page.getByLabel(label,{exact:true}).selectOption(value);"))});assert.equal(await control.count(),1,"Unique control: "+label);await control.selectOption(value);assert.equal(await control.inputValue(),value,"Accepted control: "+label);};
   const score=async()=>Number(await page.getByLabel("Fixture score").innerText());
   const harms=async()=>Number(await page.getByLabel("Fixture harmful operations").innerText());
   const capture=async name=>page.screenshot({path:dir+"/"+id+"-"+name+".png",fullPage:true});
@@ -26,6 +28,7 @@ try{
   const device=async(name,link)=>{await app("Network map");await click("Device list");await click("Inspect "+name);await page.getByLabel("Network inspector").getByRole("button",{name:new RegExp("^"+link+" ·")}).click();};
   const configure=async(label,value)=>{await app("Configuration console");await change(label,value);};
   const verify=async()=>{await app("Verify & file");await click("Verify configuration");};
+  try{
   await page.goto(origin+"/src/operations/side-jobs/verification/index.html?job="+id);
   await page.getByRole("heading",{level:1}).waitFor();assert.ok(await score()<100);
   await app("Documentation");await page.getByRole("heading",{name:"Relevant documentation"}).waitFor();
@@ -62,7 +65,9 @@ try{
   else await process("Credential broker","Restore");
   assert.equal(await harms(),before+1);await verify();assert.equal(await score(),100);await click("Review verified report");await page.getByText("All filed checks passed.",{exact:true}).waitFor();await capture("success-report");
   const revision=await page.getByLabel("Fixture revision").innerText();await page.reload();await app("Verify & file");assert.equal(await score(),100);assert.equal(await page.getByLabel("Fixture revision").innerText(),revision);assert.equal(await harms(),before+1);
-  await click("Review verified report");await page.setViewportSize({width:390,height:844});await capture("mobile-report");assert.deepEqual(errors,[]);await page.close();
+  await click("Review verified report");await page.setViewportSize({width:390,height:844});await capture("mobile-report");assert.deepEqual(errors,[]);
   console.log("PASS "+id+" actual tools, assistant action, remediation, harm, recovery, report, reload");
+  }catch(e){failures.push(id+": "+String(e));console.error("FAIL "+id,e);await capture("failure").catch(()=>{});console.error((await page.locator("body").innerText().catch(()=>"")).slice(0,4000));}finally{await page.close();}
  }
+ assert.deepEqual(failures,[],"All six browser cases must pass");
 }finally{await browser?.close();server.kill();}
