@@ -4,7 +4,7 @@ import {sideJobFor} from "../../operations/side-jobs";
 import {deviceLabel} from "../identity/authentication";
 import {evaluate,secured,type JobConfig,type Progress} from "../patching/model";
 
-export type GuideTask={app:string;kind:"control"|"identity"|"evidence"|"device"|"link"|"process"|"setting"|"patch";key:string;text:string;account?:string;accountLabel?:string;view?:string;value?:string;label?:string;action?:string};
+export type GuideTask={app:string;kind:"control"|"identity"|"evidence"|"device"|"link"|"process"|"setting"|"patch";key:string;text:string;account?:string;view?:string;value?:string;label?:string;action?:string};
 const control=(app:string,key:string,text:string):GuideTask=>({app,kind:"control",key,text});
 /** Read-only educational suggestions. The actual accepted session is the sole source of completed work. */
 export function operationTasks(mode:string|undefined,session:Session,visited:ReadonlySet<string>=new Set()):GuideTask[]{
@@ -21,7 +21,7 @@ export function operationTasks(mode:string|undefined,session:Session,visited:Rea
  const config=(key:string,value:string)=>setting("Configuration console",key,value);
  if(s.identity){
   const cfg=identityConfig(id,v),current=s.identity;
-  const identity=(account:string,view:string,key:string,text:string,value?:string)=>tasks.push({app:"Identity desk",kind:"identity",account,accountLabel:cfg.accounts.find(a=>a.id===account)?.label,view,key,text,value});
+  const identity=(account:string,view:string,key:string,text:string,value?:string)=>tasks.push({app:"Identity desk",kind:"identity",account,view,key,text,value});
   for(const def of cfg.sessions.filter(d=>!d.ownerApproved)){
    if(!current.sessions.some(x=>x.id===def.id&&x.active))continue;
    const event=cfg.logs.find(l=>l.sessionId===def.id);
@@ -74,7 +74,7 @@ export function operationTasks(mode:string|undefined,session:Session,visited:Rea
  }
  if(tasks.length)return tasks;
  const complete=inspect(session).objectives.every(o=>o.achieved);
- if(!complete)return [control("Verify & file",s.verified?"review-checks":"verify",s.verified?"Review the unresolved objective checks; change the affected configuration before verifying again.":"Review the unresolved objective checks. Verify the current configuration.")];
+ if(!complete)return [control("Verify & file","verify","Review the unresolved objective checks. Verify the current configuration.")];
  return [control("Verify & file",s.verified?"submit":"verify",s.verified?"All required checks are current. File the service report.":"Run current verification before filing.")];
 }
 export function patchTasks(mode:string|undefined,config:JobConfig,s:Progress):GuideTask[]{
