@@ -1,5 +1,7 @@
 # Help Desk
 
+https://supergoodhackathon2026.github.io/Hackathon-project/
+
 > **Release candidate:** `release/help-desk-final` is the final correction branch. Independent Linux verification covered frozen `7194d6ac830453d33d4d158fbc5186c56df6bd5d` (368/368 tests, 61 files), not the release successor. See [FINAL-RELEASE-STATUS.md](FINAL-RELEASE-STATUS.md) for the exact scope and remaining gates; do not treat this branch as approved until the owner records acceptance. Hosted Actions minutes are exhausted.
 
 Local-first fictional IT and cybersecurity career puzzle game built with React, TypeScript and Vite. Thirteen assignments in seven advancement groups; progress from Intern to Junior to Senior Analyst. All systems, clients and evidence are fictional. No external APIs, runtime AI or actual cybersecurity operations.
