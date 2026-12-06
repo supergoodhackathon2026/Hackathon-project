@@ -19,7 +19,7 @@ try{
   const click=async name=>button(name).click();
   const app=async name=>page.getByRole("navigation",{name:"Applications"}).getByRole("button",{name,exact:true}).click();
   // Nested select labels may include option text in the accessible name. Scope to the actual control.
-  const change=async(label,value)=>{const control=page.getByRole("combobox",{name:new RegExp("^"+label.replace(/[.*+?^$\x7b\x7d()|[\]\\]/g,"\\const change=async(label,value)=>page.getByLabel(label,{exact:true}).selectOption(value);"))});assert.equal(await control.count(),1,"Unique control: "+label);await control.selectOption(value);assert.equal(await control.inputValue(),value,"Accepted control: "+label);};
+  const change=async(label,value)=>{const control=page.getByRole("combobox",{name:new RegExp("^"+label)});await control.waitFor();assert.equal(await control.count(),1,"Unique control: "+label);await control.selectOption(value);assert.equal(await control.inputValue(),value,"Accepted control: "+label);};
   const score=async()=>Number(await page.getByLabel("Fixture score").innerText());
   const harms=async()=>Number(await page.getByLabel("Fixture harmful operations").innerText());
   const capture=async name=>page.screenshot({path:dir+"/"+id+"-"+name+".png",fullPage:true});
