@@ -1,4 +1,6 @@
-import {ClientRecordPanel,TicketDocumentation} from "../../education/TicketDocumentation";
+import {TicketDocumentation} from "../../education/TicketDocumentation";
+import {DesktopInformation} from "../../education/DesktopInformation";
+import {patchInventoryRecords} from "../../education/desktopInformation";
 import {ToolEducation} from "../../education/Education";
 import {useState} from 'react';
 import {act,evaluate,initialState,job,secured} from './model';
@@ -13,7 +15,7 @@ export function Patching({config=job,initial=initialState(),onProgress,onComplet
  return <section className="ns-patch-console">
    <header><p className="ns-patch-kicker">Endpoint maintenance / change control</p><h1>Local business — Security rollout</h1><p>Inspect the fleet, deploy only required approved security updates, and verify every device.</p></header>
    <TicketDocumentation application="Security patching" jobId="patching-052" context={result.complete&&result.total>0?"submit":d&&s.inspected.includes(d.id)?"interpret":"investigate"} checks={{verified:result.secured,total:result.total,current:result.complete}}/>
-   <details><summary>Client record and maintenance requirements</summary><ClientRecordPanel jobId="patching-052"/></details>
+   <DesktopInformation jobId="patching-052" scope="patching-052" records={patchInventoryRecords(config)}/>
    <ToolEducation tool="patching"/>
    <div className="ns-patch-summary" aria-label="Rollout progress"><span>Verified: <strong>{result.secured}/{result.total}</strong></span><span>Score: <strong>{result.score}</strong></span><span>{practice?"Rejected deployments: ":"Penalties: "}<strong>{s.mistakes}</strong></span></div>
    <fieldset disabled={s.submitted}><legend>Device management</legend>
