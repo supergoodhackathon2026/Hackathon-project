@@ -27,18 +27,18 @@ export function Patching({config=job,initial=initialState(),onProgress,onComplet
        {d&&<section className="ns-patch-device" aria-label="Device details">
          <h2>{d.name}</h2>
          <dl><dt>Software</dt><dd>{d.software}</dd><dt>Original version</dt><dd>{d.version}</dd><dt>Installed version</dt><dd>{version}</dd><dt>Inspection</dt><dd>{s.inspected.includes(d.id)?'Completed':'Not inspected'}</dd><dt>Security verification</dt><dd>{s.verified.includes(d.id)?'Verified':'Pending'}</dd></dl>
-         <button type="button" onClick={()=>dispatch({type:'inspect',device:d.id})}>Inspect device</button>
+         <div className="ns-patch-actions"><button type="button" onClick={()=>dispatch({type:'inspect',device:d.id})}>Inspect device</button>{s.inspected.includes(d.id)&&<button type="button" onClick={()=>dispatch({type:'verify',device:d.id})}>Verify security</button>}</div>
+     <section className="ns-patch-feedback" aria-label="Latest maintenance feedback"><h3>Latest operation</h3><p role="status">{practice?s.feedback.replace("Penalty recorded.","Practice score affected."):s.feedback}</p></section>
          {s.inspected.includes(d.id)&&<>
            <section className="ns-patch-advisory"><h3>Security advisory</h3><p>{d.vulnerability}</p><p>Status: {secured(d,s)?'Secure':'Update required'}</p></section>
            <h3>Available updates</h3>
            <p className="ns-patch-note">Release approval does not guarantee that a patch is required for this endpoint. Compare its advisory and release notes before deployment.</p>
            <div className="ns-patch-releases">{d.patches.map(p=><section key={p.id}><h4>{p.version} <span className="ns-patch-release-status">{p.approved?'Approved release':'Unapproved release'}</span></h4><p>{p.note}</p><button type="button" onClick={()=>dispatch({type:'patch',device:d.id,patch:p.id})}>Deploy {p.version}</button></section>)}</div>
            <p className="ns-patch-note">{practice?"Rejected deployments reduce the practice score, not campaign funds.":"Rejected deployments record a penalty."} Successful installation still requires a separate security verification.</p>
-           <button type="button" onClick={()=>dispatch({type:'verify',device:d.id})}>Verify security</button>
          </>}
        </section>}
      </div>
-     <section className="ns-patch-feedback" aria-label="Latest maintenance feedback"><h3>Latest operation</h3><p role="status">{practice?s.feedback.replace("Penalty recorded.","Practice score affected."):s.feedback}</p></section>
+
      <div className="ns-patch-actions">{!practice&&<button type="button" disabled={s.hints>=config.hints.length} onClick={()=>dispatch({type:'hint'})}>Hint ({config.hints[s.hints]?.cost??0} credits)</button>}<button type="button" onClick={()=>dispatch({type:'submit'})}>{practice?"File practice report":"Submit job"}</button></div>
    </fieldset>
    {!practice&&config.hints.slice(0,s.hints).map((h,i)=><p key={i}>Hint {i+1}: {h.text}</p>)}
