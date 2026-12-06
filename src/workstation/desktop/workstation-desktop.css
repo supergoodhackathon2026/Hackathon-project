@@ -189,3 +189,8 @@
 .ws-desktop .wsd-layout{grid-template-columns:minmax(140px,17%) minmax(0,1fr) minmax(150px,19%)}
 @container(max-width:850px){.ws-desktop .wsd-layout{grid-template-columns:minmax(135px,21%) minmax(0,1fr)}.ws-desktop .wsd-context{padding:6px}}
 @container(max-width:540px){.ws-desktop .wsd-nav{display:flex;flex-direction:column;max-height:172px;overflow:auto}.ws-desktop .wsd-nav>.wsd-app,.ws-desktop .wsd-nav-group{width:100%}.ws-desktop .wsd-nav-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.ws-desktop .wsd-records{grid-template-columns:1fr}.ws-desktop .wsd-nav-label{grid-column:1/-1}.ws-desktop .wsd-app{min-height:40px}.ws-desktop .wsd-ticket-top{padding:6px 8px}.ws-desktop .wsd-documentation{padding:7px 8px}}
+
+/* A collapsed context column need not reserve a broad blank strip. Keep the
+   existing context list accessible, and allocate the reclaimed width to tools. */
+@container(min-width:851px){.ws-desktop .wsd-layout:has(.wsd-checks:not([open])){grid-template-columns:minmax(140px,17%) minmax(0,1fr) minmax(125px,14%)}}
+.ws-desktop .wsd-ticket-top strong{line-height:1.25}.ws-desktop .wsd-documentation summary:focus-visible,.ws-desktop .wsd-checks summary:focus-visible{outline:2px solid #bde7f8;outline-offset:2px}

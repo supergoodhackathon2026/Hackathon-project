@@ -31,3 +31,11 @@
 .edu-results [data-knowledge-level]{display:block;font-size:.7rem;color:#c1d5e0}.edu-results [data-knowledge-locked="true"]{border-left:3px solid #9eabb2}.edu-results [data-knowledge-relevant="true"]{border-left:3px solid #d4bb80}
 .training-workspace .training-guide{padding:10px 12px}.training-workspace .training-guide progress{height:7px}.training-workspace .training-message{margin:6px 0}
 @media(max-width:540px){.nsdc-page{margin:7px auto;padding:9px}.nsdc-jobs{grid-template-columns:1fr}.nsdc-page .nsr-grid{grid-template-columns:1fr}.nsdc-requirement>header{display:block}.nsdc-requirement>header span{display:block;margin-top:3px}.nsdc-job-actions button{min-height:40px}.nsdc-page-header button{min-height:40px}}
+
+/* Exact screenshot review: contract terms and assistance should not crowd the active tool. */
+.nsdc-contract{margin:4px 10px;padding:0;border:1px solid #526b79;background:#213743;color:#d7e8ef;min-width:0}
+.nsdc-contract>summary{cursor:pointer;font-size:.78rem;font-weight:650;padding:6px 8px;line-height:1.35;overflow-wrap:anywhere}
+.nsdc-contract .contract-accepted{margin:0;border:0;border-top:1px solid #526b79;border-radius:0;padding:8px 10px}
+.nsdc-assistance{margin:4px 10px;padding:5px 8px}.nsdc-attempt-mode{margin:4px 10px;font-size:.75rem;padding:4px 7px}
+.nsdc-assistance .review{margin:5px 0;padding:6px 0}.nsdc-assistance h3{font-size:1rem;margin:5px 0}
+@media(max-width:540px){.nsdc-contract,.nsdc-assistance,.nsdc-attempt-mode{margin-inline:6px}.nsdc-contract>summary{font-size:.75rem}}
