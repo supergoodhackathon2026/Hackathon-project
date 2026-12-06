@@ -8,7 +8,7 @@ import {delegationFixture} from "./delegation-fixture";
 import {availableAssistantTasks,assistantReceipt} from "./delegation";
 import {sideJobs} from "../operations/side-jobs";
 import {solutions} from "../operations/side-jobs/test-fixtures";
-import {activeTimeStatistics,describeActiveTime} from "../practice/active-time";
+import {activeTimeStatistics,describeActiveTime,activeTimeFromJournal} from "../practice/active-time";
 import {CampaignStatisticsView} from "../practice/CampaignStatisticsView";
 import {campaignStatistics} from "../practice/statistics";
 
@@ -79,4 +79,14 @@ describe("controlled Help Desk assistance and statistics",()=>{
   expect(transition(p.state,p.command("kit","submit","assignAssistantTask"))).toBe(p.state);
   expect(assistantReceipt(p.state,"kit")?.status).toBe("assigned");
  });
+});
+
+it("uses the authoritative persisted clock and never the legacy work clock",()=>{
+ const p=delegationFixture(), historical={...p.campaign,activeTimeMs:3723999};
+ const s=campaignStatistics(p.state,historical);
+ expect(s.activeCampaignTime).toBe(3723);expect(s.activeCampaignTimeCoverage).toBe("prospective");
+ expect(activeTimeFromJournal({version:5,mode:"campaign",activeTimeMs:0})).toEqual({activeTimeMs:0,coverage:"complete"});
+ expect(activeTimeFromJournal({version:5,mode:"developer",activeTimeMs:6000})).toBeNull();
+ expect(activeTimeFromJournal({version:5,mode:"campaign"})).toBeNull();
+ expect(activeTimeFromJournal({version:4,activeTimeMs:Infinity})).toBeNull();
 });
