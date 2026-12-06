@@ -197,7 +197,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
     if(!current.puzzle)return current;
     const normalPenalty=harmCost[definition!.career];
     const amount=developer||current.puzzle.mode==="recovery"?0:-Math.min(current.balance,normalPenalty);
-    return applyTransaction(current,{id:id+"/attempt/"+current.attempt+"/harm/"+scope,label:definition!.title+" · "+label,amount,...(current.economyVersion===4?{consequence:{jobId:id,attempt:current.attempt,scope,operation,affected,normalPenalty,chargedAmount:-amount,hypothetical:developer}}:{})});
+    return applyTransaction(current,{id:id+"/attempt/"+current.attempt+"/harm/"+scope,label:definition!.title+" · "+label,amount,...(current.economyVersion===4?{consequence:{jobId:id,attempt:current.attempt,scope,operation,affected,normalPenalty,chargedAmount:Math.abs(amount),hypothetical:developer}}:{})});
   }
   function settle(current:State,scored:Result):State {
     const policy = definition!.kind === "simulation" && current.simulation
