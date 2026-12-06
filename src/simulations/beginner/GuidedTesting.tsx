@@ -48,7 +48,9 @@ export function GuidedTesting({enabled,onEnabled,app,started,tasks}:Props){
  const pending=enabled?tasks(visited):[];
  const task=pending.find(t=>t.app===app)??pending[0];
  const reading=!reviewed&&!started&&(app===null||app==="Security patching");
- const description=reading?"Read Client Records and the original evidence before using the tools.":task?.text??"Review the current assignment and objective checks.";
+ const detail=task?.text??"Review the current assignment and objective checks.";
+ const prefix=targetKey.startsWith("app:")?"Open "+targetKey.slice(4)+". ":targetKey.startsWith("identity-view:")?"Open "+targetKey.slice("identity-view:".length)+". ":targetKey==="identity-account"?"Choose "+(task?.accountLabel??"the relevant account")+". ":targetKey.startsWith("evidence:")?"Select record "+targetKey.slice(9)+". ":targetKey.startsWith("process:")?"Select "+(task?.label??"the relevant process")+". ":targetKey.startsWith("patch-device:")?"Select the endpoint in Device inventory. ":targetKey.startsWith("containment:")?"Select the affected system or policy. ":targetKey==="connection-inventory"?"Expand Connection inventory. ":targetKey.endsWith("-clear")?"Clear filters to find the required record. ":targetKey==="evidence-originals"?"Open Original records. ":"";
+ const description=reading?"Read Client Records and the original evidence before using the tools.":prefix+detail;
  useEffect(()=>{
   if(!enabled)return;
   const root=panel.current?.closest<HTMLElement>(".ws-desktop,.ns-patch-console");
@@ -56,6 +58,8 @@ export function GuidedTesting({enabled,onEnabled,app,started,tasks}:Props){
   let frame=0;
   const clear=()=>{highlight.current?.removeAttribute("data-rd8-highlight");highlight.current=null;};
   const refresh=()=>{
+   const inspected=all(root,'[data-guide-key^="identity:event:"][aria-pressed="true"]')[0]?.dataset.guideKey;
+   if(inspected){const id=inspected.slice("identity:".length);setVisited(prev=>prev.has(id)?prev:new Set([...prev,id]));}
    const next=reading?keyed(root,"read-record"):task?target(root,task,app):undefined;
    if(highlight.current!==next){clear();if(next){next.setAttribute("data-rd8-highlight","true");highlight.current=next;}}
    setHasTarget(!!next);setTargetKey(next?.dataset.guideKey??next?.getAttribute("aria-label")??"");
@@ -73,7 +77,7 @@ export function GuidedTesting({enabled,onEnabled,app,started,tasks}:Props){
   observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed","aria-expanded","aria-current","disabled","hidden","open","aria-label"]});
   root.addEventListener("click",click);root.addEventListener("change",queue);
   return()=>{observer.disconnect();root.removeEventListener("click",click);root.removeEventListener("change",queue);cancelAnimationFrame(frame);clear();};
- },[enabled,app,reading,task?.app,task?.kind,task?.key,task?.value,task?.action,task?.account,task?.view,task?.label]);
+ },[enabled,app,reading,task?.app,task?.kind,task?.key,task?.value,task?.action,task?.account,task?.view,task?.label,task?.accountLabel]);
  return <section ref={panel} className="rd8-guided" aria-label="Guided Testing">
   <label><input type="checkbox" checked={enabled} onChange={e=>onEnabled(e.target.checked)}/> Guided Testing (Developer Mode only)</label>
   {enabled&&<><p role="status" aria-live="polite" data-next-task={reading?"read-record":task?.key??""} data-next-control={targetKey} data-next-value={task?.value??""} data-next-account={task?.account??""}><strong>Next useful action:</strong> {description}{!hasTarget?" Open the relevant tool or clear filters to locate the control.":""}</p>
