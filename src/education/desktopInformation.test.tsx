@@ -5,6 +5,7 @@ import {evidenceFor,identityConfig} from "../operations/scenarios";
 import {job as patchJob} from "../simulations/patching/model";
 import {initialEvidenceState} from "../simulations/incident-response/evidence";
 import {originalRecordsFor,ownerNotesFor,requiredOwnerNotes,patchInventoryRecords,expandedFor,changeExpansion} from "./desktop-records";
+import {clientRecordFor,revisedClientRecords} from "./clientRecords";
 import {DesktopInformation} from "./DesktopInformation";
 import {knowledgeFor,libraryResults,validateKnowledgeCoverage} from "./progression";
 import {KnowledgeLibrary} from "./Education";
@@ -44,6 +45,16 @@ describe("consolidated Desktop",()=>{
   expect(expandedFor(all,"nd-014/2",records)).toEqual([]);
   expect(expandedFor(all,"network-021/1",records)).toEqual([]);
   expect(initial.ids).toEqual([]);
+ });
+ it("selects revised client facts only for an explicit validated scenario version",()=>{
+  expect(Object.keys(revisedClientRecords).sort()).toEqual(["side-app-dependency","side-basic-connectivity","side-network-outage"]);
+  for(const id of Object.keys(revisedClientRecords)){
+   expect(clientRecordFor(id,{},1)).toEqual(clientRecordFor(id));
+   expect(clientRecordFor(id,{},2)).toEqual(revisedClientRecords[id]);
+   expect(clientRecordFor(id,{},1)).not.toEqual(revisedClientRecords[id]);
+   expect(renderToStaticMarkup(<DesktopInformation jobId={id} scenarioVersion={2} records={[]} scope={id+"/2"}/>)).toContain(revisedClientRecords[id].problem);
+  }
+  expect(clientRecordFor("nd-014",{},2)).toEqual(clientRecordFor("nd-014"));
  });
  it("uses the authoritative mode projection without persisting or leaking Developer Mode access",()=>{
   const p=emptyPuzzle(),before=structuredClone(p),normal=knowledgeFor(p,"nd-014","campaign"),sandbox=knowledgeFor(p,"nd-014","developer");
