@@ -4,6 +4,7 @@ import {JobDebrief,historyForReport,reportKey} from "./debrief";
 import {usePreferences} from "./preferences";
 import {knowledgeFor} from "./education/progression";
 import {EducationProvider,KnowledgeLibrary} from "./education/Education";
+import {ReadingSession} from "./education/reading-session";
 import {changeEducation,type EducationAction} from "./education/preferences";
 import {TrainingEntryContext,TrainingEntry,TrainingRoute} from "./simulations/training/TrainingRoute";
 import {PracticeCenter} from "./practice/PracticeCenter";
@@ -131,7 +132,9 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
           </p>
         )}
         {settingsOpen&&<PlayerSettings mode={mode} preferences={preferences} onChange={changePreferences} warning={preferencesWarning} hasCampaign={!!campaign} exportSave={exportSave} backupToken={backupToken} importSave={importSave} onClose={()=>setSettingsOpen(false)} onImported={()=>{setImportEpoch(i=>i+1);setCareerPage(null);setReportSelection(null);setApplicationRoute({scope:"",id:null});setConfirm(false);setContractNotice("");setScreen("menu");setSettingsOpen(false);}}/>}
-        {libraryOpen&&<KnowledgeLibrary onClose={()=>setLibraryOpen(false)}/>}
+        <ReadingSession scope={[campaign?.id??"",mode,state?.activeJobId??"",state?.attempt??0,state?.scenarioVersion??1,importEpoch].join("/")}>
+          {libraryOpen&&<KnowledgeLibrary readingKey="global" onClose={()=>setLibraryOpen(false)}/>}
+        </ReadingSession>
         {training&&<TrainingRoute restart={training.restart} onExit={()=>setTraining(null)} careerLabel={campaign?"Continue career":"Begin career"} onBeginCareer={()=>{setTraining(null);if(campaign)setScreen(state?.status==="active"?"case":"dashboard");else restart();}} onReturnToMenu={()=>{setTraining(null);setScreen("menu");}}/>}
         {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} initialTab={state.puzzle?"statistics":"practice"} onExit={()=>setPracticeOpen(false)} onReviewReport={(id,attempt)=>{setPracticeOpen(false);openReport(id,attempt);}}/>}
         {careerPage==="map"&&map&&<CareerMapView developer={developer} entries={map} busy={mapBusy} notice={mapNotice} titleFor={id=>displayMapTitle(id,x=>economy.findJob(x)?.title)} onSelect={id=>void chooseMapJob(id)} onRecovery={id=>void recoverMapJob(id)} onResume={()=>{setScreen("case");setCareerPage(null);}} onReport={id=>{openReport(id);setCareerPage(null);}} onClose={()=>setCareerPage(null)}/>}
