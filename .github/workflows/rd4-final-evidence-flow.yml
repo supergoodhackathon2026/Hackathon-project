@@ -12,22 +12,34 @@ jobs:
       fail-fast: false
       matrix:
         route: [main, side, side-v1, sandbox]
+        phase: [after]
+        include:
+          - route: sandbox
+            phase: before
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
           cache: npm
+      - name: Prepare exact original application for before measurements
+        if: matrix.phase == 'before'
+        run: |
+          git show HEAD:scripts/puzzle-campaign-browser.mjs > "$RUNNER_TEMP/rd4-campaign.mjs"
+          git show HEAD:scripts/rd4-evidence-flow-audit.mjs > "$RUNNER_TEMP/rd4-audit.mjs"
+          git checkout --detach d462ea30182b6274bdb2f54ae25201a7786f0a4b
+          cp "$RUNNER_TEMP/rd4-campaign.mjs" scripts/puzzle-campaign-browser.mjs
+          cp "$RUNNER_TEMP/rd4-audit.mjs" scripts/rd4-evidence-flow-audit.mjs
       - run: npm ci
       - run: npm test
-        if: matrix.route == 'main'
+        if: matrix.route == 'main' && matrix.phase == 'after'
       - run: npm run build
       - run: npm install --prefix "$RUNNER_TEMP/rd4-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
       - run: node "$RUNNER_TEMP/rd4-browser/node_modules/playwright/cli.js" install --with-deps chromium
-      - run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd4-browser/node_modules/playwright/index.mjs" RD4_FLOW_PHASE=after node scripts/puzzle-campaign-browser.mjs ${{ matrix.route }}
+      - run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd4-browser/node_modules/playwright/index.mjs" RD4_FLOW_PHASE=${{ matrix.phase }} node scripts/puzzle-campaign-browser.mjs ${{ matrix.route }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rd4-flow-${{ matrix.route }}
+          name: rd4-flow-${{ matrix.phase }}-${{ matrix.route }}
           path: puzzle-integrated-${{ matrix.route }}/
           if-no-files-found: warn
