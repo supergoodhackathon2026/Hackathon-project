@@ -35,10 +35,10 @@ export function IncidentTimeline({records,evidence,timeline,onAction,onReorder,p
   const selectedRecord=records.find(r=>r.id===selected&&evidence.preserved.some(p=>p.id===r.id));
   const recordFor=(id:string)=>records.find(r=>r.id===id);
   return <section className="ir-evidence ir-timeline" aria-label="Incident timeline">
-    <header><h2>Incident timeline</h2><p>Compare timestamps and shared session, device or request identifiers. Arrange the events yourself; the chronology is not automatically sorted.</p></header>
+    <header><h2>Incident timeline</h2><p>Compare timestamps and identifiers. Append preserved records, then arrange them yourself.</p></header>
     <ToolEducation tool="timeline"/>
     <div className="ir-split">
-      <section aria-label="Preserved record queue"><h3>Preserved records</h3>
+      <section aria-label="Preserved record queue"><h3>Preserved records <small>({available.length} not placed)</small></h3>
         {!available.length&&<p>{evidence.preserved.length?"All preserved records are on the timeline. Remove an event to return it here.":"Preserve snapshots in the evidence vault to begin."}</p>}
         <div className="ir-records">{available.map(({id})=>{const r=recordFor(id);return <article key={id} className="ir-event">
           <button type="button" aria-pressed={selected===id} onClick={()=>setSelected(id)}>{r?.time??"Unknown time"} UTC · {id} · {r?.title??"Missing record"}</button>
@@ -46,9 +46,9 @@ export function IncidentTimeline({records,evidence,timeline,onAction,onReorder,p
           <button type="button" disabled={pending||!r} onClick={()=>{setSelected(id);onAction({tool:"timeline",record:id,add:true});}}>Append {id}</button>
         </article>})}</div>
       </section>
-      <section aria-label="Reconstructed chronology"><h3>Reconstructed chronology</h3>
+      <section aria-label="Reconstructed chronology"><h3>Reconstructed chronology <small>({timeline.length} placed)</small></h3><p className="ir-order-note">Your selected order — not automatically sorted.</p>
         {!timeline.length&&<p>No events added. Select preserved evidence to build a chronology.</p>}
-        <ol className="ir-chronology">{timeline.map((id,i)=>{const r=recordFor(id);return <li key={id} className="ir-event" data-record-id={id}>
+        <ol className="ir-chronology">{timeline.map((id,i)=>{const r=recordFor(id);return <li key={id} className="ir-event" data-selected={selected===id} data-record-id={id}>
           <button type="button" aria-pressed={selected===id} onClick={()=>setSelected(id)}>{r?.time??"Unknown time"} UTC · {id} · {r?.title??"Missing record"}</button>
           <small>{r?.source??"Unknown source"}</small>
           <div className="ir-controls">
