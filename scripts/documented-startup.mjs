@@ -22,7 +22,7 @@ try{
    await page.locator(".wsd-app").filter({has:page.getByText("Identity desk",{exact:true})}).click();
    await page.getByRole("button",{name:"Authentication logs",exact:true}).waitFor();
    const journal=await page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
-   assert.deepEqual([journal.version,journal.economyVersion,journal.rulesVersion],[4,3,2]);
+   assert.deepEqual([journal.version,journal.economyVersion,journal.rulesVersion,journal.mode],[5,4,2,"campaign"]);
    assert.equal(journal.events.find(e=>e.type==="acceptContract")?.jobId,"nd-014");
    assert.deepEqual(errors,[]);
    await page.close();

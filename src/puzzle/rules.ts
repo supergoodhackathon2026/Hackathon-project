@@ -47,7 +47,7 @@ export const exhausted=(p:PuzzleProgress,id:string):boolean=>{
 };
 const open=(c:PuzzleContext)=>c.balance>0&&!puzzleComplete(c.puzzle)&&c.status!=="active";
 export function canStartPaid(c:PuzzleContext,id:string):boolean{
- return c.mode==="developer"?!!requirementFor(id)&&c.status!=="active":open(c)&&unlocked(c.puzzle,id)&&!c.puzzle.paid[id];
+ return c.mode==="developer"?!!requirementFor(id)&&(c.status!=="active"||c.activeJobId!==id):open(c)&&unlocked(c.puzzle,id)&&!c.puzzle.paid[id];
 }
 export function canStartRecovery(c:PuzzleContext,id:string):boolean{
  return c.mode!=="developer"&&open(c)&&unlocked(c.puzzle,id)&&exhausted(c.puzzle,id);
