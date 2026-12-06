@@ -1,5 +1,5 @@
 import {useState} from "react";
-import {IdentityDesk} from "../../simulations/identity/IdentityDesk";
+import {IdentityDesk,type IdentityInteractionMemory} from "../../simulations/identity/IdentityDesk";
 import {NetworkTopologyView} from "../../simulations/network/NetworkTopologyView";
 import {EvidenceWorkstation} from "../../simulations/incident-response";
 import {SystemAdminWorkspace} from "../../simulations/system-admin/SystemAdminWorkspace";
@@ -9,14 +9,14 @@ import {sideJobFor} from "./index";
 import {sideReportReview,type SideReportHistory} from "./report-history";
 import "./side-jobs.css";
 
-export type SideToolProps={session:Session;applicationId:string;onAction:(op:Operation)=>void;disabled?:boolean};
-export function SideJobTool({session,applicationId,onAction,disabled=false}:SideToolProps){
+export type SideToolProps={session:Session;applicationId:string;onAction:(op:Operation)=>void;disabled?:boolean;identityInteraction?:IdentityInteractionMemory};
+export function SideJobTool({session,applicationId,onAction,disabled=false,identityInteraction}:SideToolProps){
  const j=sideJobFor(session.jobId,session.scenarioVersion),s=session.state;
  if(!j)return null;
  const action=(op:Operation)=>{if(!disabled)onAction(op);};
  if(applicationId==="Client records")return <section className="side-tool"><h2>{j.company}</h2><p>{j.ticket.briefing}</p><h3>Requirements</h3><ul>{j.ticket.requirements.map(r=><li key={r}>{r}</li>)}</ul><h3>Constraints</h3><ul>{j.ticket.constraints.map(r=><li key={r}>{r}</li>)}</ul><h3>How to investigate</h3><p>Read the records below, review the starred general documentation, and inspect the available tools: {j.tools.join(", ")}. Collect and preserve relevant records, correct the configuration, then verify the result.</p><h3>Client records</h3>{j.records.map(r=><details key={r.id}><summary>{r.time} · {r.source} · {r.title}</summary><p>{r.detail}</p></details>)}</section>;
  if(applicationId==="Documentation")return <section className="side-tool"><h2>Relevant documentation</h2><p>General references for this assignment; no answer key.</p>{j.documentation.map(d=><details key={d.title}><summary>★ {d.title}</summary><p>{d.text}</p></details>)}</section>;
- if(applicationId==="Identity desk"&&j.identity&&s.identity)return <IdentityDesk config={j.identity} state={s.identity} feedback={s.message} disabled={disabled} onAction={a=>action({tool:"Identity desk",action:a})}/>;
+ if(applicationId==="Identity desk"&&j.identity&&s.identity)return <IdentityDesk interactionMemory={identityInteraction} config={j.identity} state={s.identity} feedback={s.message} disabled={disabled} onAction={a=>action({tool:"Identity desk",action:a})}/>;
  if(applicationId==="Network map"&&j.topology)return <NetworkTopologyView topology={j.topology} state={s.network} traffic={j.probes?.(s)} effectiveZones={j.id==="side-basic-connectivity"&&Object.hasOwn(s.settings,"port")?{reception:s.settings.port==="Office"?"business":"guest"}:undefined} isolatedDevices={j.id==="side-network-outage"&&s.settings.uplink==="Isolated"?["diagnostics"]:[]} deviceStatus={j.topology.id==="maple-label-workshop-v2"?{"label-station":s.settings.link==="Enabled"?"Wired link enabled":"Wired link disabled"}:j.topology.id==="ridgeway-failover-v2"?{"primary-router":"Primary circuit unavailable","reserve-router":"Reserve circuit available","remote-desk":"Outbound: "+s.settings.outbound,"core-gateway":"Return route: "+s.settings.returnRoute}:undefined} onAction={a=>action({tool:"Network map",action:a})}/>;
  if(applicationId==="Evidence vault")return <EvidenceWorkstation records={j.records} state={s.evidence} disabled={disabled} onAction={a=>action({tool:"Evidence vault",action:a})}/>;
  if(applicationId==="Process manager"&&j.systemCatalog)return <SystemAdminWorkspace catalog={j.systemCatalog} state={s.system} onAction={a=>action({tool:"Process manager",action:a})}/>;

@@ -52,3 +52,6 @@
 /* RD8: use full available tool-panel width for prose. */
 .identity-desk .identity-panel .identity-explanation,.identity-desk .identity-panel>p,.identity-desk .identity-event>p,.identity-desk .identity-session>p,.identity-desk .identity-help dd{display:block;inline-size:100%;max-inline-size:none;max-width:none;min-width:0;box-sizing:border-box;white-space:normal;overflow-wrap:break-word}
 .identity-session-summary{min-width:0;margin:10px 0;padding:8px;border:1px solid #516873;border-radius:4px}.identity-session-summary .identity-facts{margin:6px 0}.identity-session-summary p{margin:6px 0 0}
+
+/* Retain the local record/control flow without changing shared monitor dimensions. */
+.identity-desk :is(.identity-panel,.identity-event,.identity-session,.identity-help,.identity-access) :is(p,dd){max-inline-size:none;min-inline-size:0;overflow-wrap:break-word}.identity-desk .identity-panel>p,.identity-desk .identity-panel .identity-explanation,.identity-desk .identity-event>p,.identity-desk .identity-help dd{inline-size:100%;box-sizing:border-box}.identity-desk .identity-controls>button{max-inline-size:100%}.identity-desk .identity-session-grid>*{min-inline-size:0}
