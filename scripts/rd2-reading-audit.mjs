@@ -76,6 +76,7 @@ try {
  async function networkContext(id,deviceName){
   await app("Network map");await click("Device list");await click("Inspect "+deviceName);
   const map=page.locator(".ns-topology"),first=map.locator(".ns-traffic-buttons button").first();
+  await map.getByRole("button",{name:"Inspect "+deviceName,exact:true,pressed:true}).waitFor();
   const journal=progress(await saved());await first.click();const selected=await first.innerText();
   await app("Desktop");await app("Network map");
   assert.equal(await map.getByRole("button",{name:"Device list",exact:true}).getAttribute("aria-pressed"),"true");
