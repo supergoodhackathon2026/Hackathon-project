@@ -1,19 +1,22 @@
 import type { AutomaticReport, Evaluation, SimulationSession } from "../simulations/contract";
-import { applyIdentity, initialIdentity, type IdentityAction } from "../simulations/identity/model";
-import { initialTopologyState, inspectTopology, type TopologyAction } from "../simulations/network/topology";
-import { initialEvidenceState, applyEvidenceAction, type EvidenceAction } from "../simulations/incident-response/evidence";
-import { createSystemState, applyProcessAction, processStatuses, type ProcessAction } from "../simulations/system-admin/model";
-import { scenarios, identityConfig, evidenceFor, topologyFor, automationCatalog } from "./scenarios";
+import { applyIdentity, initialIdentity, type IdentityAction, type IdentityState } from "../simulations/identity/model";
+import { initialTopologyState, inspectTopology, type TopologyAction, type TopologyState } from "../simulations/network/topology";
+import { initialEvidenceState, applyEvidenceAction, type EvidenceAction, type EvidenceState } from "../simulations/incident-response/evidence";
+import { createSystemState, applyProcessAction, processStatuses, type ProcessAction, type SystemState } from "../simulations/system-admin/model";
+import { scenarios, identityConfig, evidenceFor, topologyFor, automationCatalog, systemCatalogFor } from "./scenarios";
+
+import {sideJobFor} from "./side-jobs";
 
 export type ObjectiveVerificationStatus = "unverified" | "verified" | "attention" | "invalidated";
 type ObjectiveSnapshot = { signature:string; passed:boolean; invalidated:boolean };
 type VerificationHistory = { attempt:number; objectives:Record<string,ObjectiveSnapshot> };
-function initialProgress(id:string) {
+type OperationState={settings:Record<string,string>;identity:IdentityState|null;evidence:EvidenceState;network:TopologyState;system:SystemState;timeline:string[];verified:boolean;verification:VerificationHistory|null;message:string};
+function initialProgress(id:string):OperationState {
   const config=scenarios[id];
   return {
     settings:Object.fromEntries(Object.entries(config.settings).map(([key,s])=>[key,s.initial])),
     identity:config.tools.includes("Identity desk")?initialIdentity(identityConfig(id)):null,
-    evidence:initialEvidenceState(),network:initialTopologyState(),system:createSystemState(),
+    evidence:initialEvidenceState(),network:initialTopologyState(),system:sideJobFor(id)?.initialSuspended?{version:1,suspended:[...sideJobFor(id)!.initialSuspended!]}:createSystemState(),
     timeline:[] as string[], verified:false, verification:null as VerificationHistory|null, message:"Review the client requirements, then inspect the systems."
   };
 }
@@ -63,7 +66,7 @@ export function perform(session:Session,op:Operation):Session {
         updated={...s,evidence,message:"Evidence notebook updated."};break;
       }
       case "Process manager":{
-        const result=applyProcessAction(automationCatalog,s.system,op.action);
+        const result=applyProcessAction(systemCatalogFor(id),s.system,op.action);
         if(!result.ok || JSON.stringify(result.state)===JSON.stringify(s.system))return session;
         updated={...s,system:result.state,message:"Service dependencies recalculated."};break;
       }
@@ -90,6 +93,8 @@ export function perform(session:Session,op:Operation):Session {
 // Do not include navigation/feedback/inspection unrelated to this objective.
 function objectiveChecks(session:Session) {
   const {jobId:id,state:s}=session,p=s.settings,owner=s.identity?.accounts[0];
+  const side=sideJobFor(id);
+  if(side)return side.checks(s).map(c=>({id:id+"/"+c.key,feedback:c.label,achieved:c.passed,signature:c.signature}));
   const checks:{id:string;feedback:string;achieved:boolean;signature:string}[]=[];
   const check=(feedback:string,achieved:boolean,...values:unknown[])=>{
     checks.push({id:id+"/"+checks.length,feedback,achieved,signature:JSON.stringify(values)});
@@ -168,6 +173,9 @@ export function automaticReport(session:Session):AutomaticReport {
   if(s.identity)details.push("Revoked sessions: "+(s.identity.sessions.filter(r=>!r.active).map(r=>r.id).join(", ")||"none")+".");
   if(s.system.suspended.length)details.push("Suspended processes: "+s.system.suspended.join(", ")+".");
   for(const [key,field] of Object.entries(scenarios[session.jobId].settings))details.push(field.label+": "+s.settings[key]+".");
+  const side=sideJobFor(session.jobId);
+  if(side&&s.identity)details.push("Account status: "+s.identity.accounts.map(a=>a.id+" "+(a.enabled?"enabled":"disabled")+", recovery "+a.recoveryId).join("; ")+".");
+  if(side?.systemCatalog)details.push("Service status: "+Object.entries(processStatuses(side.systemCatalog,s.system)).map(([k,v])=>k+" "+v).join("; ")+".");
   return {summary:details.join(" "),objectives,strengths:objectives.filter(o=>o.achieved).map(o=>o.feedback),
     improvements:objectives.filter(o=>!o.achieved).map(o=>o.feedback)};
 }
