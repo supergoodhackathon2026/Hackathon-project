@@ -1,18 +1,19 @@
 # Help Desk — player and local demonstration guide
 
-> **Independent verification candidate:** `integration/help-desk-final-testing` is intended for the separate Work verification session, not a fully verified release. Pin the exact commit and tree from the RD9 handoff; do not merge or deploy. The previous verified #136 branch remains immutable. Hosted minutes are exhausted; execute local checks in [FINAL-POLISH-VERIFICATION.md](FINAL-POLISH-VERIFICATION.md).
+> **Release candidate:** `release/help-desk-final` is the final correction branch. Independent Linux verification covered frozen `7194d6ac830453d33d4d158fbc5186c56df6bd5d` (368/368 tests, 61 files), not the release successor. See [FINAL-RELEASE-STATUS.md](FINAL-RELEASE-STATUS.md) for the exact scope and remaining gates; do not treat this branch as approved until the owner records acceptance. Hosted Actions minutes are exhausted.
 
-Use the exact frozen candidate SHA in the cumulative review PR, not a moving branch. See [TEAMMATE_PROMPT.md](TEAMMATE_PROMPT.md) for first install and safe update. Node 22.12+ in the Node 22 series, Git, and a modern browser. Windows PowerShell:
+Use the exact release candidate SHA in the release handoff (or the accepted main SHA after merge), not an unpinned moving branch. See [TEAMMATE_PROMPT.md](TEAMMATE_PROMPT.md) for first install and safe update. Node 22.12+ in the Node 22 series, Git, and a modern browser. Windows PowerShell:
 
 ```powershell
 node --version
 npm.cmd ci
 npm.cmd test
+npm.cmd run test:runtime-notices
 npm.cmd run build
 npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Open http://127.0.0.1:4173. Development: `npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort` (stop preview first). On Linux use npm. Install dependencies while online; after loading the game runs locally. Keep the server running, use the exact original hostname and port for existing saves, and never clear a valuable save. Ctrl+C stops a server. No keys, live network security operations or runtime AI.
+Open http://127.0.0.1:4173. Development: `npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort` (stop preview first). On Linux use npm. Install dependencies while online; after loading the game runs locally. Keep the server running, use the exact original hostname and port for existing saves, and never clear a valuable save. Ctrl+C stops a server. No keys, live network security operations or runtime AI. Keep `dist/THIRD-PARTY-NOTICES.txt` in the standalone distribution produced by `npm run build`.
 
 ## Starting a fresh career
 
@@ -40,8 +41,8 @@ Visit Office management, Return to workstation, Expand computer and the dedicate
 
 Open Settings & saves, Export Save, and store the JSON safely. Import Save validates the complete journal and previews before confirmed replacement. Cancel/rejection preserves the existing journal. Preferences are separate. Local storage is tied to browser profile, scheme, hostname and port. A missing local server or offline cold reload is not supported. No cloud save.
 
-Run the spoiler-free checklist in [TEAMMATE_PROMPT.md](TEAMMATE_PROMPT.md). Actual human timing and difficulty remain owner testing tasks. See the cumulative review PR for exact-head workflows, screenshots and known limitations. All gameplay is fictional and deterministic.
+Run the spoiler-free checklist in [TEAMMATE_PROMPT.md](TEAMMATE_PROMPT.md). Actual human timing and difficulty remain owner testing tasks. See [FINAL-RELEASE-STATUS.md](FINAL-RELEASE-STATUS.md) for independently observed Linux results at the frozen predecessor, release-successor limitations and owner acceptance requirements. All gameplay is fictional and deterministic.
 
 ## Developer Mode and active campaign time
 
-Developer Mode is a separate local sandbox from the main menu. It unlocks all 13 assignments, knowledge and career features; hires, hints and cosmetic purchases cost $0. Real changes still affect simulated systems and produce hypothetical penalty receipts. Use Restart assignment to reset an attempt or Reset sandbox to clear sandbox progression. Exit Developer Mode returns to the normal menu. Sandbox saves use a separate slot and cross-mode imports are rejected. Neither mode modifies the other. Foreground normal-campaign time is tracked in five-second checkpoints, excludes training, Developer Mode, hidden/unfocused tabs and 60+ seconds without interaction, and discards sleep gaps. Older saves begin prospective timing only. Tracking requires Web Locks; up to one uncommitted checkpoint can be lost on abrupt exit.
+Developer Mode is a separate local sandbox from the main menu. It unlocks all 13 assignments, knowledge and career features, projects all 13 achievements as sandbox-complete and keeps reputation at 100; optional Guided Testing points to real controls without doing the work for you; hires, hints and cosmetic purchases cost $0. Real changes still affect simulated systems and produce hypothetical penalty receipts. Use Restart assignment to reset an attempt or Reset sandbox to clear sandbox progression. Exit Developer Mode returns to the normal menu. Sandbox saves use a separate slot and cross-mode imports are rejected. Neither mode modifies the other. Foreground normal-campaign time is tracked in five-second checkpoints, excludes training, Developer Mode, hidden/unfocused tabs and 60+ seconds without interaction, and discards sleep gaps. Older saves begin prospective timing only. Tracking requires Web Locks; up to one uncommitted checkpoint can be lost on abrupt exit.

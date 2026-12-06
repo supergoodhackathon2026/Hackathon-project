@@ -83,7 +83,7 @@ try{
    await disclose("Request Assistance (2 hired)");
    await worker().getByLabel("Choose task").selectOption(id);
    await worker().getByRole("button",{name:"Assign and perform: "+label,exact:true}).click();
-   await worker().getByText("Recorded work result",{exact:true}).waitFor();
+   await worker().getByText("Recorded work result:",{exact:true}).waitFor();
    assert.equal((await state(dev)).balance,200);
    assert.equal((await state(dev)).operations?.state.verified??false,false);
   };

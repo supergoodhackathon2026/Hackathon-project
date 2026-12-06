@@ -1,4 +1,6 @@
-# Final polish — independent Work verification handoff
+# Final polish — historical independent verification handoff and local regression commands
+
+WRV1 subsequently completed the frozen predecessor's Linux verification (368/368, 61 test files). The environment failure below is RD9's earlier integration-session limitation, not WRV1's result. For current release disposition and successor-specific results use [FINAL-RELEASE-STATUS.md](FINAL-RELEASE-STATUS.md).
 
 Status: **NO-GO for release or manual acceptance; integrated verification candidate only.** Prior verified baseline PR #136 d462ea30182b6274bdb2f54ae25201a7786f0a4b. Last verified RD9 pre-merge checkpoint 8a38a41023aaec7c06d95d4d78b8f94695634618; 47635106325 / 47635106408 / 47635106310, 14 jobs passed (owner-provided record). These results do not transfer to the combined tree. RD8 restored tree 8ca2d6d9e21f20e27b9f58fe2a2d8918218d0b82 matches previously tested ff3461c41d7a69192ed8adf63d2068f6bdca5859. Final candidate manifest:
 
@@ -13,7 +15,7 @@ Status: **NO-GO for release or manual acceptance; integrated verification candid
 RD9 reconciled reading/evidence cache, per-tool scroll and physical screen boundaries, v5 atomic assign+execute and historical v4 explicit controls, retained actual recognition/reputation, versioned guided targets, original scenarios and economy. Candidate browser assertions adjusted for the live single-click controls. RD4 process binding renamed and comparison checkout fetch-depth corrected. RD5 startup diagnostic and configurable port added; actual startup remains unverified. No disposable source overlay needed. No hosted reruns requested; skip-ci on final integration push. Do not run Actions; owner's minutes exhausted.
 
 ## Actual local environment result
-Node v22.16.0; npm 10.9.2. git ls-remote https://github.com/supergoodhackathon2026/Hackathon-project.git HEAD failed exit 128: Could not resolve host: github.com. No local checkout, npm ci, tests, typecheck, build, browser screenshots or interaction measurements could be produced. Connector source/ancestry checks are not execution. Do not infer combined test counts or successful runs.
+Node v22.16.0; npm 10.9.2. git ls-remote https://github.com/supergoodhackathon2026/Hackathon-project.git HEAD failed exit 128: Could not resolve host: github.com. No local checkout, npm ci, tests, typecheck, build, browser screenshots or interaction measurements could be produced. Connector source/ancestry checks are not execution. Do not infer test counts or successful runs for a changed successor; WRV1's later 368/368 result applies only to the exact frozen predecessor.
 
 ## Work verification instructions
 Use an authorized local clone with Node 22.12+ in 22 series. Pin final SHA supplied in handoff. Save console logs and exit status for every command; keep generated evidence outside tracked files. No new features, no main/frozen branch edits or hosted runs. Use separate checkout/worktree for original baseline d462ea30182b6274bdb2f54ae25201a7786f0a4b; verify it exists using git cat-file -t before comparison. Compare source trees and verify protected Description.md SHA e775c67524496200bf6fd561fee361a9e222d2da.
@@ -26,6 +28,7 @@ git rev-parse HEAD:Description.md
 npm ci
 node scripts/check-module-case.mjs
 npm test
+npm run test:runtime-notices
 npx --no-install tsc --noEmit
 npm run build
 npm run dev -- --host 127.0.0.1 --port 5173 --strictPort
@@ -50,7 +53,7 @@ node scripts/rd8-guided-browser.mjs 1
 node scripts/rd8-guided-browser.mjs 2
 node scripts/rd8-guided-browser.mjs audit
 BEGINNER_GUIDANCE_MOUNT=1 node scripts/training-browser.mjs
-node scripts/training-completion-mount.mjs
+node scripts/training-completion-mount.mjs --test-only
 node scripts/hands-on-browser.mjs
 node scripts/rd6-declutter-browser.mjs
 node scripts/player-settings-browser.mjs
