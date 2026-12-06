@@ -2,6 +2,8 @@ import {sideJobFor} from "./side-jobs";
 import {SideJobTool} from "./side-jobs/SideJobTool";
 import {findCampaignJob} from "../jobs";
 import {useState,useRef,useEffect} from "react";
+import {InvestigationContext,useInvestigationView} from "../simulations/incident-response/InvestigationContext";
+import type {RecordExpansion} from "../education/desktop-records";
 import type {State,Action} from "../game";
 import {money,findJob} from "../game";
 import {IdentityDesk} from "../simulations/identity/IdentityDesk";
@@ -24,7 +26,13 @@ import {applicationDescriptions} from "./clientBriefings";
 import {policyFor,priceOfHint} from "../economy/policy";
 import {filingPreview} from "./orientation";
 
-export function OperationsDesk({state,act,readCurrent,activeApplicationId,onApplicationChange,practice=false,interactiveTutorial=true}:{interactiveTutorial?:boolean;practice?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
+type OperationsDeskProps={interactiveTutorial?:boolean;practice?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void};
+export function OperationsDesk(props:OperationsDeskProps){
+  const session=props.state.operations!;
+  const scope=[props.readCurrent()?.campaignId??"practice",props.state.mode??"campaign",session.jobId,props.state.attempt,session.scenarioVersion??1].join("/");
+  return <InvestigationContext key={scope}><OperationsDeskSurface {...props}/></InvestigationContext>;
+}
+function OperationsDeskSurface({state,act,readCurrent,activeApplicationId,onApplicationChange,practice=false,interactiveTutorial=true}:OperationsDeskProps) {
   const session=state.operations!, id=session.jobId, version=session.scenarioVersion??1,c=scenarioFor(id,version), job=findCampaignJob(id,state.rulesVersion)!,side=sideJobFor(id,version);
   const app=activeApplicationId==="Client records"?null:activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
@@ -76,7 +84,9 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   const incident=id==="breach-047"||id==="university-061";
   const records=evidenceFor(id,version);
   const identity=s.identity?identityConfig(id,version):undefined;
-  const information=<DesktopInformation jobId={id} title={job.title} scenarioVersion={version} scope={id+"/"+state.attempt+"/"+version} records={originalRecordsFor(records,identity)} ownerNotes={ownerNotesFor(id,identity)}/>;
+  const desktopScope=id+"/"+state.attempt+"/"+version;
+  const [recordExpansion,setRecordExpansion]=useInvestigationView<RecordExpansion>("desktop-expansion",{scope:desktopScope,ids:[]});
+  const information=<DesktopInformation jobId={id} title={job.title} scenarioVersion={version} scope={desktopScope} expansion={recordExpansion} onExpansionChange={setRecordExpansion} records={originalRecordsFor(records,identity)} ownerNotes={ownerNotesFor(id,identity)}/>;
   const inheritedKnowledge=useKnowledge();
   const networkId=isNetworkJob(id)?id:null;
   const topology=networkId?topologyFor(networkId,version):null;
@@ -96,7 +106,7 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
     {side&&app&&side.tools.includes(app)&&<SideJobTool session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
     {!side&&<>
     {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id,version)} state={s.identity} feedback={s.message} onAction={action=>edit({tool:"Identity desk",action})}/>}
-    {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
+    {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} disabled={pending} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
     {app==="Network map"&&networkId&&map&&<NetworkTopologyView topology={map} state={s.network}
       traffic={probesFor(networkId,map,s.settings)}
       deviceStatus={statusFor(networkId,map,s.settings)}
