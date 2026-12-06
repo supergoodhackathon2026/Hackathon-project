@@ -1,4 +1,4 @@
-import {sideScenarios,sideJobFor} from "./side-jobs";
+import {sideScenarios,sideJobFor,type ScenarioVersion} from "./side-jobs";
 import { findJob } from "../jobs";
 import { validateIdentityConfig, type IdentityConfig } from "../simulations/identity/model";
 import { cedarGroveTopology } from "../simulations/network/fixture";
@@ -74,14 +74,15 @@ export const scenarios: Record<string,Scenario> = {
     "Suspend the outbound worker only, deny G-41, quarantine the queue, set Human review, and leave the scheduler, indexer and draft worker running. Verify and file."
   ]},
 };
-export function identityConfig(id:string):IdentityConfig {
-  const side=sideJobFor(id);if(side?.identity)return side.identity;
+export const scenarioFor=(id:string,version:ScenarioVersion=1):Scenario=>sideJobFor(id,version)??scenarios[id];
+export function identityConfig(id:string,version:ScenarioVersion=1):IdentityConfig {
+  const side=sideJobFor(id,version);if(side?.identity)return side.identity;
   const privateMail=id==="personal-033";
   const name=privateMail?"Avery / Personal mail":"Morgan Vale / Route planning";
   const user=privateMail?"Avery":"Morgan";
   const session=privateMail?"Lost tablet":"Unfamiliar tablet";
   return validateIdentityConfig({id,title:privateMail?"Personal account review":"Northline authentication desk",
-    briefing:scenarios[id].brief,
+    briefing:scenarioFor(id,version).brief,
     accounts:[{id:"owner",label:name,role:privateMail?"Mailbox owner":"Planner",notes:user+" confirms the managed laptop and backup mailbox, and disputes the tablet session.",
       recoveryOptions:[{id:"unknown",label:"Unverified mailbox",ownerApproved:false},{id:"backup",label:"Verified backup mailbox",ownerApproved:true}],
       initial:{enabled:true,credentialExposed:!privateMail,mfa:"off",recoveryId:"unknown"}},
@@ -99,9 +100,9 @@ export const automationCatalog:SystemCatalog={
   processes:[["core","Shared scheduler"],["index","Internal indexer"],["draft","Draft worker"],["send","Outbound worker"]].map(([id,name])=>({
     id,name,softwareId:"review",owner:id==="send"?"bot-review":"client-ops",description:id==="send"?"Queued external deliveries under grant G-41.":"Approved internal service.",requires:id==="core"?[]:["core"]}))
 };
-export const systemCatalogFor=(id:string):SystemCatalog=>sideJobFor(id)?.systemCatalog??automationCatalog;
-export function topologyFor(id:string):NetworkTopology {
-  const side=sideJobFor(id);if(side?.topology)return side.topology;
+export const systemCatalogFor=(id:string,version:ScenarioVersion=1):SystemCatalog=>sideJobFor(id,version)?.systemCatalog??automationCatalog;
+export function topologyFor(id:string,version:ScenarioVersion=1):NetworkTopology {
+  const side=sideJobFor(id,version);if(side?.topology)return side.topology;
   if(id==="network-021")return cedarGroveTopology;
   const names:Record<string,string>={inventory:"Research share","staff-pc":"Lab administration console","guest-laptop":"Exam platform","guest-ap":"Teaching access point","business-switch":"Research switch"};
   return validateTopology({...cedarGroveTopology,id:"campus",title:"Campus service topology",
@@ -110,8 +111,8 @@ export function topologyFor(id:string):NetworkTopology {
       {id:"backup",label:"Institutional backup",kind:"server",zoneId:"business",x:88,y:43,description:"Approved internal backup destination.",services:["Archive"]}],
     links:[...cedarGroveTopology.links.map(l=>({...l,label:({"guest-uplink":"Teaching uplink","business-uplink":"Research uplink","inventory-link":"Share access link","staff-link":"Administration access link","guest-wireless":"Teaching access link"} as Record<string,string>)[l.id]??l.label,description:"Simulated campus service link."})),{id:"archive",from:"business-switch",to:"backup",label:"Backup path",description:"Approved archive access."}]});
 }
-export function evidenceFor(id:string):EvidenceRecord[] {
-  const side=sideJobFor(id);if(side)return side.records;
+export function evidenceFor(id:string,version:ScenarioVersion=1):EvidenceRecord[] {
+  const side=sideJobFor(id,version);if(side)return side.records;
   const j=findJob(id);
   if(j?.kind!=="investigation")return [];
   const records:EvidenceRecord[]=j.records.map(r=>({id:r.id,title:r.title,kind:"log",time:r.time,source:r.source,detail:r.detail}));

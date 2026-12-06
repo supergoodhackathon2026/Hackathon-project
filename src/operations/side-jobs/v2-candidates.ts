@@ -3,7 +3,7 @@ import {networkOutageV2} from "./v2-network-outage";
 import {appDependencyV2} from "./v2-app-dependency";
 import type {SideJob} from "./types";
 
-/** Review candidates only. Do not import from the canonical v1 registry or journal replay. */
+/** Scenario v2 definitions. Only the explicit version-aware resolver may select these. */
 export const proposedScenarioVersion=2 as const;
 export const proposedSideVariants:ReadonlyMap<string,SideJob>=new Map([
  [basicConnectivityV2.id,basicConnectivityV2],

@@ -26,15 +26,15 @@ function catalogue(s:State,employeeId:string):Task[]{
  if(!s.puzzle||s.status!=="active"||s.balance<=0||!s.activeJobId||!s.assistants.some(a=>a.id===employeeId))return [];
  const id=s.activeJobId,session=s.operations,job=findCampaignJob(id,s.rulesVersion);
  if(!job||!["kit","dev"].includes(employeeId)||employeeId==="kit"&&job.career!=="Intern")return [];
- const side=sideJobFor(id);
+ const side=sideJobFor(id,s.scenarioVersion);
  if(side)return adaptRegisteredSupportingTasks(s,employeeId,side.assistantTasks,side.records);
  const tasks:Task[]=[];
  if(session?.state.identity){
   tasks.push({id:"review-auth-inventory",label:"Review authentication inventory",capability:"Identity support",kind:"read",
-    finding:state=>identityConfig(id).logs.length+" recorded sign-in events; "+state.operations!.state.identity!.sessions.filter(x=>x.active).length+" active sessions. Compare device ownership in the identity desk."});
+    finding:state=>identityConfig(id,s.scenarioVersion).logs.length+" recorded sign-in events; "+state.operations!.state.identity!.sessions.filter(x=>x.active).length+" active sessions. Compare device ownership in the identity desk."});
  }
  if(session&&(id==="network-021"||id==="university-061")){
-  const topology=topologyFor(id),device=id==="network-021"?"guest-ap":"staff-pc";
+  const topology=topologyFor(id,s.scenarioVersion),device=id==="network-021"?"guest-ap":"staff-pc";
   const item=topology.devices.find(x=>x.id===device);
   if(item&&!session.state.network.inspectedDevices.includes(device))
    tasks.push({id:"inspect-"+device,label:"Inspect "+item.label,capability:"Network inspection",kind:"operate",
@@ -47,7 +47,7 @@ function catalogue(s:State,employeeId:string):Task[]{
  }
  if(employeeId==="dev"&&session&&(id==="breach-047"||id==="university-061")){
   tasks.push({id:"review-evidence-index",label:"Review evidence inventory",capability:"Evidence review",kind:"read",
-   finding:state=>evidenceFor(id).length+" case records; "+state.operations!.state.evidence.preserved.length+" preserved. Review the client-required chronology."});
+   finding:state=>evidenceFor(id,s.scenarioVersion).length+" case records; "+state.operations!.state.evidence.preserved.length+" preserved. Review the client-required chronology."});
  }
  if(employeeId==="dev"&&session&&id==="ai-073"){
   tasks.push({id:"review-process-inventory",label:"Review process inventory",capability:"Service review",kind:"read",

@@ -7,16 +7,18 @@ export const key = "night-shift.campaign.v1";
 export const developerKey = "night-shift.developer.v1";
 export const storageKey=(mode:CampaignMode)=>mode==="developer"?developerKey:key;
 type Journal = { experience?:"operations-v1"; id: string; events: Action[]; legacyWorkThrough?: number; activeTimeMs?:number };
-export type Campaign = Journal & ({version:2;economyVersion?:1;rulesVersion?:never}|{version:3;economyVersion:2;rulesVersion?:never}|{version:4;economyVersion:3;rulesVersion:2}|{version:5;economyVersion:4;rulesVersion:2;scenarioVersion:1;mode:CampaignMode});
+export type Campaign = Journal & ({version:2;economyVersion?:1;rulesVersion?:never}|{version:3;economyVersion:2;rulesVersion?:never}|{version:4;economyVersion:3;rulesVersion:2}|{version:5;economyVersion:4;rulesVersion:2;scenarioVersion:1|2;mode:CampaignMode});
+export const campaignScenarioVersion=(c:Campaign):1|2=>c.version===5?c.scenarioVersion:1;
 export const campaignMode=(c:Campaign):CampaignMode=>c.version===5?c.mode:"campaign";
 export const validActiveTime=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
 export function sameProgress(a:Campaign|null,b:Campaign|null){if(!a||!b)return a===b;const {activeTimeMs:_a,...x}=a,{activeTimeMs:_b,...y}=b;return JSON.stringify(x)===JSON.stringify(y);}
 type LegacyCampaign = { version: 1; id: string; events: Action[] };
-export function newCampaign(economyVersion:EconomyVersion=2,mode:CampaignMode="campaign"): Campaign {
+export function newCampaign(economyVersion:EconomyVersion=2,mode:CampaignMode="campaign",scenarioVersion:1|2=1): Campaign {
   policyFor(economyVersion);
+  if(scenarioVersion!==1&&!(scenarioVersion===2&&economyVersion===4))throw Error("Unsupported scenario version");
   if(mode==="developer"&&economyVersion!==4)throw Error("Developer mode requires economy v4");
   const common:Journal={experience:"operations-v1",id:crypto.randomUUID(),events:[],legacyWorkThrough:0};
-  return economyVersion===4?{...common,version:5,economyVersion:4,rulesVersion:2,scenarioVersion:1,mode,...(mode==="campaign"?{activeTimeMs:0}:{})}:economyVersion===3?{...common,version:4,economyVersion:3,rulesVersion:2}:economyVersion===2?{...common,version:3,economyVersion:2}:{...common,version:2};
+  return economyVersion===4?{...common,version:5,economyVersion:4,rulesVersion:2,scenarioVersion,mode,...(mode==="campaign"?{activeTimeMs:0}:{})}:economyVersion===3?{...common,version:4,economyVersion:3,rulesVersion:2}:economyVersion===2?{...common,version:3,economyVersion:2}:{...common,version:2};
 }
 export function migrate(value: unknown): Campaign {
   const c = value as Campaign | LegacyCampaign;
@@ -51,7 +53,7 @@ export function restore(value: unknown) {
     const next = index < (c.legacyWorkThrough ?? 0) ? transitionHistorical(state, action) : transition(state, action);
     if (next === state) throw Error("Invalid saved action");
     return next;
-  }, initial(policyForEnvelope(c).version,campaignMode(c)));
+  }, initial(policyForEnvelope(c).version,campaignMode(c),campaignScenarioVersion(c)));
 }
 export function readCampaign(mode:CampaignMode="campaign"): { campaign: Campaign | null; warning: string } {
   try {
@@ -70,7 +72,7 @@ export function readCampaign(mode:CampaignMode="campaign"): { campaign: Campaign
 // Retain purchase and settlement boundaries. Replace the trailing progress
 // window between them so journal growth follows completed jobs, not UI ticks.
 export function recordAction(campaign: Campaign, state: ReturnType<typeof initial>, action: Action): Campaign {
-  if(campaignMode(campaign)!==(state.mode??"campaign")||policyForEnvelope(campaign).version!==(state.economyVersion??1))throw Error("Mismatched economy journal");
+  if(campaignScenarioVersion(campaign)!==(state.scenarioVersion??1)||campaignMode(campaign)!==(state.mode??"campaign")||policyForEnvelope(campaign).version!==(state.economyVersion??1))throw Error("Mismatched economy journal");
   const next = transition(state, action);
   if (next === state) return campaign;
   campaign = migrate(campaign);

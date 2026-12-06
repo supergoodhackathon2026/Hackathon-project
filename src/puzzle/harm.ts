@@ -1,6 +1,6 @@
 import {sideJobFor,sideHarm} from "../operations/side-jobs";
 import {inspect,type Session,type Operation} from "../operations/runtime";
-import {identityConfig,scenarios,systemCatalogFor} from "../operations/scenarios";
+import {identityConfig,scenarioFor,systemCatalogFor} from "../operations/scenarios";
 import {processStatuses} from "../simulations/system-admin/model";
 import type {Career} from "../jobs";
 /** A single receipt per accepted harmful transition, even if multiple services are affected. */
@@ -13,12 +13,12 @@ const legitimateServiceChecks=new Set([
 export function operationHarm(before:Session,after:Session,operation:Operation):string[]{
  if(before===after||before.jobId!==after.jobId||after.revision!==before.revision+1||
   operation.tool==="verify"||operation.tool==="Network map"||operation.tool==="Evidence vault"||operation.tool==="timeline")return [];
- if(sideJobFor(before.jobId))return sideHarm(before,after,operation).map(h=>h.label);
+ if(sideJobFor(before.jobId,before.scenarioVersion))return sideHarm(before,after,operation).map(h=>h.label);
  const afterChecks=new Map(inspect(after).objectives.map(o=>[o.id,o.achieved]));
  const affected=inspect(before).objectives.filter(o=>legitimateServiceChecks.has(o.feedback)&&o.achieved&&afterChecks.get(o.id)===false).map(o=>o.feedback);
  if(operation.tool==="Identity desk"&&before.state.identity&&after.state.identity){
   // Account disabling is an actual availability loss even if a device was already disconnected.
-  const config=identityConfig(before.jobId);
+  const config=identityConfig(before.jobId,before.scenarioVersion);
   for(const a of before.state.identity.accounts){
    if(a.enabled&&after.state.identity.accounts.some(n=>n.id===a.id&&!n.enabled)&&config.sessions.some(x=>x.accountId===a.id&&x.ownerApproved))
     affected.push("Required account disabled: "+a.id);
@@ -37,12 +37,12 @@ const securityChecks=new Set([
  "Unsafe outbound process suspended","External delivery permission removed","Human approval required","Unapproved queue contained"
 ]);
 export function describeOperation(session:Session,op:Operation):string{
- if(op.tool==="settings")return (scenarios[session.jobId].settings[op.key]?.label??op.key)+": "+session.state.settings[op.key]+" → "+op.value;
- if(op.tool==="Identity desk"){const a=op.action,c=identityConfig(session.jobId);
+ if(op.tool==="settings")return (scenarioFor(session.jobId,session.scenarioVersion).settings[op.key]?.label??op.key)+": "+session.state.settings[op.key]+" → "+op.value;
+ if(op.tool==="Identity desk"){const a=op.action,c=identityConfig(session.jobId,session.scenarioVersion);
   if("accountId" in a)return a.type+" · "+(c.accounts.find(x=>x.id===a.accountId)?.label??a.accountId);
   return a.type+" · "+(c.sessions.find(x=>x.id===a.sessionId)?.device??a.sessionId);
  }
- if(op.tool==="Process manager")return op.action.type+" · "+(systemCatalogFor(session.jobId).processes.find(x=>x.id===op.action.processId)?.name??op.action.processId);
+ if(op.tool==="Process manager")return op.action.type+" · "+(systemCatalogFor(session.jobId,session.scenarioVersion).processes.find(x=>x.id===op.action.processId)?.name??op.action.processId);
  return op.tool;
 }
 export function helpDeskHarm(before:Session,after:Session,op:Operation):string[]{
@@ -51,7 +51,7 @@ export function helpDeskHarm(before:Session,after:Session,op:Operation):string[]
  const affected:string[]=[];
  const id=before.jobId;
  if(before.state.identity&&after.state.identity){
-  const config=identityConfig(id),old=before.state.identity,next=after.state.identity;
+  const config=identityConfig(id,before.scenarioVersion),old=before.state.identity,next=after.state.identity;
   for(const a of config.accounts){
    const x=old.accounts.find(n=>n.id===a.id)!,y=next.accounts.find(n=>n.id===a.id)!;
    if(x.enabled&&!y.enabled&&config.sessions.some(n=>n.accountId===a.id&&n.ownerApproved))affected.push(a.label+": account disabled; authorized access interrupted.");
@@ -64,7 +64,7 @@ export function helpDeskHarm(before:Session,after:Session,op:Operation):string[]
    if(!d.ownerApproved&&!x.active&&y.active)affected.push(d.device+": unauthorized session reopened.");
   }
  }
- const side=sideJobFor(id),old=new Map(inspect(before).objectives.map(o=>[o.id,o.achieved]));
+ const side=sideJobFor(id,before.scenarioVersion),old=new Map(inspect(before).objectives.map(o=>[o.id,o.achieved]));
  if(side){
   const prior=new Map(side.checks(before.state).map(c=>[c.key,c.passed]));
   for(const check of side.checks(after.state))if(check.protected&&!check.passed&&prior.get(check.key))
@@ -76,7 +76,7 @@ export function helpDeskHarm(before:Session,after:Session,op:Operation):string[]
  if(op.tool==="settings"&&id==="personal-033"&&op.key==="calendar"&&before.state.settings.calendar!=="Full mailbox"&&after.state.settings.calendar==="Full mailbox")
   affected.push("Calendar Desk: excessive mailbox access granted.");
  if(op.tool==="Process manager"){
-  const catalog=systemCatalogFor(id),prior=processStatuses(catalog,before.state.system),next=processStatuses(catalog,after.state.system);
+  const catalog=systemCatalogFor(id,before.scenarioVersion),prior=processStatuses(catalog,before.state.system),next=processStatuses(catalog,after.state.system);
   // Only named dependencies actually lost; do not infer service outage from a process name.
   if(affected.length)for(const p of catalog.processes)if(prior[p.id]==="running"&&next[p.id]!=="running")affected.push(p.name+": changed from running to "+next[p.id]+".");
  }

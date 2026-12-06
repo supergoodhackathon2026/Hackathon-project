@@ -5,7 +5,7 @@ import {policyFor,priceOfHint,type EconomyVersion,type CampaignMode} from "./eco
 import {jobCatalogue,companyCatalogue} from "./economy/adapter";
 import type { AutomaticReport } from "./simulations/contract";
 import { begin, perform, inspect, automaticReport, type Session, type Operation } from "./operations/runtime";
-import { scenarios } from "./operations/scenarios";
+import { scenarioFor } from "./operations/scenarios";
 import { initialContracts, transitionContracts, settlementForReport, afterReport, type ContractAction, type ContractState, type AcceptedContract } from "./contracts/contracts";
 import { awardCompletedPlaques, initialOffice, transitionOffice, type OfficeAction, type OfficeState } from "./office-state";
 import { hire, advance, assignIdle, type WorkTime, type Assistant } from "./assistants";
@@ -40,7 +40,7 @@ export type State = {
   /** Missing denotes the immutable historical economy. */
   economyVersion?: EconomyVersion;
   mode?:CampaignMode;
-  scenarioVersion?:1;
+  scenarioVersion?:1|2;
   /** Present only for the new immutable puzzle rules version. */
   rulesVersion?: 2;
   puzzle?: PuzzleProgress;
@@ -66,13 +66,14 @@ export type State = {
   simulation?: Progress;
   simulationStep?: number;
 };
-export function initial(economyVersion:EconomyVersion=1,mode:CampaignMode="campaign"): State {
+export function initial(economyVersion:EconomyVersion=1,mode:CampaignMode="campaign",scenarioVersion:1|2=1): State {
   const policy=policyFor(economyVersion);
+  if(scenarioVersion!==1&&!(scenarioVersion===2&&economyVersion===4))throw Error("Unsupported scenario version");
   if(mode==="developer"&&economyVersion!==4)throw Error("Developer mode requires economy v4");
   return {
     ...(economyVersion!==1?{economyVersion}:{}),
     ...(economyVersion>=3?{rulesVersion:2 as const,puzzle:emptyPuzzle()}:{}),
-    ...(economyVersion===4?{mode,scenarioVersion:1 as const}:{}),
+    ...(economyVersion===4?{mode,scenarioVersion}:{}),
     contracts: initialContracts(), office: mode==="developer"?awardCompletedPlaques(initialOffice(),jobs.map(j=>j.id),"Developer Mode"):initialOffice(), assistants: [], workTime: 0, career: mode==="developer"?"Senior Analyst":"Intern", balance: policy.startingBalance, reputation: 0, completed: [],
     activeJobId: null, status: "available", attempt: 0, hints: 0,
     answers: {}, pins: [], ledger: [{ id: "opening", label: "Starting balance", amount: policy.startingBalance }],
@@ -141,12 +142,12 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
     if(puzzleContext){
       const recovery=a.type==="startRecovery";
       if(a.jobId!==id||(!developer&&s.contracts.accepted)||!(a.type==="restartAssignment"?developer:recovery?canStartRecovery(puzzleContext,id):canStartPaid(puzzleContext,id))||
-       (definition.kind!=="simulation"&&!scenarios[id]))return s;
+       (definition.kind!=="simulation"&&!scenarioFor(id,s.scenarioVersion)))return s;
     }else if (s.contracts.accepted || s.status === "active" || (s.status === "result" && s.result?.tier === "Failed") ||
         !eligibleJobs(s,catalog).some(j => j.id === id)) return s;
     return { ...s, ...(developer?{contracts:initialContracts()}:{}), ...(puzzle?{puzzle:{...puzzle,mode:a.type==="startRecovery"?"recovery" as const:"paid" as const}}:{}),
       activeJobId: id, status: "active", attempt: s.attempt + 1,
-      operations:(a.experience==="operations-v1" || policy.version!==1) && scenarios[id]?begin(id,s.attempt+1):undefined, answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
+      operations:(a.experience==="operations-v1" || policy.version!==1) && scenarioFor(id,s.scenarioVersion)?begin(id,s.attempt+1,s.scenarioVersion):undefined, answers: {}, pins: [], hints: 0, result: null, simulation: definition.kind==="simulation"?patchInitial():undefined, simulationStep:0 };
   }
   if (s.activeJobId !== id || (!developer&&s.completed.includes(id))) return s;
   if (a.type === "retry" && s.status === "result" && s.result?.tier === "Failed")
@@ -173,7 +174,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
       return settle(s,{serviceReport:automaticReport(session),score:ok?assessment.score:Math.min(59,assessment.score),tier:tier.name,reputation:tier.reputation,
         delta:ok?definition.maxReward:-Math.round(definition.maxReward*definition.failureRate)});
     }
-    if(a.type!=="hint" || a.index>=scenarios[id].hints.length)return s;
+    if(a.type!=="hint" || a.index>=scenarioFor(id,s.scenarioVersion).hints.length)return s;
   }
   if(definition.kind==="simulation" && a.type==="simulation"){
     const p=s.simulation;

@@ -85,7 +85,7 @@ export function policyFor(version:unknown):EconomyPolicy {
 export function policyForEnvelope(value:unknown):EconomyPolicy {
  if(!value||typeof value!=="object")throw Error("Invalid economy envelope");
  const e=value as {version?:unknown;economyVersion?:unknown;rulesVersion?:unknown;scenarioVersion?:unknown;mode?:unknown};
- if(e.version===5&&e.economyVersion===4&&e.rulesVersion===2&&e.scenarioVersion===1&&(e.mode==="campaign"||e.mode==="developer"))return helpDeskPolicy;
+ if(e.version===5&&e.economyVersion===4&&e.rulesVersion===2&&(e.scenarioVersion===1||e.scenarioVersion===2)&&(e.mode==="campaign"||e.mode==="developer"))return helpDeskPolicy;
  if(e.mode!==undefined||e.scenarioVersion!==undefined)throw Error("Unsupported campaign mode/scenario envelope");
  if(e.version===4&&e.economyVersion===3&&e.rulesVersion===2)return puzzlePolicy;
  if(e.rulesVersion!==undefined)throw Error("Unsupported campaign rules envelope");

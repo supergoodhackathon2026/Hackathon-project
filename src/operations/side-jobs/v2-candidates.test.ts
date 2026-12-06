@@ -5,7 +5,7 @@ import {begin,perform,inspect,objectiveVerification} from "../runtime";
 import {validateCatalog} from "../../simulations/system-admin/model";
 import {validateTopology} from "../../simulations/network/topology";
 
-describe("unregistered Help Desk scenario proposals",()=>{
+describe("version-aware Help Desk scenarios",()=>{
  it("preserves all six historical side registrations and stable advancement identities",()=>{
   expect(proposedScenarioVersion).toBe(2);
   expect(sideJobs).toHaveLength(6);
@@ -13,6 +13,7 @@ describe("unregistered Help Desk scenario proposals",()=>{
   for(const [id,v2] of proposedSideVariants){
    const v1=sideJobFor(id)!;
    expect(v2).not.toBe(v1);
+   expect(sideJobFor(id,2)).toBe(v2);
    expect([v2.id,v2.group,v2.career,v2.company,v2.proposedReward]).toEqual([v1.id,v1.group,v1.career,v1.company,v1.proposedReward]);
    expect(v2.records.every(record=>!v1.records.some(old=>old.id===record.id))).toBe(true);
    expect(Object.keys(v2.settings)).not.toEqual(Object.keys(v1.settings));
@@ -29,6 +30,12 @@ describe("unregistered Help Desk scenario proposals",()=>{
    expect(perform(initial,{tool:"settings",key:newKey,value:newValue})).toBe(initial);
    expect(perform(initial,{tool:"Evidence vault",action:{type:"collect",id:oldRecord}})).not.toBe(initial);
    expect(perform(initial,{tool:"settings",key:oldKey,value:oldValue})).not.toBe(initial);
+   const next=begin(id,1,2);
+   expect(next.scenarioVersion).toBe(2);
+   expect(perform(next,{tool:"Evidence vault",action:{type:"collect",id:oldRecord}})).toBe(next);
+   expect(perform(next,{tool:"settings",key:oldKey,value:oldValue})).toBe(next);
+   expect(perform(next,{tool:"Evidence vault",action:{type:"collect",id:newRecord}})).not.toBe(next);
+   expect(perform(next,{tool:"settings",key:newKey,value:newValue})).not.toBe(next);
   }
  });
 });

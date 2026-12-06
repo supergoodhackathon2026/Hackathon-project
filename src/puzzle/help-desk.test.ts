@@ -27,7 +27,8 @@ describe("Help Desk v5 policy and isolated developer reducer",()=>{
   for(const mode of ["campaign","developer"] as const){const c=newCampaign(4,mode);expect(parseBackup(serializeBackup(c),mode).state).toEqual(initial(4,mode));expect(()=>parseBackup(serializeBackup(c),mode==="campaign"?"developer":"campaign")).toThrow("different mode");}
   expect(storageKey("campaign")).not.toBe(storageKey("developer"));
   expect(()=>parseBackup(serializeBackup(newCampaign(3)),"developer")).toThrow("different mode");
-  expect(()=>restore({...newCampaign(4),scenarioVersion:2})).toThrow();
+  expect(restore({...newCampaign(4),scenarioVersion:2}).scenarioVersion).toBe(2);
+  expect(()=>restore({...newCampaign(4),scenarioVersion:3})).toThrow();
  });
  it("charges actual Intern harm once, preserves repairs, and rejects unaffordable hires",()=>{
   const p=play();expect(transition(p.state,{type:"hire",employeeId:"kit"})).toBe(p.state);expect(transition(p.state,{type:"hire",employeeId:"dev"})).toBe(p.state);
