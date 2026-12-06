@@ -14,15 +14,15 @@ export function CampaignStatisticsView({statistics:s,eligibleIds,onPractice,onRe
   const outcomes=[...new Set(s.history.map(e=>e.outcome))];
   const number=(v:number|null)=>v===null?'Unavailable':String(v);
   const score=(v:number|null)=>v===null?'Unavailable':v.toFixed(1)+'/100';
-  const activeTime=describeActiveTime(s.activeCampaignTime,s.activeCampaignTimeCoverage);
+  const activeTime=describeActiveTime(s.activeCampaignTime===null?null:s.activeCampaignTime*1000,s.activeCampaignTimeCoverage);
   const metrics=[
     [s.puzzleRules?'Advancement credits':'Jobs completed',s.jobsCompleted+'/'+s.totalJobs],['Attempts started',number(s.attempts)],
     ['Successful submissions',number(s.successful)],['Failed submissions',number(s.failed)],
     ['Average submission score',score(s.averagePerformance)],['Hints purchased',number(s.hintsPurchased)],
-    ['Job income',money(s.jobIncome)],['Assistant income',money(s.assistantIncome)],
+    ['Job income',money(s.jobIncome)],...(s.puzzleRules?[]:[['Assistant income',money(s.assistantIncome)]]),
     ['Total spending and penalties',money(s.spending)],['Job penalties (included above)',money(s.jobPenalties)],
     ['Cosmetic purchases',number(s.cosmeticPurchases)],['Current balance',money(s.balance)],
-    ['Active campaign time',activeTime.value],['Recorded assistant work time',s.assistantWorkTime+' seconds'],
+    ['Active campaign time',activeTime.value],...(s.puzzleRules?[]:[['Recorded assistant work time',s.assistantWorkTime+' seconds']]),
   ];
   return <section className="ns-practice-panel" aria-label="Campaign statistics">
     <h2>Campaign statistics</h2><p>Player submissions and financial activity recorded in this campaign. Practice activity is excluded.</p>
