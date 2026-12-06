@@ -14,7 +14,7 @@ export function JobDebrief({job,result,history:provided}:DebriefProps){
  const serviceNames=new Set(services.map(s=>s.label));
  const nonService=objectives?.filter(o=>!serviceNames.has(o.feedback));
  const passed=nonService?.filter(o=>o.achieved), unresolved=nonService?.filter(o=>!o.achieved);
- const lessons=lessonsFor(job.id);
+ const lessons=lessonsFor(job.id,result.scenarioVersion);
  const failed=result.tier==="Failed";
  const partial=result.tier==="Partial";
  const overview=reviewOverview(job.id,result,history);

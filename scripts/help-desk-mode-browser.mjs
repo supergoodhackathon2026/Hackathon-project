@@ -25,7 +25,7 @@ try{
  const menu=async()=>{const more=page.locator(".nsdc-more");if(await more.count()&&!(await more.evaluate(el=>el.open)))await more.locator("summary").click();await button("Main menu").first().click();};
  await page.clock.install();await page.goto(origin);await page.bringToFront();assert.match(await page.title(),/Help Desk/);await heading("Help Desk.");
  await click("New Game");await heading("Intern dashboard");
- assert.deepEqual([(await save(normal)).version,(await save(normal)).economyVersion,(await save(normal)).mode],[5,4,"campaign"]);assert.equal((await state(normal)).balance,200);
+ assert.deepEqual([(await save(normal)).version,(await save(normal)).economyVersion,(await save(normal)).mode],[5,4,"campaign"]);assert.equal((await state(normal)).balance,200);assert.equal((await save(normal)).scenarioVersion,2);
  await page.getByText("Assistants (0 hired)",{exact:true}).click();assert.ok(await button("Hire Kit Rowan").isDisabled());assert.ok(await button("Hire Dev Park").isDisabled());await page.getByText("$1,000 once",{exact:true}).waitFor();await page.getByText("$2,000 once",{exact:true}).waitFor();
  await tick(6500);await page.waitForFunction(k=>JSON.parse(localStorage.getItem(k)).activeTimeMs>=4000,normal);const time1=(await save(normal)).activeTimeMs;assert.ok(time1<=10000);
  await tick(70000);const idle=(await save(normal)).activeTimeMs;assert.ok(idle-time1<=60000);await tick(15000);assert.equal((await save(normal)).activeTimeMs,idle);
@@ -34,7 +34,7 @@ try{
  await click("Settings & saves");await tick(6000);const exportedTime=(await save(normal)).activeTimeMs;const download=page.waitForEvent("download");await click("Export Save");const f=await download;const backup=await readFile(await f.path(),"utf8");assert.ok(JSON.parse(backup).campaign.activeTimeMs>=exportedTime);
  await click("Return to previous screen");await menu();await heading("Help Desk.");const normalRaw=await raw(normal);await tick(15000);assert.equal(await raw(normal),normalRaw);
  await click("Developer Mode");await click("New sandbox");await heading("Developer dashboard");await page.getByText("Developer Mode · isolated sandbox",{exact:true}).waitFor();
- const initial=await save(dev);assert.equal(initial.mode,"developer");assert.equal(initial.activeTimeMs,undefined);
+ const initial=await save(dev);assert.equal(initial.mode,"developer");assert.equal(initial.scenarioVersion,2);assert.equal(initial.activeTimeMs,undefined);
  await click("Open career map");await heading("Career map");assert.equal(await page.locator(".nsdc-job").count(),13);assert.equal(await page.locator(".nsdc-job").getByRole("button",{name:"Choose assignment",exact:true}).count(),13);await capture("developer-map");await click("Return to previous screen");
  await click("Knowledge library");assert.equal(await page.getByLabel("Knowledge level",{exact:true}).locator("option:not([disabled])").count(),4);await click("Return to tool");
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");await click("Hire Dev Park");await click("Confirm hire");assert.equal((await state(dev)).assistants.length,2);assert.equal((await state(dev)).balance,200);

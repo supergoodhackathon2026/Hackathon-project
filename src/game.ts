@@ -35,7 +35,7 @@ export type Action = (
 ) & { jobId?: string; experience?:"operations-v1"; revision?:number };
 export type ConsequenceReceipt = Readonly<{jobId:string;attempt:number;scope:string;operation:string;affected:readonly string[];effect:string;normalPenalty:number;chargedAmount:number;hypothetical:boolean}>;
 export type Transaction = { id: string; label: string; amount: number; consequence?:ConsequenceReceipt };
-export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract; serviceReport?:AutomaticReport; attemptMode?:AttemptMode; attemptId?:number; hypotheticalPenalty?:number };
+export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract; serviceReport?:AutomaticReport; attemptMode?:AttemptMode; attemptId?:number; hypotheticalPenalty?:number; scenarioVersion?:1|2 };
 export type State = {
   /** Missing denotes the immutable historical economy. */
   economyVersion?: EconomyVersion;
@@ -210,7 +210,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
       const mode=current.puzzle.mode;
       if(!mode)return s;
       const amount=developer||mode==="recovery"?0:Math.max(-current.balance,current.contracts.accepted?quoted:scored.delta);
-      const result:Result={...scored,delta:amount,reputation:developer||mode==="recovery"?0:scored.reputation,attemptMode:mode,attemptId:current.attempt,...(developer&&scored.tier==="Failed"?{hypotheticalPenalty:Math.round(definition!.maxReward*definition!.failureRate)}:{}),...(mode==="paid"&&current.contracts.accepted?{contract:current.contracts.accepted}:{})};
+      const result:Result={...scored,...(current.scenarioVersion===2?{scenarioVersion:2 as const}:{}),delta:amount,reputation:developer||mode==="recovery"?0:scored.reputation,attemptMode:mode,attemptId:current.attempt,...(developer&&scored.tier==="Failed"?{hypotheticalPenalty:Math.round(definition!.maxReward*definition!.failureRate)}:{}),...(mode==="paid"&&current.contracts.accepted?{contract:current.contracts.accepted}:{})};
       const progress=developer?{...current.puzzle,mode:null,paid:{...current.puzzle.paid,[id]:{jobId:id,attempt:current.attempt,mode,result}}}:filePuzzleResult(current.puzzle,{jobId:id,attempt:current.attempt,mode,result});
       if(progress===current.puzzle)return s;
       const next=applyTransaction(current,{id:id+"/"+(mode==="paid"?"attempt":"recovery")+"/"+current.attempt,label:definition!.title+" · "+(mode==="recovery"?"Recovery · ":"")+result.tier+" report",amount,...(current.economyVersion===4&&result.tier==="Failed"?{consequence:{jobId:id,attempt:current.attempt,scope:"report",operation:"Submit report",affected:["Required report checks not satisfied"],effect:"Failed report",normalPenalty:Math.round(definition!.maxReward*definition!.failureRate),chargedAmount:Math.abs(amount),hypothetical:developer}}:{})});

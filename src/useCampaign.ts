@@ -44,7 +44,7 @@ export function useCampaign(playing: boolean,mode:CampaignMode="campaign",active
         return false;
       }
       let next: Campaign;
-      if (action === "reset"){next = newCampaign(4,mode);generation.current++;}
+      if (action === "reset"){next = newCampaign(4,mode,2);generation.current++;}
       else {
         if (!previous) return false;
         const state = restore(previous);

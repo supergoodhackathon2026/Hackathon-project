@@ -26,7 +26,7 @@ try{
  async function history(){const more=page.locator(".nsdc-more");if(await more.count()&&!(await more.evaluate(el=>el.open)))await more.locator("summary").click();await button("Career history").first().click();await page.getByRole("region",{name:"Campaign statistics",exact:true}).waitFor();}
  const timeMetric=()=>page.locator(".ns-practice-metrics>div").filter({has:page.getByText("Active campaign time",{exact:true})});
  await page.clock.install();await page.goto(origin);await page.bringToFront();await heading("Help Desk.");
- await click("New Game");await heading("Intern dashboard");assert.equal((await state(normal)).balance,200);
+ await click("New Game");await heading("Intern dashboard");assert.equal((await state(normal)).balance,200);assert.equal((await save(normal)).scenarioVersion,2);
  await disclose("Assistants (0 hired)");
  assert.ok(await kit().getByRole("button",{name:"Hire Kit Rowan"}).isDisabled());
  assert.ok(await technician().getByRole("button",{name:"Hire Dev Park"}).isDisabled());
