@@ -1,3 +1,4 @@
+import {isRequiredOwnerNote} from "../../education/desktopInformation";
 import {ToolEducation} from "../../education/Education";
 import { useState, useEffect, useRef } from "react";
 import type { IdentityAction, IdentityConfig, IdentityState } from "./model";
@@ -130,7 +131,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
       </select></label>{tip("account-select")}</div>
       {account&&definition&&<section ref={accountRef} tabIndex={-1} className="identity-panel" aria-label={"Selected account "+definition.label}>
         <h3>{definition.label}</h3><p className="identity-muted">{definition.role} · Account {account.id}</p>
-        <details><summary>Account owner notes</summary><p>{definition.notes}</p></details>
+        {isRequiredOwnerNote(config.id,definition.id)?<section aria-label="Account owner notes"><h4>Account owner notes</h4><p>{definition.notes}</p></section>:<details><summary>Account owner notes</summary><p>{definition.notes}</p></details>}
         {view==="Accounts"&&<>
           <dl className="identity-facts"><div><dt>Account access</dt><dd>{account.enabled?"Enabled":"Disabled"}</dd></div>
             <div><dt>Credential status</dt><dd>{account.credentialExposed?"Exposure reported":"No unresolved exposure"}</dd></div>
