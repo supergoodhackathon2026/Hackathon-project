@@ -26,7 +26,7 @@ export function TicketDocumentation({application,onClientRecords,showLibrary=tru
  const opener=useRef<HTMLButtonElement>(null);
  const tools=application?toolMap[application]??[]:[];
  return <section className="edu-ticket-doc" aria-label="Ticket documentation">
- <TicketGuidance context={context} enabled={preferences.enabled} checks={checks} jobId={jobId} scenarioVersion={scenarioVersion} feedback={feedback}/>{onClientRecords&&<button type="button" onClick={onClientRecords}>Read Client Records</button>}
+ <TicketGuidance context={context} enabled={preferences.enabled} checks={checks} jobId={jobId} scenarioVersion={scenarioVersion} feedback={feedback}/>{onClientRecords&&<button type="button" data-guide-key="read-record" onClick={onClientRecords}>Read Client Records</button>}
  {tools.length>0&&<details><summary>Documentation for this tool</summary>{tools.map(id=>{const t=introductions[id];return <section key={id}><h3>{t.title}</h3><p>{t.purpose} {t.information}</p><p><strong>Controls:</strong> {t.controls}</p><p><strong>Consequences:</strong> {t.consequences}</p></section>})}</details>}
  {application==="Configuration console"&&<details><summary>Documentation for this tool</summary><h3>Configuration console</h3><p>Read the current setting and its description. Compare it with the client record, select a justified change and review the feedback. Choices can affect access or service operation; verify again after changing settings.</p></details>}
  {showLibrary&&<><button ref={opener} type="button" aria-expanded={library} onClick={()=>setLibrary(v=>!v)}>{library?"Close reference":"Browse relevant documentation"}</button>{library&&<KnowledgeLibrary startRelevant onClose={()=>{setLibrary(false);opener.current?.focus()}}/>}</>}

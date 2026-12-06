@@ -54,7 +54,7 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
     <header><h2>Evidence Vault</h2><p>Review original records, collect relevant items, then preserve snapshots for the investigation.</p></header>
     <ToolEducation tool="evidence"/>
     <div className="ir-custody" role="group" aria-label="Evidence custody views">
-      {([["all","Original records",records.length],["collection","Evidence collection",state.collected.length],["preserved","Preserved evidence",state.preserved.length]] as const).map(([key,label,count])=><button key={key} type="button" aria-label={label} aria-pressed={view===key} onClick={()=>changeView(key)}><strong>{count}</strong><span>{label}</span></button>)}
+      {([["all","Original records",records.length],["collection","Evidence collection",state.collected.length],["preserved","Preserved evidence",state.preserved.length]] as const).map(([key,label,count])=><button key={key} type="button" data-guide-key={key==="all"?"evidence-originals":undefined} aria-label={label} aria-pressed={view===key} onClick={()=>changeView(key)}><strong>{count}</strong><span>{label}</span></button>)}
     </div>
     <div className="ir-controls ir-types" role="group" aria-label="Evidence views">
       {([["all","All records"],["log","Event logs"],["file","File explorer"]] as const).map(([key,label]) =>
@@ -65,13 +65,13 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
       <label>Source <select aria-label="Source" value={source} onChange={e=>setSource(e.target.value)}><option value="">All sources</option>{sources.map(s=><option key={s}>{s}</option>)}</select></label>
       {kind==="file" && <label>Folder <select aria-label="Folder" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">All folders</option>{folders.map(f=><option key={f}>{f}</option>)}</select></label>}
       <label>Timestamp order <select aria-label="Timestamp order" value={newest?"newest":"oldest"} onChange={e=>setNewest(e.target.value==="newest")}><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
-      <button type="button" onClick={clear}>Clear filters</button>
+      <button type="button" data-guide-key="evidence-clear" onClick={clear}>Clear filters</button>
     </div>
     <p role="status" className="ir-match-count">{filtered.length} matching records · {state.collected.length} collected · {state.preserved.length} preserved</p>
     {receipt&&<p className="ir-receipt" role="status">{receipt}</p>}
     <div className="ir-split">
       <div className="ir-records" role="group" aria-label="Matching evidence">
-        {filtered.map(r=><button key={r.id} type="button" aria-pressed={record?.id===r.id} onClick={()=>setSelected(r.id)}>
+        {filtered.map(r=><button key={r.id} type="button" data-guide-key={"evidence:"+r.id} aria-pressed={record?.id===r.id} onClick={()=>setSelected(r.id)}>
           <small className="ir-record-meta">{r.time} UTC · {r.id} · {r.kind === "file" ? "FILE" : "LOG"}</small><span className="ir-record-title">{r.title}</span>
           <small>{r.source}{r.path?" · "+r.path:""}</small><small className="ir-custody-status">{recordStatus(records,state,r.id)}</small>
         </button>)}
@@ -82,8 +82,8 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
         <RecordInspector record={record}/>
         <p className="ir-integrity">Integrity: {integrity}. {integrity==="not preserved"?"Collect and preserve to retain a snapshot.":"Snapshot comparison; preserved records cannot be removed."}</p>
         <div className="ir-controls">
-          <button type="button" disabled={disabled||collected} onClick={()=>onAction({type:"collect",id:record.id})}>Collect evidence</button>
-          <button type="button" disabled={disabled||!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"preserve",id:record.id})}>Preserve snapshot</button>
+          <button type="button" data-guide-key={"evidence-collect:"+record.id} disabled={disabled||collected} onClick={()=>onAction({type:"collect",id:record.id})}>Collect evidence</button>
+          <button type="button" data-guide-key={"evidence-preserve:"+record.id} disabled={disabled||!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"preserve",id:record.id})}>Preserve snapshot</button>
           <button type="button" disabled={disabled||!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"remove",id:record.id})}>Remove from collection</button>
         </div>
       </article>}

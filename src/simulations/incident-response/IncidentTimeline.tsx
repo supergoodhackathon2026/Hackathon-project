@@ -43,7 +43,7 @@ export function IncidentTimeline({records,evidence,timeline,onAction,onReorder,p
         <div className="ir-records">{available.map(({id})=>{const r=recordFor(id);return <article key={id} className="ir-event">
           <button type="button" aria-pressed={selected===id} onClick={()=>setSelected(id)}>{r?.time??"Unknown time"} UTC · {id} · {r?.title??"Missing record"}</button>
           <small>{r?.source??"Unknown source"} · {recordStatus(records,evidence,id)}</small>
-          <button type="button" disabled={pending||!r} onClick={()=>{setSelected(id);onAction({tool:"timeline",record:id,add:true});}}>Append {id}</button>
+          <button type="button" data-guide-key={"timeline-append:"+id} disabled={pending||!r} onClick={()=>{setSelected(id);onAction({tool:"timeline",record:id,add:true});}}>Append {id}</button>
         </article>})}</div>
       </section>
       <section aria-label="Reconstructed chronology"><h3>Reconstructed chronology <small>({timeline.length} placed)</small></h3><p className="ir-order-note">Your selected order — not automatically sorted.</p>
@@ -52,9 +52,9 @@ export function IncidentTimeline({records,evidence,timeline,onAction,onReorder,p
           <button type="button" aria-pressed={selected===id} onClick={()=>setSelected(id)}>{r?.time??"Unknown time"} UTC · {id} · {r?.title??"Missing record"}</button>
           <small>{r?.source??"Unknown source"}</small>
           <div className="ir-controls">
-            {onReorder&&<><button type="button" disabled={pending||i===0} onClick={()=>onReorder(moveTimelineEvent(timeline,id,-1))} aria-label={"Move "+id+" earlier"}>↑ Earlier</button>
+            {onReorder&&<><button type="button" disabled={pending||i===0} onClick={()=>onReorder(moveTimelineEvent(timeline,id,-1))} data-guide-key={"timeline-earlier:"+id} aria-label={"Move "+id+" earlier"}>↑ Earlier</button>
             <button type="button" disabled={pending||i===timeline.length-1} onClick={()=>onReorder(moveTimelineEvent(timeline,id,1))} aria-label={"Move "+id+" later"}>↓ Later</button></>}
-            <button type="button" disabled={pending} onClick={()=>onAction({tool:"timeline",record:id,add:false})}>Remove {id}</button>
+            <button type="button" data-guide-key={"timeline-remove:"+id} disabled={pending} onClick={()=>onAction({tool:"timeline",record:id,add:false})}>Remove {id}</button>
           </div>
         </li>})}</ol>
         {!onReorder&&timeline.length>1&&<p>To correct the order, remove events and append them again in the intended sequence.</p>}

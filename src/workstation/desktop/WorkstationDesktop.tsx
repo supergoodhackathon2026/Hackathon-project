@@ -90,11 +90,11 @@ export function WorkstationDesktop({
     {documentation&&<section className="wsd-documentation" aria-label="Documentation">{showGeneralDirection&&<p className="wsd-direction"><strong>Next step:</strong> {direction}</p>}{documentation}</section>}
     <div className="wsd-layout">
       <nav className="wsd-nav" aria-label="Workstation applications">
-        <button type="button" className="wsd-app" aria-current={!active ? 'page' : undefined} onClick={() => choose(null)}>
+        <button type="button" className="wsd-app" data-guide-key="app:Desktop" aria-current={!active ? 'page' : undefined} onClick={() => choose(null)}>
           <span className="wsd-app-icon" aria-hidden="true"><ApplicationIcon /></span><span><strong>Desktop</strong><small>Client inbox & assignments</small></span>
         </button>
         {records.length>0&&<div className="wsd-nav-group wsd-records">{records.map((app) => <div className="wsd-nav-entry" key={app.id}>
-          <button type="button" className="wsd-app" disabled={!app.available}
+          <button type="button" className="wsd-app" data-guide-key={"app:"+app.id} disabled={!app.available}
             aria-current={active?.id === app.id ? 'page' : undefined}
             aria-describedby={!app.available ? lockPrefix + '-lock-' + applications.indexOf(app) : undefined}
             onClick={() => choose(app.id)}>
@@ -104,7 +104,7 @@ export function WorkstationDesktop({
           {!app.available && <small id={lockPrefix + '-lock-' + applications.indexOf(app)} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
         </div>)}</div>}
         {tools.length>0&&<div className="wsd-nav-group"><div className="wsd-nav-label">INVESTIGATION</div>{tools.map((app) => <div className="wsd-nav-entry" key={app.id}>
-          <button type="button" className="wsd-app" disabled={!app.available}
+          <button type="button" className="wsd-app" data-guide-key={"app:"+app.id} disabled={!app.available}
             aria-current={active?.id === app.id ? 'page' : undefined}
             aria-describedby={!app.available ? lockPrefix + '-lock-' + applications.indexOf(app) : undefined}
             onClick={() => choose(app.id)}>
@@ -114,7 +114,7 @@ export function WorkstationDesktop({
           {!app.available && <small id={lockPrefix + '-lock-' + applications.indexOf(app)} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
         </div>)}</div>}
         {finalTools.length>0&&<div className="wsd-nav-group"><div className="wsd-nav-label">VERIFY &amp; SUPPORT</div>{finalTools.map((app) => <div className="wsd-nav-entry" key={app.id}>
-          <button type="button" className="wsd-app" disabled={!app.available}
+          <button type="button" className="wsd-app" data-guide-key={"app:"+app.id} disabled={!app.available}
             aria-current={active?.id === app.id ? 'page' : undefined}
             aria-describedby={!app.available ? lockPrefix + '-lock-' + applications.indexOf(app) : undefined}
             onClick={() => choose(app.id)}>

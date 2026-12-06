@@ -57,14 +57,14 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
             </svg>
             {topology.devices.map(d=><button key={d.id} type="button" className="ns-node" data-kind={d.kind} data-isolated={isolatedDevices.includes(d.id)} data-zone={actualZone(d)}
               style={{left:d.x+"%",top:d.y+"%"}} aria-pressed={selectedDevice?.id===d.id}
-              aria-label={"Inspect "+d.label} onClick={()=>selectDevice(d.id)}>
+              data-guide-key={"device:"+d.id} aria-label={"Inspect "+d.label} onClick={()=>selectDevice(d.id)}>
               <span className="ns-symbol" aria-hidden="true"><DeviceIcon kind={d.kind}/></span>
               <strong>{d.label}</strong><small>{zoneFor(actualZone(d))}</small>
               {state.inspectedDevices.includes(d.id)&&<span className="ns-inspected-mark" title="Inspected" aria-label="Inspected">✓</span>}
               {deviceStatus?.[d.id]&&<small data-device-status={deviceStatus[d.id]}>{deviceStatus[d.id]}</small>}
             </button>)}
           </div>
-        </div>:<ul className="ns-device-list" aria-label="Device inventory">{topology.devices.map(d=><li key={d.id}><button type="button" aria-label={"Inspect "+d.label} aria-pressed={selectedDevice?.id===d.id} onClick={()=>selectDevice(d.id)}><span className="ns-symbol" aria-hidden="true"><DeviceIcon kind={d.kind}/></span><span><strong>{d.label}</strong><small>{kinds[d.kind]} · {zoneFor(actualZone(d))}</small><small>{deviceStatus?.[d.id]??"Inventory entry"}{state.inspectedDevices.includes(d.id)?" · Inspected":""}</small></span></button></li>)}</ul>}
+        </div>:<ul className="ns-device-list" aria-label="Device inventory">{topology.devices.map(d=><li key={d.id}><button type="button" data-guide-key={"device:"+d.id} aria-label={"Inspect "+d.label} aria-pressed={selectedDevice?.id===d.id} onClick={()=>selectDevice(d.id)}><span className="ns-symbol" aria-hidden="true"><DeviceIcon kind={d.kind}/></span><span><strong>{d.label}</strong><small>{kinds[d.kind]} · {zoneFor(actualZone(d))}</small><small>{deviceStatus?.[d.id]??"Inventory entry"}{state.inspectedDevices.includes(d.id)?" · Inspected":""}</small></span></button></li>)}</ul>}
       </section>
       <section className="ns-inspector" aria-label="Network inspector">
         <h3>Inspector {selectedDevice&&<small>· Selected device</small>}</h3>
@@ -77,7 +77,7 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
           <h4>Hosted services</h4>
           {selectedDevice.services.length?<ul>{selectedDevice.services.map(service=><li key={service}>{service}</li>)}</ul>:<p>No service advertised in this inventory.</p>}
           <h4>Direct connections</h4>
-          <ul className="ns-inspector-links">{connectedLinks(topology,selectedDevice.id).map(l=><li key={l.id}><button type="button" onClick={()=>selectLink(l.id)}>{l.label} · {linkIsolated(l.from,l.to)?"Isolated":"Connected"}</button></li>)}</ul>
+          <ul className="ns-inspector-links">{connectedLinks(topology,selectedDevice.id).map(l=><li key={l.id}><button type="button" data-guide-key={"link:"+l.id} onClick={()=>selectLink(l.id)}>{l.label} · {linkIsolated(l.from,l.to)?"Isolated":"Connected"}</button></li>)}</ul>
 
         </>}
         {selectedLink&&<>
@@ -98,8 +98,8 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
         </section>
 </div>
     </div>
-    <details className="ns-connection-inventory"><summary>Connection inventory ({topology.links.length})</summary><section aria-label="Connection inventory"><h3>Connections</h3>
-      <ul className="ns-connections">{topology.links.map(l=><li key={l.id}><button type="button" aria-pressed={selectedLink?.id===l.id} onClick={()=>selectLink(l.id)}>
+    <details className="ns-connection-inventory"><summary data-guide-key="connection-inventory">Connection inventory ({topology.links.length})</summary><section aria-label="Connection inventory"><h3>Connections</h3>
+      <ul className="ns-connections">{topology.links.map(l=><li key={l.id}><button type="button" aria-pressed={selectedLink?.id===l.id} data-guide-key={"link:"+l.id} onClick={()=>selectLink(l.id)}>
         <strong>{l.label}</strong><small>{devices.get(l.from)?.label} ↔ {devices.get(l.to)?.label}</small><small>{linkIsolated(l.from,l.to)?"Disconnected by isolation":"Connected"}</small>
         {state.inspectedLinks.includes(l.id)&&<small className="ns-seen">Inspected</small>}
       </button></li>)}</ul>
