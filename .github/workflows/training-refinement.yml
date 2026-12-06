@@ -39,11 +39,8 @@ jobs:
       - run: npm run build
       - name: Refined training in actual integrated route
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=refined-training-evidence node scripts/training-browser.mjs
-      - name: Test optional RD3 completion callbacks in disposable checkout
-        run: |
-          node scripts/training-completion-mount.mjs --test-only
-          npm run build
-          TRAINING_COMPLETION_MOUNT=1 OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=completion-training-evidence node scripts/training-browser.mjs
+      - name: Verify mounted completion callbacks in the unmodified production application
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=completion-training-evidence node scripts/training-completion-mount.mjs --test-only
       - name: Existing paid campaign regression
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/hands-on-browser.mjs
       - uses: actions/upload-artifact@v4
