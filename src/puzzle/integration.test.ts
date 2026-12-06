@@ -1,3 +1,4 @@
+import {availableAssistantTasks,assistantReceipt} from "./delegation";
 import {describe,it,expect} from "vitest";
 import {transition,initial,campaignComplete,type Action,type State} from "../game";
 import {newCampaign,restore,recordAction} from "../save";
@@ -93,4 +94,39 @@ describe("authoritative puzzle campaign journal",()=>{
   expect(p.state.ledger.filter(t=>t.id.split("/").length===3&&t.id.split("/")[1]==="attempt")).toHaveLength(7);
   expect(p.state.balance).toBe(6920-25-180);expect(p.state.workTime).toBe(0);
  });
+ it("delegates a deterministic finding once without income, rejects stale and duplicate receipts, and replays the task",()=>{
+  const p=play();p.step({type:"hire",employeeId:"kit"});p.step({type:"hire",employeeId:"dev"});p.start("nd-014");
+  expect(availableAssistantTasks(p.state,"kit").map(t=>t.id)).toContain("review-auth-inventory");
+  const scope={jobId:"nd-014",attempt:p.state.attempt,revision:p.state.operations!.revision,employeeId:"kit",taskId:"review-auth-inventory"};
+  expect(transition(p.state,{type:"completeAssistantTask",...scope})).toBe(p.state);
+  p.step({type:"assignAssistantTask",...scope});expect(availableAssistantTasks(p.state,"dev")).toHaveLength(0);
+  p.op({tool:"Identity desk",action:{type:"resetCredentials",accountId:"owner"}});
+  expect(transition(p.state,{type:"completeAssistantTask",...scope})).toBe(p.state);
+  const fresh={...scope,revision:p.state.operations!.revision};p.step({type:"assignAssistantTask",...fresh});
+  const ledger=p.state.ledger,balance=p.state.balance;
+  p.step({type:"completeAssistantTask",...fresh});
+  expect(assistantReceipt(p.state,"kit")).toMatchObject({status:"completed"});
+  expect(assistantReceipt(p.state,"kit")?.finding).toContain("recorded sign-in events");
+  expect(p.state.assistants.find(w=>w.id==="kit")?.completedTasks).toBe(1);
+  expect(p.state.balance).toBe(balance);expect(p.state.ledger).toEqual(ledger);
+  expect(transition(p.state,{type:"completeAssistantTask",...fresh})).toBe(p.state);
+  expect(availableAssistantTasks(p.state,"kit")).toHaveLength(0);expect(availableAssistantTasks(p.state,"dev")).toHaveLength(0);
+  expect(parseBackup(serializeBackup(p.campaign)).state).toEqual(p.state);
+ });
+ it("delegated inspection uses the actual operation and never bypasses final verification",()=>{
+  const p=play();p.step({type:"hire",employeeId:"kit"});p.start("nd-014");p.identity();p.start("network-021");
+  const task=availableAssistantTasks(p.state,"kit").find(t=>t.id==="inspect-guest-ap")!;
+  expect(task.kind).toBe("operate");
+  const scope={jobId:"network-021",attempt:p.state.attempt,revision:p.state.operations!.revision,employeeId:"kit",taskId:task.id};
+  p.step({type:"assignAssistantTask",...scope});
+  const ledger=p.state.ledger;
+  p.step({type:"completeAssistantTask",...scope});
+  expect(p.state.operations!.state.network.inspectedDevices).toContain("guest-ap");
+  expect(p.state.operations!.revision).toBe(scope.revision+1);expect(p.state.operations!.state.verified).toBe(false);
+  expect(p.state.ledger).toEqual(ledger);expect(p.state.assistants[0].task).toBeNull();
+  expect(transition(p.state,{type:"submit",jobId:scope.jobId,attempt:scope.attempt,revision:p.state.operations!.revision})).toBe(p.state);
+  p.setting("vlan","Guest VLAN");p.setting("guest","Deny");p.submit();expect(p.state.result?.tier).toBe("Exceptional");
+  expect(parseBackup(serializeBackup(p.campaign)).state).toEqual(p.state);
+ });
+
 });

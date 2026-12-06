@@ -39,6 +39,7 @@ function operation(v:unknown):boolean{
  }
 }
 function validAction(v:unknown):v is Action{
+ if(object(v)&&(v.type==="assignAssistantTask"||v.type==="completeAssistantTask"))return fields(v,{type:eq(v.type),jobId:str,attempt:int,employeeId:str,taskId:str},{revision:int,step:int})&&(Object.hasOwn(v,"revision")!==Object.hasOwn(v,"step"));
  return tagged(v,{
  operate:{attempt:int,revision:int,moduleId:eq("operations"),schemaVersion:eq(1),payload:operation},
  work:{from:int,to:int},acceptContract:{jobId:str,offerId:str,quotedMaxReward:int},declineContract:{jobId:str,offerId:str},

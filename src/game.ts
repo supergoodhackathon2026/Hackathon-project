@@ -1,3 +1,4 @@
+import {transitionDelegation,type DelegationAction} from "./puzzle/delegation";
 import {emptyPuzzle,canStartPaid,canStartRecovery,filePuzzleResult,puzzleCareer,puzzleComplete,creditedMainIds,type PuzzleProgress,type AttemptMode} from "./puzzle/rules";
 import {operationHarm,harmCost} from "./puzzle/harm";
 import {policyFor,priceOfHint,type EconomyVersion} from "./economy/policy";
@@ -19,6 +20,7 @@ export const money = (value: number) =>
 // All new UI actions carry a job ID, preventing stale cross-job submissions and charges.
 export type Action = (
   | { type:"operate";attempt:number;revision:number;moduleId:"operations";schemaVersion:1;payload:Operation }
+  | DelegationAction
   | WorkTime
   | ContractAction
   | OfficeAction
@@ -107,6 +109,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
   const policy=policyFor(s.economyVersion??1);
   const puzzle=s.rulesVersion===2?s.puzzle:undefined;
   const puzzleContext=puzzle?{...s,puzzle}:null;
+  if(a.type==="assignAssistantTask"||a.type==="completeAssistantTask")return puzzle?transitionDelegation(s,a,next=>transitionWithRankCap(s,next,rankCap)):s;
   if(puzzle&&(a.type==="work"||a.type==="retry"))return s;
   if(!puzzle&&a.type==="startRecovery")return s;
   const catalog=policy.version===1?jobs:jobCatalogue(policy);

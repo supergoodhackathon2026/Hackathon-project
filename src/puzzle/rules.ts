@@ -1,3 +1,4 @@
+import type {DelegationReceipt} from "./delegation";
 import type {Career} from "../jobs";
 import type {Result} from "../game";
 
@@ -21,11 +22,12 @@ export type PuzzleProgress=Readonly<{
  recoveries:Readonly<Partial<Record<number,FiledAttempt>>>;
  credits:Readonly<Partial<Record<RequirementId,AdvancementCredit>>>;
  mode:AttemptMode|null;
+ tasks:Readonly<Partial<Record<string,DelegationReceipt>>>;
 }>;
 export type PuzzleContext={balance:number;status:"available"|"active"|"result";activeJobId:string|null;puzzle:PuzzleProgress};
 export type JobAvailability="locked"|"available"|"in-progress"|"completed"|"failed"|"recovery-available"|"recovered";
 const accepted=(r:Result)=>["Exceptional","Successful","Partial"].includes(r.tier);
-export const emptyPuzzle=():PuzzleProgress=>({paid:{},recoveries:{},credits:{},mode:null});
+export const emptyPuzzle=():PuzzleProgress=>({paid:{},recoveries:{},credits:{},mode:null,tasks:{}});
 export const members=(g:typeof requirements[number]):readonly string[]=>g.side?[g.main,g.side]:[g.main];
 export const requirementFor=(id:string)=>requirements.find(g=>members(g).includes(id));
 export const puzzleComplete=(p:PuzzleProgress)=>requirements.every(g=>!!p.credits[g.id]);
