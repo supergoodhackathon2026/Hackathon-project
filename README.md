@@ -1,10 +1,10 @@
-# Night Shift
+# Help Desk
 
 Local-first fictional IT and cybersecurity career puzzle game built with React, TypeScript and Vite. Thirteen assignments in seven advancement groups; progress from Intern to Junior to Senior Analyst. All systems, clients and evidence are fictional. No external APIs, runtime AI or actual cybersecurity operations.
 
 ## Manual testing candidate
 
-Use the frozen `integration/puzzle-total-testing` branch only after the cumulative review PR records its exact SHA, tree, successful checks and handoff recommendation. Do not follow the moving development branch. The testing candidate is not a public release. Main and previous frozen testing branches are unchanged.
+The previous frozen `integration/puzzle-total-testing` branch remains unchanged. Help Desk refinement is under verification on `integration/help-desk-refinement`; no replacement frozen handoff is authorized yet. Use `integration/help-desk-total-testing` only after a cumulative review PR records its exact SHA, tree, successful checks and handoff recommendation. Do not follow the moving development branch. The testing candidate is not a public release. Main and previous frozen testing branches are unchanged.
 
 - [Teammate setup, exact commit pinning, spoiler-free checklist and bug report](TEAMMATE_PROMPT.md)
 - [Player guide and local startup](PLAY.md)

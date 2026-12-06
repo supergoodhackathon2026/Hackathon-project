@@ -56,7 +56,7 @@ try{
  await visible(tutorial);
  const tutorialMounted=true;
  if(await btn("Skip tutorial").count())await click("Skip tutorial");
- const ticket=page.getByRole("region",{name:/Client record · After-hours access/});
+ const ticket=page.locator(".hd-client-information");
  const briefing=await ticket.getByRole("heading",{name:"Reported problem",exact:true}).locator("xpath=following-sibling::p[1]").innerText();
  const requirements=await ticket.getByRole("heading",{name:"Business requirements"}).locator("xpath=following-sibling::ul[1]").innerText();
  assert.notEqual(briefing.trim(),requirements.trim());
@@ -94,7 +94,7 @@ try{
  console.log("PASS authentication log filters, chronology, search, event inspection and linked session; no mutations");
  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
    await page.setViewportSize({width,height});await page.locator(".ws-scene").scrollIntoViewIfNeeded();
-   await app("Client records");await app("Identity desk");
+   await app("Desktop");await app("Identity desk");
    await btn("Authentication logs").focus();await page.keyboard.press("Enter");
    await page.locator(".ws-screen").evaluate(el=>el.scrollTop=0);
    await page.screenshot({path:dir+"/identity-"+width+".png"});
@@ -124,7 +124,7 @@ try{
  await app("Identity desk");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"attention");
  await verify();await assertStatus(recovery,"verified");
- await app("Client records");await assertStatus(rotated,"verified");
+ await app("Desktop");await assertStatus(rotated,"verified");
  await click("Office management");await click("Return to workstation");
  await assertStatus(managed,"verified");await assertStatus(recovery,"verified");
  await page.reload();await click("Continue Game");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");

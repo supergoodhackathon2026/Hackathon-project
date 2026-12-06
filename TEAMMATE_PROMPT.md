@@ -1,8 +1,8 @@
-# Night Shift — teammate manual testing guide
+# Help Desk — teammate manual testing guide
 
 Repository: https://github.com/supergoodhackathon2026/Hackathon-project
 
-Testing only. The owner will provide the cumulative review PR with the exact accepted commit SHA and tree. Use `integration/puzzle-total-testing` only when it exists and the PR identifies it as the frozen manual candidate. Do not modify or merge any branch, schedule tasks, or edit, move, rename or delete Description.md.
+Testing only. The owner will provide the cumulative review PR with the exact accepted commit SHA and tree. The Help Desk branch is not frozen yet. Use `integration/help-desk-total-testing` only when it exists and the PR identifies it as the frozen manual candidate. Do not modify or merge any branch, schedule tasks, or edit, move, rename or delete Description.md.
 
 ## Setup and pinning (Windows PowerShell)
 
@@ -11,7 +11,7 @@ Install Git and Node.js 22 LTS, at least 22.12 in the 22 series. Verify private 
 First installation:
 
 ```powershell
-git clone --branch integration/puzzle-total-testing --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
+git clone --branch integration/help-desk-total-testing --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
 Set-Location Hackathon-project
 git rev-parse HEAD
 node --version
@@ -26,7 +26,7 @@ Existing installation: stop the server (Ctrl+C). Back up valuable saves through 
 
 ```powershell
 git status
-git fetch origin integration/puzzle-total-testing
+git fetch origin integration/help-desk-total-testing
 git switch --detach FETCH_HEAD
 git rev-parse HEAD
 npm.cmd ci
@@ -46,7 +46,7 @@ Open http://127.0.0.1:4173. Use npm instead of npm.cmd on Linux/macOS. Both serv
 
 ## Spoiler-free manual testing
 
-- [ ] Ordinary New Game starts a v4 career at $1,000. Continue Game restores the active save. Confirmed restart replaces it; cancel preserves it.
+- [ ] Ordinary New Game starts a v5 career at $200; Kit costs $1,000 and Dev $2,000. Continue Game restores the active save. Confirmed restart replaces it; cancel preserves it.
 - [ ] Optional training: investigate, make a mistake, repair, verify, pause/resume, skip/replay, explicit Begin career; confirm training does not change campaign finances or progress.
 - [ ] Documentation at the top, Client records directly below Desktop, six consistent steps; beginner can identify the goal without seeing solutions.
 - [ ] Relevant stars and knowledge search/filter; locked concepts remain inaccessible until their career rank; earlier reading stays available.
@@ -82,3 +82,7 @@ Did reload help?
 ```
 
 Do not include passwords, tokens, personal data or unrelated storage. Send to the owner or agreed GitHub issue. Known limitations: fictional models, deterministic employees, no live AI or cloud save, no anti-cheat, no offline cold boot promise. Human usability, timing, economy calibration, owner approval of equivalence and recovery policies, licensing/event rules and any public release remain outstanding.
+
+- [ ] Verify Developer Mode on a separate slot: all assignments available; free hires, hints, cosmetics; actual harms and hypothetical fee receipts; restart, replay, reload, exit, cross-mode import rejection and unchanged normal save.
+- [ ] Verify active time in normal features, with no accumulation in training, sandbox, idle or hidden tabs. Check export/import and prospective historical tracking.
+- [ ] Verify consolidated Desktop sections, read-only Expand All / Collapse All, objective checks always visible, required owner notes and correct session counts.
