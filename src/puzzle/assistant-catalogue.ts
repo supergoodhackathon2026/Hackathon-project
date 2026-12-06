@@ -1,7 +1,7 @@
 import type {State} from "../game";
-import type {Operation} from "../operations/runtime";
+import {perform,type Operation} from "../operations/runtime";
 import type {Action as PatchAction} from "../simulations/patching/model";
-import {identityConfig,evidenceFor,automationCatalog} from "../operations/scenarios";
+import {evidenceFor,automationCatalog,scenarios} from "../operations/scenarios";
 import {processStatuses} from "../simulations/system-admin/model";
 import {findJob} from "../jobs";
 
@@ -69,12 +69,30 @@ export function additionalTasks(s:State,employeeId:string):AdditionalTask[]{
  return out;
 }
 
-/** Coordination proposals, deliberately not executable until RD4's actual registered adapters are integrated. */
-export const sideTaskPlans=[
- {jobId:"side-account-recovery",employeeIds:["kit","dev"],taskId:"side-account-review",label:"Inspect recovery record",expected:"Read or inspect an actual approved recovery record."},
- {jobId:"side-basic-connectivity",employeeIds:["kit","dev"],taskId:"side-connectivity-inspection",label:"Inspect affected device",expected:"Use the registered topology inspection."},
- {jobId:"side-folder-permissions",employeeIds:["dev"],taskId:"side-folder-scope-review",label:"Review shared folder grants",expected:"Compare actual access scope with authored requirements."},
- {jobId:"side-service-configuration",employeeIds:["dev"],taskId:"side-service-config-review",label:"Inspect service configuration",expected:"Report actual configuration or accepted inspection."},
- {jobId:"side-network-outage",employeeIds:["dev"],taskId:"side-outage-path-review",label:"Review outage path",expected:"Inspect registered network dependencies or read actual probe state."},
- {jobId:"side-app-dependency",employeeIds:["dev"],taskId:"side-dependency-review",label:"Review application dependencies",expected:"Report actual modeled dependency status."},
-] as const;
+/** Structural adapter for RD4's published AssistantOpportunity shape.
+ * RD7 must supply the registered active job's authored opportunities, never arbitrary UI payloads.
+ * Only supporting collection/inspection is accepted; do not offer verify, submit or config changes.
+ */
+export type SupportingOpportunity=Readonly<{id:string;employeeIds:readonly ("kit"|"dev")[];label:string;action:Operation}>;
+export function adaptRegisteredSupportingTasks(s:State,employeeId:string,opportunities:readonly SupportingOpportunity[]):AdditionalTask[]{
+ const session=s.operations,id=s.activeJobId;
+ if(!id||!session||session.jobId!==id||!Object.hasOwn(scenarios,id)||!findJob(id)||!assistantProfile(employeeId))return [];
+ const tasks:AdditionalTask[]=[];
+ for(const opportunity of opportunities){
+  if(!opportunity.employeeIds.some(e=>e===employeeId))continue;
+  const op=opportunity.action;
+  if(op.tool==="Evidence vault"&&op.action.type==="collect"){
+   const recordId=op.action.id,record=evidenceFor(id).find(r=>r.id===recordId);
+   if(!record||session.state.evidence.collected.includes(recordId)||perform(session,op)===session)continue;
+   tasks.push({id:opportunity.id,label:opportunity.label,capability:"Evidence collection",kind:"operate",operation:op,
+    finding:state=>state.operations!.state.evidence.collected.includes(recordId)?"Collected "+record.id+" · "+record.title+" ("+record.time+"). Preservation and interpretation remain with the player.":"Collection not present in resulting state."});
+  }else if(op.tool==="Network map"&&(op.action.type==="inspect-device"||op.action.type==="inspect-link")){
+   const target=op.action.id,isDevice=op.action.type==="inspect-device";
+   const inspected=isDevice?session.state.network.inspectedDevices:session.state.network.inspectedLinks;
+   if(inspected.includes(target)||perform(session,op)===session)continue;
+   tasks.push({id:opportunity.id,label:opportunity.label,capability:"Network inspection",kind:"operate",operation:op,
+    finding:state=>(isDevice?state.operations!.state.network.inspectedDevices:state.operations!.state.network.inspectedLinks).includes(target)?"Inspection accepted for "+target+". Review the current topology and verify the service.":"Inspection not present in resulting state."});
+  }
+ }
+ return tasks;
+}
