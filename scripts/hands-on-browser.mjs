@@ -255,7 +255,7 @@ try{
  await click("Return to office");await click("Plaque collection");
  for(const title of ["Intern completion","Junior completion","Senior Analyst completion"])await visible(page.getByText(title,{exact:true}).first());
  // Separate fresh campaign through the actual restart path.
- await click("Restart");await click("Restart campaign");await heading("Intern dashboard");await open();
+ await page.getByText("Career & options",{exact:true}).click();await click("Restart");await click("Restart campaign");await heading("Intern dashboard");await open();
  for(let i=0;i<12;i++){await verify();await click("File service report");if(i<11){await visible(page.locator(".ns-db-score").getByText("Failed",{exact:true}));await click("Retry job");}}
  await heading("Bankruptcy");await shot("bankruptcy");await page.reload();await heading("Bankruptcy");await click("Restart campaign");await click("Restart campaign");await heading("Intern dashboard");
  assert.equal((await saved()).events.length,0);
