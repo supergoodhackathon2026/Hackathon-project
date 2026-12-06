@@ -15,7 +15,7 @@ import {AutomationPolicyConsole} from "../simulations/system-admin/AutomationPol
 import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
 import {TicketDocumentation} from "../education/TicketDocumentation";
 import {DesktopInformation} from "../education/DesktopInformation";
-import {originalRecordsFor,ownerNotesFor} from "../education/desktopInformation";
+import {originalRecordsFor,ownerNotesFor} from "../education/desktop-records";
 import {KnowledgeProvider,useKnowledge} from "../education/Education";
 import {knowledgeFor} from "../education/progression";
 import {automationCatalog,evidenceFor,identityConfig,scenarios,topologyFor} from "./scenarios";
