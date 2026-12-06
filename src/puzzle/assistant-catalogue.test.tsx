@@ -97,3 +97,60 @@ describe("assistant task catalogue and controlled delegation",()=>{
   expect(ids(p,"kit")).toEqual([]);
  });
 });
+
+describe("actual supporting operations",()=>{
+ it("corrects the inspected network segment without completing the assignment; old receipts stay replayable",()=>{
+  const p=delegationFixture();p.step({type:"hire",employeeId:"kit"});p.step({type:"hire",employeeId:"dev"});p.start("nd-014");p.identity();p.start("network-021");
+  expect(ids(p,"dev")).not.toContain("correct-guest-segment");
+  p.delegate("kit","inspect-guest-ap");
+  expect(ids(p,"dev")).toContain("correct-guest-segment");
+  const ledger=p.state.ledger;
+  p.delegate("dev","correct-guest-segment");
+  expect(p.state.operations!.state.settings.vlan).toBe("Guest VLAN");
+  expect(p.state.operations!.state.settings.guest).toBe("Allow");
+  expect(p.state.operations!.state.verified).toBe(false);
+  expect(delegationView(p.state,"dev").changedAfterCompletion).toBe(false);
+  p.setting("guest","Deny");
+  expect(delegationView(p.state,"dev").changedAfterCompletion).toBe(true);
+  expect(p.state.ledger).toEqual(ledger);expect(restore(p.campaign)).toEqual(p.state);
+ });
+ it("rejects a stale app-grant task already performed by the player",()=>{
+  const p=delegationFixture();p.step({type:"hire",employeeId:"dev"});p.start("nd-014");p.identity();p.start("network-021");p.network();p.start("personal-033");
+  const task="revoke-retired-app";p.step(p.command("dev",task,"assignAssistantTask"));
+  const old=p.command("dev",task,"completeAssistantTask");
+  p.setting("grant","Revoked");
+  expect(transition(p.state,old)).toBe(p.state);
+  expect(transition(p.state,p.command("dev",task,"completeAssistantTask"))).toBe(p.state);
+  expect(ids(p,"dev")).not.toContain(task);expect(assistantReceipt(p.state,"dev")?.status).toBe("assigned");
+  expect(delegationView(p.state,"dev").remaining).toBe(1);
+ });
+ it("collects real evidence, installs a supported security release, restores exams, and quarantines items without settlement",()=>{
+  const p=delegationFixture();p.step({type:"hire",employeeId:"dev"});p.throughJunior();p.start("breach-047");
+  const noSettlement=(task:string,check:()=>void)=>{
+   const prior=p.state;p.delegate("dev",task);check();
+   expect(p.state.ledger).toEqual(prior.ledger);expect(p.state.balance).toBe(prior.balance);
+   expect(p.state.completed).toEqual(prior.completed);expect(p.state.reputation).toEqual(prior.reputation);
+   expect(p.state.result).toEqual(prior.result);expect(ids(p,"dev")).toEqual([]);
+   expect(restore(p.campaign)).toEqual(p.state);
+  };
+  noSettlement("collect-case-I3",()=>{expect(p.state.operations!.state.evidence.collected).toContain("I3");expect(p.state.operations!.state.evidence.preserved).toHaveLength(0)});
+  p.op({tool:"Evidence vault",action:{type:"preserve",id:"I3"}});p.op({tool:"timeline",record:"I3",add:true});p.preserve(["D2"]);p.setting("endpoint","Isolated");p.setting("session","Revoked");p.submit();
+  p.start("patching-052");expect(ids(p,"dev")).not.toContain("deploy-approved-desk");p.patch({type:"inspect",device:"desk"});
+  noSettlement("deploy-approved-desk",()=>{expect(p.state.simulation!.installed.desk).toBe("stable");expect(p.state.simulation!.verified).not.toContain("desk");expect(p.state.simulation!.mistakes).toBe(0)});
+  p.patch({type:"verify",device:"desk"});p.patch({type:"inspect",device:"server"});p.patch({type:"patch",device:"server",patch:"stable"});p.patch({type:"verify",device:"server"});p.patch({type:"inspect",device:"office"});p.patch({type:"verify",device:"office"});p.patch({type:"submit"});
+  p.start("university-061");
+  noSettlement("restore-exam-service",()=>{expect(p.state.operations!.state.settings.exam).toBe("Running");expect(p.state.operations!.state.verified).toBe(false)});
+  p.op({tool:"Network map",action:{type:"inspect-device",id:"staff-pc"}});p.preserve(["U03","U06","U08"]);p.setting("endpoint","Isolated");p.setting("session","Revoked");p.setting("exfil","Deny");p.submit();
+  p.start("ai-073");
+  noSettlement("quarantine-outbound-items",()=>{expect(p.state.operations!.state.settings.queue).toBe("Quarantined");expect(p.state.operations!.state.system.suspended).toHaveLength(0);expect(p.state.operations!.state.verified).toBe(false)});
+  expect(transition(p.state,{type:"submit",jobId:"ai-073",attempt:p.state.attempt,revision:p.state.operations!.revision})).toBe(p.state);
+  expect(transition(p.state,{type:"work",from:0,to:60})).toBe(p.state);
+ });
+ it("does not offer harmful operation or final filing as a delegation task",()=>{
+  const p=delegationFixture();p.step({type:"hire",employeeId:"dev"});p.throughJunior();p.start("breach-047");
+  for(const task of ["isolate-routing-service","verify","submit","unknown"]){
+   expect(transition(p.state,p.command("dev",task,"assignAssistantTask"))).toBe(p.state);
+  }
+  expect(p.state.balance).toBeGreaterThan(0);expect(p.state.operations!.state.settings.critical).toBe("Connected");
+ });
+});
