@@ -54,7 +54,7 @@ function App() {
   const selectedApplication=applicationRoute.scope===routeScope?applicationRoute.id:null;
   const menu = !state || (screen === "menu" && state.balance > 0);
   const achievements=state?deriveAchievements(state):[];
-  const recognition=useRecognition(campaign?campaign.id+"/"+importEpoch:null,achievements,!menu&&!confirm&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen);
+  const recognition=useRecognition(campaign?campaign.id+"/"+importEpoch:null,achievements,!menu&&!confirm&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!careerPage);
   const recognitionNotice=<RecognitionNotice {...recognition}/>;
   const economy=economyAdapter(policyFor(state?.economyVersion??1));
   const job = economy.findJob(state?.activeJobId ?? null) ?? economy.findJob(northline.id)!;
@@ -112,8 +112,8 @@ function App() {
             ? "Investigation workstation"
             : state.career + " / " + money(state.balance)}
         </span>
-        {!menu&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!confirm&&<button onClick={()=>setLibraryOpen(true)}>Knowledge library</button>}
-        {!menu&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
+        {!menu&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!careerPage&&!confirm&&<button onClick={()=>setLibraryOpen(true)}>Knowledge library</button>}
+        {!menu&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!careerPage&&!confirm&&<button onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button>}
       </header>
       <main className={!menu && campaign?.experience && !confirm && !settingsOpen && !practiceOpen && !training && !libraryOpen && !careerPage ? "live-campaign" : undefined}>
         {warning && (

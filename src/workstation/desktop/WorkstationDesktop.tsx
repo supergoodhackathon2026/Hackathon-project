@@ -1,4 +1,4 @@
-import { useId, useEffect, useRef, type ReactNode } from 'react';
+import { useId, useEffect, useRef, useState, type ReactNode } from 'react';
 import './workstation-desktop.css';
 
 export interface DesktopApplication {
@@ -74,6 +74,7 @@ export function WorkstationDesktop({
   const records = applications.filter(app=>app.title.toLowerCase()==="client records");
   const tools = applications.filter(app=>!records.includes(app)&&!/^(verify & file|supervisor hints)$/i.test(app.title));
   const finalTools = applications.filter(app=>!records.includes(app)&&!tools.includes(app));
+  const [checksOpen,setChecksOpen]=useState(false);
   const concernCount=job?.objectives.filter(o=>o.verificationStatus==="attention"||o.verificationStatus==="invalidated").length??0;
   const choose = (id: string | null) => requestDesktopApplication(applications, id, onApplicationChange);
   return <div className="ws-desktop">
@@ -127,7 +128,7 @@ export function WorkstationDesktop({
         {job?.status === 'result' && completion && <section className="wsd-panel" aria-label="Completion summary">{completion}</section>}
       </section>
       <aside className="wsd-context" aria-label="Job context">
-        {job && <details className="wsd-panel wsd-checks" open={concernCount>0||active?.title==="Verify & file"?true:undefined}><summary>Objective checks ({achieved}/{job.objectives.length}){concernCount>0&&<span className="wsd-concern"> · attention required</span>}</summary>
+        {job && <details className="wsd-panel wsd-checks" open={checksOpen||concernCount>0||active?.title==="Verify & file"} onToggle={e=>setChecksOpen(e.currentTarget.open)}><summary>Objective checks ({achieved}/{job.objectives.length}){concernCount>0&&<span className="wsd-concern"> · attention required</span>}</summary>
           {job.objectives.length > 0 && <progress aria-label="Verified objectives" value={achieved} max={job.objectives.length} />}
           <ul className="wsd-objectives">{job.objectives.map(objective => {
             const status=objective.verificationStatus;
