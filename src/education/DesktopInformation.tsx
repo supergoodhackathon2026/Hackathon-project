@@ -1,0 +1,43 @@
+import {useId,useState,type ReactNode} from "react";
+import {clientRecordFor,type ClientRecord} from "./clientRecords";
+import {changeExpansion,expandedFor,type RecordExpansion,type ExpansionAction,type OriginalRecord,type OwnerNote} from "./desktopInformation";
+import "./desktop-information.css";
+export type DesktopInformationProps={
+ jobId:string;title?:string;record?:ClientRecord;records:readonly OriginalRecord[];ownerNotes?:readonly OwnerNote[];
+ /** Use validated assignment/attempt identity from the parent, not navigation state. */
+ scope:string;expansion?:RecordExpansion;onExpansionChange?:(next:RecordExpansion)=>void;children?:ReactNode;
+};
+/** No operation or dispatch prop: reading cannot collect evidence, verify or award credit. */
+export function DesktopInformation({jobId,title,record,records,ownerNotes=[],scope,expansion,onExpansionChange,children}:DesktopInformationProps){
+ const data=record??clientRecordFor(jobId);
+ const [local,setLocal]=useState<RecordExpansion>({scope,ids:[]});
+ const state=expansion??local,openIds=expandedFor(state,scope,records);
+ const required=ownerNotes.filter(n=>n.required),optional=ownerNotes.filter(n=>!n.required);
+ const listId=useId();
+ const change=(action:ExpansionAction)=>{
+  const next=changeExpansion(state,scope,records,action);
+  if(expansion===undefined)setLocal(next);
+  onExpansionChange?.(next);
+ };
+ return <div className="hd-client-information" data-job={jobId}>
+  <section id="client-records" tabIndex={-1} aria-labelledby="client-records-heading">
+   <header><small>CLIENT RECORD / {jobId.toUpperCase()}</small><h2 id="client-records-heading">Client Records</h2>{title&&<p>{title}</p>}</header>
+   {data?<><h3>Reported problem</h3><p>{data.problem}</p><h3>Client background</h3><p>{data.background}</p>
+   <h3>Known circumstances</h3><ul>{data.circumstances.map(t=><li key={t}>{t}</li>)}</ul>
+   <h3>Relevant observations</h3><ul>{data.observations.map(t=><li key={t}>{t}</li>)}</ul></>:<p>Client record not yet supplied for this assignment. Refer to the authorized briefing.</p>}
+   {ownerNotes.length>0&&<section aria-label="Account owner notes"><h3>Account owner notes</h3>{required.map(n=><div key={n.id} className="hd-owner-note"><strong>{n.label}</strong><p>{n.text}</p></div>)}{optional.length>0&&<details><summary>Additional owner notes</summary>{optional.map(n=><div key={n.id}><strong>{n.label}</strong><p>{n.text}</p></div>)}</details>}</section>}
+  </section>
+  <section aria-labelledby="client-summary-heading"><h2 id="client-summary-heading">Summary</h2>
+   {data&&<><h3>General assignment goal</h3><p>{data.goal}</p><h3>Business requirements</h3><ul>{data.requirements.map(t=><li key={t}>{t}</li>)}</ul><h3>Services that must remain available</h3><ul>{data.services.map(t=><li key={t}>{t}</li>)}</ul></>}
+   {children}
+  </section>
+  <section id="original-records" tabIndex={-1} aria-labelledby="original-records-heading"><h2 id="original-records-heading">Original Records and Evidence</h2>
+   <p>Read-only source records. To collect or preserve evidence, use the Evidence vault when available. Reading records does not complete investigation checks.</p>
+   {records.length>0?<><div className="hd-record-actions"><button type="button" aria-controls={listId} disabled={openIds.length===records.length} onClick={()=>change({type:"all"})}>Expand All</button><button type="button" aria-controls={listId} disabled={!openIds.length} onClick={()=>change({type:"none"})}>Collapse All</button><span role="status">{openIds.length} of {records.length} records expanded</span></div>
+   <div id={listId} className="hd-record-list">{records.map((r,i)=><section className="hd-original" key={r.id}>
+    <h3><button type="button" aria-expanded={openIds.includes(r.id)} aria-controls={listId+"-"+i} onClick={()=>change({type:"toggle",id:r.id,open:!openIds.includes(r.id)})}>{r.time?r.time+" · ":""}{r.title}<small>{r.source} · {r.kind}</small></button></h3>
+    <div id={listId+"-"+i} hidden={!openIds.includes(r.id)} className="hd-original-body">{r.path&&<p><strong>File path:</strong> {r.path}</p>}{r.metadata&&<dl>{Object.entries(r.metadata).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>}<p>{r.detail}</p></div>
+   </section>)}</div></>:<p>No separate original records for this assignment. Inspect the available tools for current system information.</p>}
+  </section>
+ </div>
+}
