@@ -1,0 +1,33 @@
+name: RD4 final evidence flow audit
+on:
+  push:
+    branches: [development/help-desk-final-evidence-flow]
+permissions:
+  contents: read
+jobs:
+  flow:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [main, side, side-v1, sandbox]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+        if: matrix.route == 'main'
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/rd4-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/rd4-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd4-browser/node_modules/playwright/index.mjs" RD4_FLOW_PHASE=after node scripts/puzzle-campaign-browser.mjs ${{ matrix.route }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd4-flow-${{ matrix.route }}
+          path: puzzle-integrated-${{ matrix.route }}/
+          if-no-files-found: warn
