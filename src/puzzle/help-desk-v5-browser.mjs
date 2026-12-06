@@ -23,7 +23,7 @@ try{
  const kit=()=>staff("Kit Rowan"), technician=()=>staff("Dev Park");
  async function disclose(text){const el=page.getByText(text,{exact:true});await el.waitFor();if(!(await el.evaluate(e=>e.closest("details").open)))await el.click();}
  async function menu(){const more=page.locator(".nsdc-more");if(await more.count()&&!(await more.evaluate(el=>el.open)))await more.locator("summary").click();await button("Main menu").first().click();}
- async function history(){const more=page.locator(".nsdc-more");if(await more.count()&&!(await more.evaluate(el=>el.open)))await more.locator("summary").click();await button("Career history").first().click();await page.getByRole("region",{name:"Campaign statistics"}).waitFor();}
+ async function history(){const more=page.locator(".nsdc-more");if(await more.count()&&!(await more.evaluate(el=>el.open)))await more.locator("summary").click();await button("Career history").first().click();await page.getByRole("region",{name:"Campaign statistics",exact:true}).waitFor();}
  const timeMetric=()=>page.locator(".ns-practice-metrics>div").filter({has:page.getByText("Active campaign time",{exact:true})});
  await page.clock.install();await page.goto(origin);await page.bringToFront();await heading("Help Desk.");
  await click("New Game");await heading("Intern dashboard");assert.equal((await state(normal)).balance,200);
