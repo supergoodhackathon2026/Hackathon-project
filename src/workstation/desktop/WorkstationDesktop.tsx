@@ -36,6 +36,8 @@ export interface WorkstationDesktopProps {
   completion?: ReactNode;
   /** Optional controlled ticket context and assistant entry supplied by owners. */
   assistance?: ReactNode;
+  /** Opt in only for operations that do not already supply primary guidance. */
+  showGeneralDirection?: boolean;
 }
 
 export function availableApplication(applications: readonly DesktopApplication[], id: string | null) {
@@ -64,7 +66,7 @@ function ApplicationIcon({ application }: { application?: DesktopApplication }) 
 /** Pure presentation: parent owns route, job and tool progress. */
 export function WorkstationDesktop({
   applications, activeApplicationId, onApplicationChange, job, homeContent, children,
-  verification, hints, documentation, completion, assistance
+  verification, hints, documentation, completion, assistance, showGeneralDirection=false
 }: WorkstationDesktopProps) {
   const lockPrefix=useId();
   const workspace=useRef<HTMLElement>(null);
@@ -86,7 +88,7 @@ export function WorkstationDesktop({
       </div>
     </header>
     {job&&<div className="wsd-ticket-top"><div><small>Current assignment</small><strong>{job.title}</strong></div><p className="wsd-count">{achieved} / {job.objectives.length} objectives verified{concernCount>0&&<span className="wsd-concern"> · {concernCount} need attention</span>}</p></div>}
-    {documentation&&<section className="wsd-documentation" aria-label="Documentation"><p className="wsd-direction"><strong>Next step:</strong> {direction}</p>{documentation}</section>}
+    {documentation&&<section className="wsd-documentation" aria-label="Documentation">{showGeneralDirection&&<p className="wsd-direction"><strong>Next step:</strong> {direction}</p>}{documentation}</section>}
     <div className="wsd-layout">
       <nav className="wsd-nav" aria-label="Workstation applications">
         <button type="button" className="wsd-app" aria-current={!active ? 'page' : undefined} onClick={() => choose(null)}>
