@@ -38,7 +38,7 @@ import "./workstation/presentation/player-experience.css";
 function App() {
   const [screen, setScreen] = useState<"menu" | "dashboard" | "case" | "office" | "report">("menu");
   const [careerPage,setCareerPage]=useState<"map"|"achievements"|null>(null);
-  const [reportSelection,setReportSelection]=useState<{scope:string;id:string}|null>(null);
+  const [reportSelection,setReportSelection]=useState<{scope:string;id:string;attempt?:number}|null>(null);
   const [settingsOpen,setSettingsOpen]=useState(false);
   const [practiceOpen,setPracticeOpen]=useState(false);
   const [libraryOpen,setLibraryOpen]=useState(false);
@@ -60,14 +60,14 @@ function App() {
   const economy=economyAdapter(policyFor(state?.economyVersion??1));
   const job = economy.findJob(state?.activeJobId ?? null) ?? economy.findJob(northline.id)!;
   const historicalJob=reportSelection?.scope===campaign?.id+"/"+importEpoch?economy.findJob(reportSelection.id):undefined;
-  const historicalResult=historicalJob?state?.reports[historicalJob.id]:undefined;
+  const historicalResult=historicalJob?(reportSelection?.attempt!==undefined&&state?.puzzle?(state.puzzle.recoveries[reportSelection.attempt]?.jobId===historicalJob.id?state.puzzle.recoveries[reportSelection.attempt]?.result:state.puzzle.paid[historicalJob.id]?.attempt===reportSelection.attempt?state.puzzle.paid[historicalJob.id]?.result:undefined):state?.reports[historicalJob.id]):undefined;
   const reportJob=screen==="report"?historicalJob:screen==="case"&&state?.status==="result"?job:undefined;
   const reportResult=screen==="report"?historicalResult:reportJob?state?.result:undefined;
   // Work-clock events after filing cannot change the selected report history.
   const journalRevision=campaign?JSON.stringify(campaign.events.slice(0,campaign.events.reduce((end,event,index)=>event.type==="work"?end:index+1,0))):undefined;
   const resultKey=reportResult?reportKey(reportResult):undefined;
   const reportHistory=useMemo(()=>campaign&&reportJob&&reportResult?historyForReport(campaign,reportJob.id,reportResult):undefined,[campaign?.id,importEpoch,journalRevision,reportJob?.id,resultKey]);
-  function openReport(id:string){if(campaign&&state?.reports[id]){setReportSelection({scope:campaign.id+"/"+importEpoch,id});setScreen("report");}}
+  function openReport(id:string,attempt?:number){if(campaign&&(state?.reports[id]||attempt!==undefined&&state?.puzzle?.recoveries[attempt]?.jobId===id)){setReportSelection({scope:campaign.id+"/"+importEpoch,id,attempt});setScreen("report");}}
   const map=state?.puzzle?careerMap({...state,puzzle:state.puzzle},economy.jobs.map(j=>j.id)):null;
   const offersCatalogue=economy.jobs.map(j=>campaign?.experience && clientBriefings[j.id]?{...j,briefing:clientBriefings[j.id].briefing}:j);
   async function chooseMapJob(id:string){
@@ -125,7 +125,7 @@ function App() {
         {settingsOpen&&<PlayerSettings preferences={preferences} onChange={changePreferences} warning={preferencesWarning} hasCampaign={!!campaign} exportSave={exportSave} backupToken={backupToken} importSave={importSave} onClose={()=>setSettingsOpen(false)} onImported={()=>{setImportEpoch(i=>i+1);setCareerPage(null);setReportSelection(null);setApplicationRoute({scope:"",id:null});setConfirm(false);setContractNotice("");setScreen("menu");setSettingsOpen(false);}}/>}
         {libraryOpen&&<KnowledgeLibrary onClose={()=>setLibraryOpen(false)}/>}
         {training&&<TrainingRoute restart={training.restart} onExit={()=>setTraining(null)} careerLabel={campaign?"Continue career":"Begin career"} onBeginCareer={()=>{setTraining(null);if(campaign)setScreen(state?.status==="active"?"case":"dashboard");else restart();}} onReturnToMenu={()=>{setTraining(null);setScreen("menu");}}/>}
-        {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} initialTab={state.puzzle?"statistics":"practice"} onExit={()=>setPracticeOpen(false)} onReviewReport={id=>{setPracticeOpen(false);openReport(id);}}/>}
+        {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} initialTab={state.puzzle?"statistics":"practice"} onExit={()=>setPracticeOpen(false)} onReviewReport={(id,attempt)=>{setPracticeOpen(false);openReport(id,attempt);}}/>}
         {careerPage==="map"&&map&&<CareerMapView entries={map} titleFor={id=>displayMapTitle(id,x=>economy.findJob(x)?.title)} onSelect={id=>void chooseMapJob(id)} onRecovery={id=>void recoverMapJob(id)} onResume={()=>{setScreen("case");setCareerPage(null);}} onReport={id=>{openReport(id);setCareerPage(null);}} onClose={()=>setCareerPage(null)}/>}
         {careerPage==="achievements"&&<AchievementPage achievements={achievements} onClose={()=>setCareerPage(null)}/>}
         <div hidden={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} inert={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} className="campaign-screen">
@@ -170,7 +170,7 @@ function App() {
                   Continue Game
                 </button>
               </div>
-              <p className="nsx-save-summary">{campaign&&state?`${state.career} · ${state.completed.length} / ${jobs.length} assignments complete`:"No campaign saved on this device."}</p>
+              <p className="nsx-save-summary">{campaign&&state?`${state.career} · ${state.puzzle?Object.keys(state.puzzle.credits).length:state.completed.length} / ${jobs.length} ${state.puzzle?"advancement credits":"assignments complete"}`:"No campaign saved on this device."}</p>
               </nav>
               <section className="nsx-menu-training" aria-label="Training and reference"><p className="nsx-label">Training &amp; reference</p><TrainingEntry offer={preferences.interactiveTutorial}/><button type="button" onClick={()=>setLibraryOpen(true)}>Knowledge library</button></section>
               <section className="nsx-menu-services" aria-label="Campaign history and settings"><p className="nsx-label">Career &amp; preferences</p><button type="button" disabled={!campaign||!state||state.balance<=0} onClick={()=>setPracticeOpen(true)}>{state?.puzzle?"Career history":"Practice & statistics"}</button>{map&&<button type="button" onClick={()=>setCareerPage("map")}>Career map</button>}<button type="button" disabled={!campaign} onClick={()=>setCareerPage("achievements")}>Achievements</button><button type="button" onClick={()=>setSettingsOpen(true)}>Settings &amp; saves</button><small>Manage audio, guidance, display and local save backups.</small></section>
@@ -207,7 +207,7 @@ function App() {
               <details className="nsdc-more"><summary>Career &amp; options</summary><div><button onClick={()=>setCareerPage("achievements")}>Achievements</button><button onClick={()=>setPracticeOpen(true)}>{state?.puzzle?"Career history":"Practice & statistics"}</button><button onClick={restart}>Restart</button></div></details>
             </nav>}
             {state.balance <= 0 ? (
-              <BankruptcyCutscene balance={state.balance} career={state.career} completedJobs={state.completed.length} reputation={state.reputation} onRestart={restart} reduceMotion={preferences.reducedMotion} />
+              <BankruptcyCutscene balance={state.balance} career={state.career} completedJobs={state.puzzle?Object.keys(state.puzzle.credits).length:state.completed.length} reputation={state.reputation} onRestart={restart} reduceMotion={preferences.reducedMotion} />
             ) : screen === "office" ? (
               <Office key={campaign!.id} balance={state.balance} office={state.office} economyVersion={state.economyVersion} act={action => void update(action)} />
             ) : screen === "case" && state.status === "active" ? (
@@ -252,7 +252,7 @@ function App() {
                   {[
                     ...(!campaign?.experience ? [["Position", state.career], ["Balance", money(state.balance)]] : []),
                     ["Reputation", state.reputation + " / 100"],
-                    ["Completed jobs", state.completed.length + " / " + jobs.length],
+                    [state.puzzle?"Advancement credits":"Completed jobs", (state.puzzle?Object.keys(state.puzzle.credits).length:state.completed.length) + " / " + jobs.length],
                   ].map(([k, v]) => (
                     <div key={k}>
                       <dt>{k}</dt>
@@ -274,7 +274,7 @@ function App() {
                     <p className="eyebrow">{state.status === "active" ? "Active job" : "Latest filed report"}</p>
                     <h2>{job.title}</h2>
                     <small>{job.company} · {job.difficulty}</small>
-                    {state.status === "active" && <p>{state.operations ? clientBriefings[job.id].briefing : job.briefing}</p>}
+                    {state.status === "active" && <p>{state.operations ? (clientBriefings[job.id]?.briefing??job.briefing) : job.briefing}</p>}
                     {state.status === "active" && state.operations && <p>{objectiveVerification(state.operations).filter(o=>o.status==="verified").length} / {objectiveVerification(state.operations).length} objectives verified · {state.operations.state.verified?"Final checks current":"Final verification required"}</p>}
                     {state.status === "result" && state.result && <p>{state.result.tier} · {state.result.score}/100 · {money(state.result.delta)} settlement</p>}
                     <ContractTerms contract={state.contracts.accepted ?? state.result?.contract ?? null} job={job} settled={state.status === "result"} />
@@ -287,7 +287,7 @@ function App() {
                   <>
                     {contractNotice && <p role="status">{contractNotice}</p>}
                     {campaignComplete(state) ? (
-                      <><CampaignVictory career={state.career} balance={state.balance} reputation={state.reputation} completedJobs={state.completed.length} earnedPlaques={state.office.plaques.map(p=>p.title)} assistantCount={state.assistants.length} onReturnToOffice={()=>setScreen("office")} onRestart={restart} recognition={<RecognitionSummary achievements={achievements}/>} /></>
+                      <><CampaignVictory career={state.career} balance={state.balance} reputation={state.reputation} completedJobs={state.puzzle?Object.keys(state.puzzle.credits).length:state.completed.length} earnedPlaques={state.office.plaques.map(p=>p.title)} assistantCount={state.assistants.length} onReturnToOffice={()=>setScreen("office")} onRestart={restart} recognition={<RecognitionSummary achievements={achievements}/>} /></>
                     ) : <ContractBoard context={state} contracts={state.contracts} catalog={offersCatalogue} config={economy.companies} onAction={action => void selectContract(action)} />}
                   </>
                 )}
@@ -295,7 +295,7 @@ function App() {
                   <summary>Completed assignments ({state.completed.length})</summary>
                   {state.office.plaques.length > 0 && <p role="status">Earned plaques: {state.office.plaques.map(p => p.title).join(", ")}. <button onClick={() => setScreen("office")}>View office</button></p>}
                   {state.completed.map(id => (
-                    <p key={id}>{findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100{state.reports[id]?.contract && <> · {state.reports[id]?.contract?.companyName} · Maximum {money(state.reports[id]!.contract!.maxReward)}</>}{state.reports[id]&&<button onClick={()=>openReport(id)}>Review report</button>}</p>
+                    <p key={id}>{economy.findJob(id)?.title} · {state.reports[id]?.tier} · {state.reports[id]?.score}/100{state.reports[id]?.contract && <> · {state.reports[id]?.contract?.companyName} · Maximum {money(state.reports[id]!.contract!.maxReward)}</>}{state.reports[id]&&<button onClick={()=>openReport(id)}>Review report</button>}</p>
                   ))}
                 </details>
                 <Staff state={state} hire={employeeId => void update({ type: "hire", employeeId })} />

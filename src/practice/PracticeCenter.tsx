@@ -17,7 +17,7 @@ export interface PracticeCenterProps {
   state:State;
   campaign:Campaign;
   onExit:()=>void;
-  onReviewReport?:(jobId:string)=>void;
+  onReviewReport?:(jobId:string,attempt?:number)=>void;
   initialTab?:'practice'|'statistics';
 }
 /** Mount under a campaign-ID key; RD3 pauses authoritative clock and navigation outside this component. */
