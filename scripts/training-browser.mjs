@@ -18,7 +18,12 @@ try{
  page.on("dialog",d=>d.accept());page.setDefaultTimeout(8000);
  const btn=name=>page.getByRole("button",{name,exact:true});
  const click=async name=>btn(name).click();
- const stage=async n=>page.waitForFunction(n=>document.querySelector(".training-guide")?.textContent.includes(n===8?"All seven stages complete":"Stage "+n+" of 7"),n);
+ const stage=async n=>{
+ await page.waitForFunction(n=>document.querySelector(".training-guide")?.getAttribute("data-training-stage")===String(n),n);
+ assert.equal(await page.locator(".training-steps li").count(),6);
+ if(n<8){assert.equal(await page.locator(".training-steps li[aria-current=step]").count(),1);assert.equal(await page.locator(".training-instruction").count(),1);}
+ assert.ok(await page.locator(".training-workspace [data-practice-cue]").count()<=1,"Multiple identity cues");
+};
  const app=async title=>page.locator(".wsd-app").filter({has:page.getByText(title,{exact:true})}).click();
  const saved=()=>page.evaluate(()=>localStorage.getItem("night-shift.campaign.v1"));
  const prefs=()=>page.evaluate(()=>localStorage.getItem("night-shift.preferences.v1"));
@@ -39,8 +44,9 @@ try{
  await page.getByRole("navigation",{name:"Client tickets"}).getByRole("button").focus();await page.keyboard.press("Enter");await stage(2);
  await page.getByRole("heading",{name:"Business requirements",exact:true}).waitFor();await shot("01-training-ticket",".wsi-ticket");
  await click("Open practice tools");await stage(2);
+ await page.getByLabel("Search records").fill("missing-record");await page.locator('[data-practice-cue="clear-filters"]').waitFor();await click("Clear filters");await page.locator('[data-practice-cue="event:G-103"]').waitFor();
  assert.equal(await page.locator(".training-workspace .edu-tool").count(),0,"practice must not consume campaign tool introductions");
- await click("Inspect event G-101");await stage(2);await page.locator(".training-message").filter({hasText:"different device"}).waitFor();
+ await click("Inspect event G-101");await stage(2);await page.locator('.training-message[data-feedback="exploration"]').filter({hasText:"different device"}).waitFor();
  const before=(await practice()).events.length;
  await btn("Inspect event G-103").focus();await page.keyboard.press("Enter");
  await page.getByText("No session",{exact:true}).waitFor();assert.equal(await btn("Inspect linked session").count(),0);
@@ -57,14 +63,14 @@ try{
  await session.waitFor();assert.equal(await session.evaluate(el=>document.activeElement===el),true);
  await shot("03-linked-session",'[data-session-id="loaner-07"]');
  // A legitimate session can be revoked by mistake; the real reducer must allow correction.
- await click("Revoke · Gallery display G-12");await stage(4);await page.locator(".training-message").filter({hasText:"Service interruption: gallery display"}).waitFor();
+ await click("Revoke · Gallery display G-12");await stage(4);await page.locator('.training-message[data-feedback="disruption"]').filter({hasText:"Service interruption: gallery display"}).waitFor();
  await click("Revoke · Loaner kiosk K-07");await stage(5);
  const count=(await practice()).events.length;
  await click("Restore owner access · Loaner kiosk K-07");await stage(5);
  assert.equal((await practice()).events.length,count);
- await page.locator('.identity-feedback[data-feedback="rejected"]').waitFor();
+ await page.locator('.identity-feedback[data-feedback="rejected"]').waitFor();await page.locator('.training-message[data-feedback="rejected"]').waitFor();
  await click("Open practice verification");await click("Verify practice configuration");await stage(5);
- await status("Retired loaner has no access","verified");await status("Gallery display access available","attention");
+ await status("Retired loaner has no access","verified");await status("Gallery display access available","attention");await page.locator('.training-message[data-feedback="verification-failed"]').waitFor();
  await page.locator(".training-instruction").filter({hasText:"Gallery display G-12 is disconnected"}).waitFor();
  await shot("04a-failed-check-guidance",".training-guide");
  await click("Open practice identity desk");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("old-vendor");
@@ -116,10 +122,17 @@ try{
  await click(mounted?"Replay training":"Open beginner tutorial");await stage(1);await click("Pause training");
  assert.equal(await saved(),fresh);
  // Complete real Northline using unchanged controls, then hire an assistant.
- await click("Open job");await app("Identity desk");await click("Accounts");await click("Reset credentials");
+ await click("Open job");
+ if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){
+  const help=page.locator(".beginner-ticket-guide");await help.waitFor();await help.getByText("Read the client record",{exact:true}).first().waitFor();
+  await shot("08-paid-client-guidance",".beginner-ticket-guide");
+  await help.locator("summary").click();assert.equal(await help.getAttribute("open"),null);await help.locator("summary").click();
+ }
+ await app("Identity desk");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){await page.locator(".beginner-ticket-guide").getByText("Inspect the current configuration and compare it with the client record.",{exact:true}).waitFor();await shot("09-paid-investigation-guidance",".beginner-ticket-guide");}
+ await click("Accounts");await click("Reset credentials");
  await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await click("Sessions");await click("Revoke · Tablet browser");
- await app("Verify & file");await click("Verify configuration");await click("File service report");
+ await app("Verify & file");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1")await page.locator(".beginner-ticket-guide").getByText("Run the free checks. Confirm security and the services the client needs.",{exact:true}).waitFor();await click("Verify configuration");await click("File service report");
  await page.locator(".ns-db-score").getByText("Exceptional",{exact:true}).waitFor();await click("Return to dashboard");
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");
  await page.getByText("Assistants (1 hired)",{exact:true}).waitFor();
