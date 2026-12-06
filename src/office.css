@@ -201,3 +201,11 @@
 .office-scene .office-plaque[data-level="2"]{border-color:#b8c7cc;color:#edf2ef}
 .office-scene .office-plaque[data-level="3"]{border-color:#e2c57d;color:#ffe8ad}
 @media(max-width:540px){.office-scene .office-plaque{padding:1px 2px;border-width:1px;gap:0}.office-scene .office-plaque strong{font-size:6px}}
+
+/* Same physical tabletop anchors as the seated camera. Atlas cells are
+   bottom-aligned to the existing supported top, with their native aspect. */
+.office-scene .office-computer{--hd-object-anchor:right-desk;left:var(--hd-pc-x);right:auto;transform:translateX(-50%);aspect-ratio:114/156;width:min(23%,116px,calc(var(--room-h)*.19))}
+.office-scene .office-decor,.office-scene[data-decoration="decor-books"] .office-decor{--hd-object-anchor:left-desk;left:var(--hd-decor-x);right:auto;transform:translateX(-50%);aspect-ratio:1;background-size:300% 100%;width:min(22%,111px,calc(var(--room-h)*.19))}
+.office-scene .office-shelf{--hd-object-anchor:right-wall;left:var(--hd-shelf-x);right:auto;transform:translateX(-50%);bottom:var(--hd-shelf-bottom);width:var(--hd-shelf-width)}
+.office-scene .office-shelf::before{bottom:100%;height:auto;aspect-ratio:1;background-size:300% 100%}
+.office-scene .office-shelf::after{content:"";position:absolute;top:100%;left:12%;right:12%;height:7px;background:linear-gradient(90deg,#4c3c2c 0 6%,transparent 6% 94%,#4c3c2c 94%)}

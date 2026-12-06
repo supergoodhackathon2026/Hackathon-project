@@ -72,6 +72,19 @@ export function WorkstationDesktop({
 }: WorkstationDesktopProps) {
   const lockPrefix=useId();
   const workspace=useRef<HTMLElement>(null);
+  const objectivePanel=useRef<HTMLElement>(null);
+  const fromLauncher=useRef(false);
+  function reveal(target:HTMLElement|null){
+    if(!target)return;
+    target.focus({preventScroll:true});
+    // Scroll only the interactive screen; the surrounding room is a fixed camera,
+    // not another scroll container. scrollIntoView can move every ancestor.
+    const screen=target.closest<HTMLElement>(".ws-screen");
+    if(screen){
+      const top=screen.scrollTop+target.getBoundingClientRect().top-screen.getBoundingClientRect().top-screen.clientTop;
+      screen.scrollTo({top,behavior:"instant"});
+    }else target.scrollIntoView({block:"nearest",inline:"nearest"});
+  }
   type ScrollPosition={element:HTMLElement;top:number;left:number};
   const positions=useRef(new Map<string,ScrollPosition[]>());
   const lastScope=useRef(readingScope);
@@ -81,7 +94,8 @@ export function WorkstationDesktop({
   const scrollSurfaces=()=>{
     const elements:HTMLElement[]=[];
     for(let el:HTMLElement|null=workspace.current;el;el=el.parentElement){
-      if(el===document.scrollingElement||el===workspace.current||/(auto|scroll)/.test(getComputedStyle(el).overflowY))elements.push(el);
+      if(el===workspace.current||/(auto|scroll)/.test(getComputedStyle(el).overflowY))elements.push(el);
+      if(el.classList.contains("ws-screen"))return elements;
     }
     return elements;
   };
@@ -95,9 +109,11 @@ export function WorkstationDesktop({
     el.scrollTop=0;el.scrollLeft=0;
     const surfaces=scrollSurfaces();
     if(previous)for(const pos of previous)if(surfaces.includes(pos.element)){pos.element.scrollTop=pos.top;pos.element.scrollLeft=pos.left;}
-    // Capture the real containing monitor/document scroll, including narrow-screen layouts.
+    if(!previous&&fromLauncher.current&&activeApplicationId!==null)reveal(el);
+    fromLauncher.current=false;
+    // Capture only interactive scroll surfaces, not the physical office camera.
     for(const surface of surfaces)surface.addEventListener("scroll",remember,{passive:true});
-    window.addEventListener("scroll",remember,{passive:true});
+    if(!el.closest(".ws-screen"))window.addEventListener("scroll",remember,{passive:true});
     return ()=>{for(const surface of surfaces)surface.removeEventListener("scroll",remember);window.removeEventListener("scroll",remember);};
   },[activeApplicationId,readingScope]);
   const active = availableApplication(applications, activeApplicationId);
@@ -109,6 +125,7 @@ export function WorkstationDesktop({
   const direction=!active||records.includes(active)?"Read the ticket and client records before changing anything.":finalTools.includes(active)&&active.title==="Verify & file"?"Check the current configuration and review the results before filing.":"Inspect the available evidence; preserve legitimate services and verify your changes.";
   const choose = (id: string | null) => {
     remember();
+    fromLauncher.current=id!==activeApplicationId;
     return requestDesktopApplication(applications,id,onApplicationChange);
   };
   return <div className="ws-desktop">
@@ -118,7 +135,7 @@ export function WorkstationDesktop({
         {job && <span className="wsd-job-status">{job.status === 'active' ? 'Job active' : job.status === 'result' ? 'Report ready' : 'Assignments available'}</span>}
       </div>
     </header>
-    {job&&<div className="wsd-ticket-top"><div><small>Current assignment</small><strong>{job.title}</strong></div><p className="wsd-count">{achieved} / {job.objectives.length} objectives verified{concernCount>0&&<span className="wsd-concern"> · {concernCount} need attention</span>}</p></div>}
+    {job&&<div className="wsd-ticket-top"><div><small>Current assignment</small><strong>{job.title}</strong></div><button type="button" className="wsd-count wsd-objective-jump" onClick={()=>reveal(objectivePanel.current)}>{achieved} / {job.objectives.length} objectives verified{concernCount>0&&<span className="wsd-concern"> · {concernCount} need attention</span>}<small> View checks</small></button></div>}
     {documentation&&<section className="wsd-documentation" aria-label="Documentation">{showGeneralDirection&&<p className="wsd-direction"><strong>Next step:</strong> {direction}</p>}{documentation}</section>}
     <div className="wsd-layout">
       <nav className="wsd-nav" aria-label="Workstation applications">
@@ -156,13 +173,13 @@ export function WorkstationDesktop({
           {!app.available && <small id={lockPrefix + '-lock-' + applications.indexOf(app)} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
         </div>)}</div>}
       </nav>
-      <section ref={workspace} className="wsd-workspace" aria-label="Active application">
+      <section ref={workspace} tabIndex={-1} className="wsd-workspace" aria-label="Active application">
         {active ? <><div className="wsd-app-heading"><h2>{active.title}</h2><p>{active.description}</p></div>{children}</>
           : <>{activeApplicationId !== null && <p role="status">The requested application is unavailable.</p>}{homeContent ?? <p>Select an available security application to begin.</p>}</>}
         {job?.status === 'result' && completion && <section className="wsd-panel" aria-label="Completion summary">{completion}</section>}
       </section>
       <aside className="wsd-context" aria-label="Job context">
-        {job && <section className="wsd-panel wsd-checks" aria-label="Objective checks"><h2>Objective checks ({achieved}/{job.objectives.length}){concernCount>0&&<span className="wsd-concern"> · attention required</span>}</h2>
+        {job && <section ref={objectivePanel} tabIndex={-1} className="wsd-panel wsd-checks" aria-label="Objective checks"><h2>Objective checks ({achieved}/{job.objectives.length}){concernCount>0&&<span className="wsd-concern"> · attention required</span>}</h2><button type="button" className="wsd-back-to-tool" onClick={()=>reveal(workspace.current)}>Back to active tool</button>
           {job.objectives.length > 0 && <progress aria-label="Verified objectives" value={achieved} max={job.objectives.length} />}
           <ul className="wsd-objectives">{job.objectives.map(objective => {
             const status=objective.verificationStatus;

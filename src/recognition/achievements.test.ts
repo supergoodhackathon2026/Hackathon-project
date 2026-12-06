@@ -52,3 +52,14 @@ describe("read-only achievements",()=>{
   expect(recognitionDelta(d.cursor,"b",["first","third","fourth"]).fresh).toEqual(["fourth"]);
  });
 });
+
+
+describe("sandbox recognition presentation",()=>{
+ it("keeps ordinary projection identical and completes all existing definitions in sandbox",()=>{
+  const ordinary=initial(4),sandbox=initial(4,"developer");
+  expect(projectAchievements(ordinary)).toEqual(deriveAchievements(ordinary));
+  expect(projectAchievements(sandbox).map(a=>a.id)).toEqual(deriveAchievements(ordinary).map(a=>a.id));
+  expect(projectAchievements(sandbox).every(a=>a.unlocked&&a.current===a.target)).toBe(true);
+  expect(deriveAchievements(ordinary).every(a=>!a.unlocked)).toBe(true);
+ });
+});

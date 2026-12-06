@@ -82,7 +82,7 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
       {selectionHidden&&<article className="ir-detail" aria-label="Record details"><p role="status">{sourceChanged?"The previously selected record is no longer available.":"Selected record "+selected+" is outside the current view or filters."} Select a matching record to continue.</p><button type="button" onClick={()=>patch({selected:""})} disabled={!filtered.length}>Select first matching record</button></article>}
       {record && <article className="ir-detail" aria-label="Record details">
         <div className="ir-detail-heading"><span>Selected original record · {record.id}</span><strong role="status">{recordStatus(records,state,record.id)}</strong></div>
-        <div className="ir-controls ir-custody-actions" role="group" aria-label="Evidence actions">
+        <div className="ir-controls ir-custody-actions hd-evidence-actions" role="group" aria-label="Evidence actions">
           <button type="button" disabled={disabled||collected} onClick={()=>onAction({type:"collect",id:record.id})}>Collect evidence</button>
           <button type="button" disabled={disabled||!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"preserve",id:record.id})}>Preserve snapshot</button>
           <button type="button" disabled={disabled||!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"remove",id:record.id})}>Remove from collection</button>

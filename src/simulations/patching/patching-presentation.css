@@ -23,3 +23,5 @@
 @media(max-width:680px){.ns-patch-layout{grid-template-columns:1fr}}
 
 .ns-patch-console{max-width:100%;width:100%;box-sizing:border-box;margin:0}.ns-patch-console .hd-client-information{width:100%}.patch-reading-actions{display:flex;gap:6px;margin:8px 0}.ns-patch-console #patch-device-management{scroll-margin-top:12px}.ns-patch-console p{max-width:none}
+
+.live-monitor .ns-patch-console{width:100%;max-width:none;box-sizing:border-box}

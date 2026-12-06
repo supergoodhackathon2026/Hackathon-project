@@ -116,7 +116,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
           </b>{" "}
           HELP DESK
         </span>
-        {developer&&<><strong role="status">Developer Mode · isolated sandbox</strong><button onClick={()=>onMode("campaign")}>Exit Developer Mode</button></>}
+        {developer&&<><strong className="hd-sandbox-label" role="status">Developer Mode · isolated sandbox</strong><button onClick={()=>onMode("campaign")}>Exit Developer Mode</button></>}
         <span className="mastRight">
           {menu
             ? "Investigation workstation"
@@ -263,7 +263,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
                 <dl className="stats">
                   {[
                     ...(!campaign?.experience ? [["Position", state.career], ["Balance", money(state.balance)]] : []),
-                    ["Reputation", state.reputation + " / 100"],
+                    ["Reputation", state.reputation + " / 100"+(developer?" · sandbox maximum":"")],
                     [state.puzzle?"Advancement credits":"Completed jobs", (state.puzzle?Object.keys(state.puzzle.credits).length:state.completed.length) + " / " + jobs.length],
                   ].map(([k, v]) => (
                     <div key={k}>

@@ -84,3 +84,23 @@
 .nsdc-assistance .ns-delegate-tasks{min-width:0;max-width:100%}
 .nsdc-assistance .ns-delegate-tasks article p{max-width:none}
 @media(max-width:540px){.hd-desktop-actions .identity-controls{gap:5px}.hd-record-actions button{flex:1 1 auto}}
+
+/* Shared action grouping. Actions are adjacent to the affected record,
+   not floating overlays; confirmations, disabled reasons and receipts stay intact. */
+.hd-verification-actions,.hd-evidence-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px;margin:0 0 8px;border:1px solid #506b7b;border-radius:4px;background:#243946;min-width:0}
+.hd-verification-actions p{flex:1 1 240px;min-width:0;margin:0;max-width:none;line-height:1.45}
+.hd-verification-actions button,.hd-evidence-actions button{min-height:38px;max-width:100%;white-space:normal}
+.live-monitor .ns-patch-console{max-width:none;width:100%;box-sizing:border-box;padding:10px}
+.live-monitor .ns-patch-console .ns-patch-actions{padding:8px;background:#243946;border:1px solid #506b7b;border-radius:4px;margin-bottom:8px}
+.live-monitor .hd-original-body dl>div{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);align-items:baseline}
+.live-monitor .hd-original-body dd{min-width:0;overflow-wrap:break-word}
+.live-monitor .nsdc-assistance .ns-delegate-tasks select{width:100%;min-width:0;max-width:100%}
+.live-monitor .nsdc-assistance .ns-delegate-tasks article button{margin:4px 0;min-height:38px}
+.live-monitor .nsdc-assistance .ns-delegate-receipt{overflow-wrap:break-word}
+.live-monitor .nsdc-task-strip{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+.live-monitor .nsdc-task-strip>button{justify-self:start;min-height:36px}
+@media(max-width:540px){.live-monitor .nsdc-task-strip{grid-template-columns:minmax(0,1fr)}.hd-verification-actions button,.hd-evidence-actions button{flex:1 1 130px}}
+
+.hd-sandbox-label{border:1px solid #d6bd78;border-radius:4px;padding:5px 8px;color:#ffe5a4;background:#403923;line-height:1.25;font-size:.88rem}
+.nsdc-page:has(.nsr-state) .nsr-state{overflow-wrap:normal;white-space:normal}
+@media(max-width:540px){.hd-sandbox-label{max-width:100%;font-size:.75rem}}

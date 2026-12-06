@@ -303,3 +303,24 @@
 .ws-scene .ws-wall-placements .ws-plaque[data-level="1"]{border-color:#c18d62}
 .ws-scene .ws-wall-placements .ws-plaque[data-level="2"]{border-color:#b8c7cc}
 .ws-scene .ws-wall-placements .ws-plaque[data-level="3"]{border-color:#e2c57d}
+
+/* Desk objects share a physical contact plane; use square decor atlas cells
+   and the actual tower cell aspect. The large monitor may occlude equipment. */
+.ws-scene{--hd-desk-back:81%;--hd-desk-contact:87%}
+.ws-scene .ws-desk{top:var(--hd-desk-back)}
+.ws-scene .ws-computer{--hd-object-anchor:right-desk;left:calc(50% + (var(--hd-pc-x) - 50%)*var(--hd-seated-zoom));right:auto;transform:translateX(-50%);width:6%;height:auto;aspect-ratio:114/156;bottom:calc(100% - var(--hd-desk-contact));background-size:300% 100%}
+.ws-scene :is(.ws-plant,.ws-lamp,.ws-reference-stack){--hd-object-anchor:left-desk;left:calc(50% + (var(--hd-decor-x) - 50%)*var(--hd-seated-zoom));right:auto;transform:translateX(-50%);width:6%;height:auto;aspect-ratio:1;bottom:calc(100% - var(--hd-desk-contact));background-size:300% 100%}
+.ws-scene .ws-shelf{--hd-object-anchor:right-wall;left:calc(50% + (var(--hd-shelf-x) - 50%)*var(--hd-seated-zoom));right:auto;top:auto;bottom:var(--hd-shelf-bottom);width:calc(var(--hd-shelf-width)*var(--hd-seated-zoom));height:6px;transform:translateX(-50%);padding:0;background:linear-gradient(#9a8265,#685440 70%);box-shadow:0 4px 6px #14202977;overflow:visible}
+.ws-scene .ws-shelf::before{content:"";position:absolute;bottom:100%;right:0;width:min(100%,78px);aspect-ratio:1;background:var(--fp-decor-art) 100% bottom / 300% 100% no-repeat}
+.ws-scene .ws-shelf::after{content:"";position:absolute;top:100%;left:12%;right:12%;height:7px;background:linear-gradient(90deg,#4c3c2c 0 6%,transparent 6% 94%,#4c3c2c 94%)}
+.ws-scene[data-expanded="true"] :is(.ws-computer,.ws-plant,.ws-lamp,.ws-reference-stack){display:none}
+@media(max-width:540px){.ws-scene{--hd-desk-back:90%;--hd-desk-contact:94%}}
+
+/* Wall projection uses the desk contact as its camera reference, rather
+   than treating the entire background down to the desk as a plaque rail. */
+.ws-scene{--hd-wall-visible-fraction:.85;--hd-wall-camera-top:calc((var(--hd-desk-contact) - var(--hd-wide-desk-fraction)*100%*var(--hd-seated-zoom))/var(--hd-wall-visible-fraction));--hd-wall-camera-height:calc(var(--hd-wide-wall-fraction)*100%*var(--hd-seated-zoom)/var(--hd-wall-visible-fraction))}
+.ws-scene .ws-wall-placements{left:calc((1 - var(--hd-seated-zoom))*50%);right:auto;top:var(--hd-wall-camera-top);bottom:auto;width:calc(var(--hd-seated-zoom)*100%);height:var(--hd-wall-camera-height)}
+.ws-scene .ws-shelf{top:calc(var(--hd-wall-camera-top) + var(--hd-wall-camera-height)*(1 - .07));bottom:auto}
+
+/* The room is a clipped camera, never a scroll container. Only .ws-screen scrolls. */
+.ws-scene{overflow:clip;}
