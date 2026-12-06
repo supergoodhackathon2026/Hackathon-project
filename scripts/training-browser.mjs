@@ -118,11 +118,11 @@ try{
  };
  if(mounted){await completeClean();assert.equal(await saved(),null);await click("Begin career");}else{await click("Skip training");await click("New Game");}
  await page.getByRole("heading",{name:"Intern dashboard",exact:true}).waitFor();
- const fresh=await saved();assert.ok(fresh);
+ const fresh=await saved();assert.ok(fresh);assert.equal(JSON.parse(fresh).version,4);
  await click(mounted?"Replay training":"Open beginner tutorial");await stage(1);await click("Pause training");
  assert.equal(await saved(),fresh);
  // Complete real Northline using unchanged controls, then hire an assistant.
- await click("Open job");
+ await click("Open career map");await page.locator('[data-job="nd-014"]').getByRole("button",{name:"Choose assignment",exact:true}).click();
  if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){
   const help=page.locator(".beginner-ticket-guide");await help.waitFor();assert.equal(await help.count(),1,"Expected one shared ticket guide");await help.getByText("Read the client record",{exact:true}).first().waitFor();
   await shot("08-paid-client-guidance",".beginner-ticket-guide");

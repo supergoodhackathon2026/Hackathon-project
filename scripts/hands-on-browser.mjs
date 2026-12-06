@@ -36,8 +36,9 @@ try{
  const balance=async value=>visible(page.locator(".mastRight").filter({hasText:"$"+value.toLocaleString("en-US")}));
  const saved=async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
  const shot=async(name,selector)=>{if(selector)await page.locator(selector).first().scrollIntoViewIfNeeded();await page.screenshot({path:dir+"/"+name+".png",animations:"disabled"});};
+ async function loadLegacy(id){await click("Settings & saves");await page.getByLabel("Import Save",{exact:true}).setInputFiles({name:"legacy-v3.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:3,economyVersion:2,experience:"operations-v1",legacyWorkThrough:0,id,events:[]}))});await heading("Review imported campaign");await click("Confirm import and replace");await click("Continue Game");await heading("Intern dashboard");assert.equal((await saved()).version,3);assert.equal((await saved()).economyVersion,2);}
  const startedAt=performance.now();
- await page.clock.install();await page.goto(origin);await click("New Game");await heading("Intern dashboard");await balance(1000);assert.equal((await saved()).version,3);assert.equal((await saved()).economyVersion,2);
+ await page.clock.install();await page.goto(origin);await loadLegacy("historical-hands-on");await heading("Intern dashboard");await balance(1000);assert.equal((await saved()).version,3);assert.equal((await saved()).economyVersion,2);
  await page.getByText("Workstation sound",{exact:true}).click();
  const mute=page.getByRole("checkbox",{name:"Master mute"});
  assert.equal(await mute.isChecked(),true);
@@ -255,10 +256,10 @@ try{
  await click("Return to office");await click("Plaque collection");
  for(const title of ["Intern completion","Junior completion","Senior Analyst completion"])await visible(page.getByText(title,{exact:true}).first());
  // Separate fresh campaign through the actual restart path.
- await page.getByText("Career & options",{exact:true}).click();await click("Restart");await click("Restart campaign");await heading("Intern dashboard");await open();
+ await page.getByText("Career & options",{exact:true}).click();await click("Restart");await click("Restart campaign");await heading("Intern dashboard");assert.equal((await saved()).version,4);await loadLegacy("historical-bankruptcy");await open();
  for(let i=0;i<12;i++){await verify();await click("File service report");if(i<11){await visible(page.locator(".ns-db-score").getByText("Failed",{exact:true}));await click("Retry job");}}
  await heading("Bankruptcy");await shot("bankruptcy");await page.reload();await heading("Bankruptcy");await click("Restart campaign");await click("Restart campaign");await heading("Intern dashboard");
- assert.equal((await saved()).events.length,0);
+ assert.equal((await saved()).events.length,0);assert.equal((await saved()).version,4);
  // Active historical operations journal: use the original v2 envelope and historical prices.
  const historical={version:2,id:"historical-active-ops",experience:"operations-v1",legacyWorkThrough:0,events:[{type:"start",jobId:"nd-014",experience:"operations-v1"},{type:"operate",jobId:"nd-014",attempt:1,revision:0,moduleId:"operations",schemaVersion:1,payload:{tool:"verify"}},{type:"hint",jobId:"nd-014",index:0,revision:1}]};
  await page.evaluate(value=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify(value)),historical);

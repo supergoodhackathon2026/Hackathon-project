@@ -18,7 +18,7 @@ try{
  const prefs=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.preferences.v1")));
  const select=raw=>page.getByLabel("Import Save",{exact:true}).setInputFiles({name:"save.json",mimeType:"application/json",buffer:Buffer.from(raw)});
  const status=message=>page.getByText(message,{exact:false}).first().waitFor();
- await page.goto(origin);await click("New Game");await heading("Intern dashboard");await click("Open job");await app("Verify & file");await click("Verify configuration");
+ await page.goto(origin);await click("New Game");await heading("Intern dashboard");assert.equal((await saved()).version,4);await click("Open career map");await page.locator('[data-job="nd-014"]').getByRole("button",{name:"Choose assignment",exact:true}).click();await app("Verify & file");await click("Verify configuration");
  await page.locator(".operation-verification [data-verification=verified]").first().waitFor();
  const before=await saved();
  await click("Settings & saves");await heading("Settings & saves");
