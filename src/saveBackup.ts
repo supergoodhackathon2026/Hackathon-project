@@ -39,6 +39,9 @@ function operation(v:unknown):boolean{
  }
 }
 function validAction(v:unknown):v is Action{
+ // Historical OperationsDesk included full operation scope on hints and submissions.
+ // Accept only that exact historical shape; semantic replay still validates the journal.
+ if(object(v)&&(v.type==="submit"||v.type==="hint")&&(Object.hasOwn(v,"moduleId")||Object.hasOwn(v,"schemaVersion")))return fields(v,{type:eq(v.type),jobId:str,revision:int,attempt:int,moduleId:eq("operations"),schemaVersion:eq(1),...(v.type==="hint"?{index:int}:{})});
  if(object(v)&&(v.type==="assignAssistantTask"||v.type==="completeAssistantTask"))return fields(v,{type:eq(v.type),jobId:str,attempt:int,employeeId:str,taskId:str},{revision:int,step:int})&&(Object.hasOwn(v,"revision")!==Object.hasOwn(v,"step"));
  return tagged(v,{
  operate:{attempt:int,revision:int,moduleId:eq("operations"),schemaVersion:eq(1),payload:operation},

@@ -8,6 +8,22 @@ describe("portable campaign backups",()=>{
   c=recordAction(c,restore(c),{type:"operate",jobId:"nd-014",attempt:1,revision:0,moduleId:"operations",schemaVersion:1,payload:{tool:"verify"}});
   const parsed=parseBackup(serializeBackup(c));expect(parsed.campaign).toEqual(c);expect(parsed.state).toEqual(restore(c));
  });
+ it("exports actual historical UI scope and canonical report and hint events in v3 and v4",()=>{
+  for(const version of [2,3] as const)for(const oldScope of [false,true]){
+   let c=newCampaign(version);
+   const append=(a:Parameters<typeof recordAction>[2])=>{const next=recordAction(c,restore(c),a);expect(next).not.toBe(c);c=next;};
+   append({type:"start",jobId:"nd-014",experience:"operations-v1"});
+   const extra=oldScope?{attempt:1,moduleId:"operations" as const,schemaVersion:1 as const}:{};
+   append({type:"hint",index:0,jobId:"nd-014",revision:0,...extra});
+   append({type:"operate",jobId:"nd-014",attempt:1,revision:0,moduleId:"operations",schemaVersion:1,payload:{tool:"verify"}});
+   append({type:"submit",jobId:"nd-014",attempt:1,revision:1,...extra});
+   expect(parseBackup(serializeBackup(c)).state).toEqual(restore(c));
+   if(oldScope){
+    const events=c.events.map((e,i)=>i===1?{...e,schemaVersion:2}:e);
+    expect(()=>parseBackup(JSON.stringify({...c,events}))).toThrow("Malformed");
+   }
+  }
+ });
  it("accepts raw historical versions without repricing",()=>{
   for(const c of [{version:1,id:"old",events:[{type:"start"}]},{version:2,id:"old",events:[{type:"start",jobId:"nd-014"}]}]){
    const p=parseBackup(JSON.stringify(c));expect(p.sourceVersion).toBe(c.version);expect(p.state).toEqual(restore(c));expect(p.state.economyVersion).toBeUndefined();
