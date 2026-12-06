@@ -1,4 +1,4 @@
-import {isRequiredOwnerNote} from "../../education/desktopInformation";
+import {isRequiredOwnerNote} from "../../education/desktop-records";
 import {ToolEducation} from "../../education/Education";
 import { useState, useEffect, useRef } from "react";
 import type { IdentityAction, IdentityConfig, IdentityState } from "./model";
