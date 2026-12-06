@@ -108,9 +108,9 @@ function App() {
       <header className="mast">
         <span className="brand">
           <b className="mark" aria-hidden="true">
-            N
+            H
           </b>{" "}
-          NIGHT SHIFT
+          HELP DESK
         </span>
         <span className="mastRight">
           {menu
@@ -152,7 +152,7 @@ function App() {
             <section>
               <p className="eyebrow">Digital investigations division</p>
               <h1 className="title">
-                Night Shift<span>.</span>
+                Help Desk<span>.</span>
               </h1>
               <p className="intro">
                 Take the intern desk. Follow the evidence and file your first

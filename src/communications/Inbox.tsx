@@ -22,7 +22,7 @@ export function WorkplaceInbox({messages,session,onSelect,onClose,readStatus=tru
  useEffect(()=>{if(focusMessage.current&&selected){heading.current?.focus();focusMessage.current=false;}},[selected?.id]);
  function openLibrary(id?:string){setLibrary({id})}
  return <section className="wc-inbox" aria-labelledby={title}>
- <header className="wc-header"><div><small>NIGHT SHIFT / INTERNAL CORRESPONDENCE</small><h2 id={title}>Workplace messages</h2></div>{onClose&&<button type="button" onClick={onClose}>Return to workstation</button>}</header>
+ <header className="wc-header"><div><small>HELP DESK / INTERNAL CORRESPONDENCE</small><h2 id={title}>Workplace messages</h2></div>{onClose&&<button type="button" onClick={onClose}>Return to workstation</button>}</header>
  <p className="wc-disclaimer">Fictional, locally authored messages. No live clients, outgoing email or runtime AI. Opening a message never changes your campaign.</p>
  <div className="wc-tabs" role="group" aria-label="Message categories">{filters.map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>{setFilter(f);setLibrary(null)}}>{f}</button>)}</div>
  {filter==="General guidance"?<section aria-label="General guidance"><h3>Ask a general question</h3><p>Choose a predefined response. Case-specific procedures remain in the paid hint system.</p>

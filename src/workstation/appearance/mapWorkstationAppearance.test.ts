@@ -17,17 +17,17 @@ describe('cosmetic-only workstation projection',()=>{
     expect(mapWorkstationAppearance({...starter,equipped:{desk:'desk-carbon',wall:'unknown',monitor:'desk-oak'}})).toMatchObject({desk:'oak',wall:'slate',monitor:'standard'});
   });
   it('projects placed plaques only and handles movement/removal',()=>{
-    expect(projectPlaques(SAMPLE_PLAQUES)).toEqual([{id:'level-1',label:'First Response',x:12/86,y:20/82}]);
+    expect(projectPlaques(SAMPLE_PLAQUES)).toEqual([{id:'level-1',label:'First Response',x:12/86,y:20/82,level:SAMPLE_PLAQUES[0].level}]);
     const moved:CompletionPlaque={...SAMPLE_PLAQUES[0],x:86,y:82};
-    expect(projectPlaques([moved])).toEqual([{id:'level-1',label:'First Response',x:1,y:1}]);
+    expect(projectPlaques([moved])).toEqual([{id:'level-1',label:'First Response',x:1,y:1,level:moved.level}]);
     expect(projectPlaques([{...moved,placed:false}])).toEqual([]);
   });
-  it('clamps malformed coordinates and spaces duplicates without changing source',()=>{
+  it('clamps malformed coordinates without moving valid overlapping plaques',()=>{
     const base=SAMPLE_PLAQUES[0];
     const plaques=[{...base,x:NaN,y:Infinity},{...base,id:'second',x:43,y:41},{...base,id:'second'}];
     const result=projectPlaques(plaques);
     expect(result).toHaveLength(2);
     expect(result.every(p=>p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1)).toBe(true);
-    expect(Math.abs(result[0].y-result[1].y)).toBeGreaterThan(.2);
+    expect(result.map(p=>[p.x,p.y])).toEqual([[.5,.5],[.5,.5]]);
   });
 });

@@ -8,10 +8,8 @@ export interface AppearanceInput {
 }
 const normalized = (value: number, maximum: number) => Number.isFinite(value) ? Math.max(0, Math.min(1, value / maximum)) : 0.5;
 
-/** Project authoritative top-left percentages (0..86, 0..82) to the two visible wall rails.
- * Only placed plaques are shown; no state is written. The center wall is physically hidden
- * by the monitor. Stable spacing is a display-only compromise for overlapping saved positions.
- */
+/** Preserve authoritative normalized wall coordinates in every view.
+ * Monitor occlusion is physical; do not relocate or separate overlapping plaques. */
 export function projectPlaques(plaques: readonly CompletionPlaque[]): WorkstationPlaque[] {
   const seen = new Set<string>();
   const projected: WorkstationPlaque[] = [];
@@ -19,19 +17,9 @@ export function projectPlaques(plaques: readonly CompletionPlaque[]): Workstatio
     if (!plaque.placed || !plaque.id || seen.has(plaque.id)) continue;
     seen.add(plaque.id);
     projected.push({id:plaque.id,label:plaque.title || 'Completion plaque',
-      x:normalized(plaque.x,86),y:normalized(plaque.y,82)});
+      x:normalized(plaque.x,86),y:normalized(plaque.y,82),level:plaque.level});
   }
-  return [false,true].flatMap(right => {
-    const rail = projected.filter(p => (p.x >= .5) === right).sort((a,b)=>a.y-b.y || a.id.localeCompare(b.id));
-    const gap = Math.min(.22,1 / Math.max(1,rail.length-1));
-    let previous = -gap;
-    return rail.map((p,index) => {
-      const upper = 1 - (rail.length-1-index)*gap;
-      const y = Math.min(upper,Math.max(p.y,previous+gap));
-      previous=y;
-      return {...p,y};
-    });
-  });
+  return projected;
 }
 
 /** Maps existing catalogue IDs only. Unknown/unowned selections fall back to starter equipment.
