@@ -26,7 +26,7 @@ import {OperationsDesk} from "./operations/OperationsDesk";
 import {CampaignFrame} from "./operations/CampaignFrame";
 import {objectiveVerification} from "./operations/runtime";
 import {promotionProgress} from "./operations/orientation";
-import {clientBriefings} from "./operations/clientBriefings";
+import {clientBriefingFor} from "./operations/clientBriefings";
 import {economyAdapter} from "./economy/adapter";
 import {policyFor,type CampaignMode} from "./economy/policy";
 import {careerMap} from "./puzzle/rules";
@@ -74,7 +74,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
   const reportHistory=useMemo(()=>campaign&&reportJob&&reportResult?historyForReport(campaign,reportJob.id,reportResult):undefined,[campaign?.id,importEpoch,journalRevision,reportJob?.id,resultKey]);
   function openReport(id:string,attempt?:number){if(campaign&&(state?.reports[id]||attempt!==undefined&&state?.puzzle?.recoveries[attempt]?.jobId===id)){setReportSelection({scope:campaign.id+"/"+importEpoch,id,attempt});setScreen("report");}}
   const map=state?.puzzle?careerMap({...state,puzzle:state.puzzle},economy.jobs.map(j=>j.id)):null;
-  const offersCatalogue=economy.jobs.map(j=>campaign?.experience && clientBriefings[j.id]?{...j,briefing:clientBriefings[j.id].briefing}:j);
+  const offersCatalogue=economy.jobs.map(j=>campaign?.experience && clientBriefingFor(j.id,state?.scenarioVersion)?{...j,briefing:clientBriefingFor(j.id,state?.scenarioVersion)!.briefing}:j);
   async function chooseMapJob(id:string){
     if(mapBusy||!state||!map?.some(e=>e.id===id&&e.canStartPaid))return;
     if(developer){setMapBusy(true);try{if(await update({type:"start",jobId:id,experience:"operations-v1"})){setScreen("case");setCareerPage(null);}}finally{setMapBusy(false);}return;}
@@ -105,7 +105,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
   }
   function updateEducation(action:EducationAction){changePreferences(previous=>{const next=changeEducation({version:1,enabled:previous.contextualGuidance,seen:previous.educationSeen},action);return {...previous,contextualGuidance:next.enabled,educationSeen:[...next.seen]};});}
   return (
-    <EducationProvider knowledge={knowledgeFor(state?.puzzle,state?.status==="active"?state.activeJobId??undefined:undefined,mode)} preferences={{version:1,enabled:preferences.contextualGuidance,seen:preferences.educationSeen}} onAction={updateEducation}>
+    <EducationProvider knowledge={knowledgeFor(state?.puzzle,state?.status==="active"?state.activeJobId??undefined:undefined,mode,state?.scenarioVersion)} preferences={{version:1,enabled:preferences.contextualGuidance,seen:preferences.educationSeen}} onAction={updateEducation}>
     <TrainingEntryContext.Provider value={developer?null:restart=>setTraining({restart:!!restart})}>
       <RecognitionAnnouncement items={recognition.announcement}/>
       <header className="mast">
@@ -283,7 +283,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
                     <p className="eyebrow">{state.status === "active" ? "Active job" : "Latest filed report"}</p>
                     <h2>{job.title}</h2>
                     <small>{job.company} · {job.difficulty}</small>
-                    {state.status === "active" && <p>{state.operations ? (clientBriefings[job.id]?.briefing??job.briefing) : job.briefing}</p>}
+                    {state.status === "active" && <p>{state.operations ? (clientBriefingFor(job.id,state.scenarioVersion)?.briefing??job.briefing) : job.briefing}</p>}
                     {state.status === "active" && state.operations && <p>{objectiveVerification(state.operations).filter(o=>o.status==="verified").length} / {objectiveVerification(state.operations).length} objectives verified · {state.operations.state.verified?"Final checks current":"Final verification required"}</p>}
                     {state.status === "result" && state.result && <p>{state.result.tier} · {state.result.score}/100 · {money(state.result.delta)} settlement</p>}
                     <ContractTerms contract={state.contracts.accepted ?? state.result?.contract ?? null} job={job} settled={state.status === "result"} />

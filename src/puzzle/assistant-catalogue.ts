@@ -1,7 +1,7 @@
 import type {State} from "../game";
 import {perform,type Operation} from "../operations/runtime";
 import type {Action as PatchAction} from "../simulations/patching/model";
-import {evidenceFor,automationCatalog,scenarios} from "../operations/scenarios";
+import {evidenceFor,automationCatalog,scenarios,scenarioFor} from "../operations/scenarios";
 import {processStatuses} from "../simulations/system-admin/model";
 import {findCampaignJob} from "../jobs";
 import type {EvidenceRecord} from "../simulations/incident-response/evidence";
@@ -59,7 +59,7 @@ export function additionalTasks(s:State,employeeId:string):AdditionalTask[]{
  });
  if(session&&(id==="breach-047"||id==="university-061")){
   read("review-transfer-receipts","Review transfer-related evidence","Evidence review",state=>{
-   const records=evidenceFor(id).filter(r=>/transfer|export|receipt/i.test(r.title));
+   const records=evidenceFor(id,s.scenarioVersion).filter(r=>/transfer|export|receipt/i.test(r.title));
    const preserved=new Set(state.operations!.state.evidence.preserved.map(r=>r.id));
    return records.map(r=>r.id+" "+r.time+" "+r.title+" ("+(preserved.has(r.id)?"preserved":"not preserved")+")").join("; ")||"No transfer-titled records in the available inventory.";
   });
@@ -93,7 +93,7 @@ export function adaptRegisteredSupportingTasks(s:State,employeeId:string,opportu
   if(!opportunity.employeeIds.some(e=>e===employeeId))continue;
   const op=opportunity.action;
   if(op.tool==="Evidence vault"&&op.action.type==="collect"){
-   const recordId=op.action.id,record=(registeredRecords??evidenceFor(id)).find(r=>r.id===recordId);
+   const recordId=op.action.id,record=(registeredRecords??evidenceFor(id,s.scenarioVersion)).find(r=>r.id===recordId);
    if(!record||session.state.evidence.collected.includes(recordId))continue;
    const preview=perform(session,op);
    if(preview===session||!preview.state.evidence.collected.includes(recordId))continue;
@@ -126,8 +126,8 @@ export function operationalTasks(s:State,employeeId:string):AdditionalTask[]{
   out.push({id:taskId,label,capability,kind:"operate",operation,finding});
  };
  const setting=(taskId:string,label:string,capability:string,key:string,value:string)=>{
-  if(!session||!Object.hasOwn(scenarios[id].settings,key)||session.state.settings[key]===value)return;
-  const field=scenarios[id].settings[key];
+  if(!session||!Object.hasOwn(scenarioFor(id,s.scenarioVersion).settings,key)||session.state.settings[key]===value)return;
+  const field=scenarioFor(id,s.scenarioVersion).settings[key];
   operate(taskId,label,capability,{tool:"settings",key,value},state=>field.label+": "+state.operations!.state.settings[key]+". Check the remaining requirements and verify.");
  };
  if(id==="network-021"&&session?.state.network.inspectedDevices.includes("guest-ap"))
@@ -136,7 +136,7 @@ export function operationalTasks(s:State,employeeId:string):AdditionalTask[]{
  if(id==="personal-033")setting("revoke-retired-app","Remove retired application grant","Permission administration","grant","Revoked");
  if(session&&(id==="breach-047"||id==="university-061")){
   // One record per task, chosen by the player; the catalogue does not choose the chronology.
-  for(const record of evidenceFor(id).filter(r=>r.kind==="log"&&!session.state.evidence.collected.includes(r.id))){
+  for(const record of evidenceFor(id,s.scenarioVersion).filter(r=>r.kind==="log"&&!session.state.evidence.collected.includes(r.id))){
    operate("collect-case-"+record.id,"Collect "+record.title+" ("+record.id+")","Evidence collection",{tool:"Evidence vault",action:{type:"collect",id:record.id}},
     state=>"Collected "+record.id+" · "+record.title+" ("+record.time+"). "+(state.operations!.state.evidence.collected.includes(record.id)?"Available in the notebook; preservation and chronology still required.":"Collection not present."));
   }

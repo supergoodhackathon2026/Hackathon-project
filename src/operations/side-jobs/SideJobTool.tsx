@@ -11,7 +11,7 @@ import "./side-jobs.css";
 
 export type SideToolProps={session:Session;applicationId:string;onAction:(op:Operation)=>void;disabled?:boolean};
 export function SideJobTool({session,applicationId,onAction,disabled=false}:SideToolProps){
- const j=sideJobFor(session.jobId),s=session.state;
+ const j=sideJobFor(session.jobId,session.scenarioVersion),s=session.state;
  if(!j)return null;
  const action=(op:Operation)=>{if(!disabled)onAction(op);};
  if(applicationId==="Client records")return <section className="side-tool"><h2>{j.company}</h2><p>{j.ticket.briefing}</p><h3>Requirements</h3><ul>{j.ticket.requirements.map(r=><li key={r}>{r}</li>)}</ul><h3>Constraints</h3><ul>{j.ticket.constraints.map(r=><li key={r}>{r}</li>)}</ul><h3>How to investigate</h3><p>Read the records below, review the starred general documentation, and inspect the available tools: {j.tools.join(", ")}. Collect and preserve relevant records, correct the configuration, then verify the result.</p><h3>Client records</h3>{j.records.map(r=><details key={r.id}><summary>{r.time} · {r.source} · {r.title}</summary><p>{r.detail}</p></details>)}</section>;
@@ -27,10 +27,10 @@ export function SideJobTool({session,applicationId,onAction,disabled=false}:Side
  }
  return null;
 }
-export function SideJobReport({jobId,report,history}:{jobId:string;report:AutomaticReport;history?:SideReportHistory}){
- const j=sideJobFor(jobId),[expanded,setExpanded]=useState(false);
+export function SideJobReport({jobId,report,history,scenarioVersion=history?.scenarioVersion??1}:{jobId:string;report:AutomaticReport;history?:SideReportHistory;scenarioVersion?:1|2}){
+ const j=sideJobFor(jobId,scenarioVersion),[expanded,setExpanded]=useState(false);
  if(!j)return null;
- const review=sideReportReview(jobId,report,history)!;
+ const review=sideReportReview(jobId,report,history,scenarioVersion)!;
  const passed=report.objectives.filter(o=>o.achieved),unresolved=report.objectives.filter(o=>!o.achieved);
  return <section className="side-tool" aria-label="Side assignment debrief"><h2>{j.title} — debrief</h2><p>{j.company} · {j.ticket.briefing}</p><p>{passed.length} of {report.objectives.length} submitted checks passed.</p><h3>Corrected starting problems</h3>{review.corrected.length?<ul>{review.corrected.map(label=><li key={label}>{label}</li>)}</ul>:<p>No starting problem is confirmed corrected in this filed report.</p>}<h3>Protected services and security checks at filing</h3>{review.protectedPassing.length?<ul>{review.protectedPassing.map(label=><li key={label}>{label}</li>)}</ul>:<p>No protected conditions confirmed.</p>}<h3>Mistake recovery</h3>{review.recovered===null?<p>Detailed accepted action history unavailable.</p>:review.recovered.length?<ul>{review.recovered.map(label=><li key={label}>Recovered before filing: {label}</li>)}</ul>:<p>No recovered harmful changes recorded in this attempt.</p>}<details><summary>All successful checks</summary>{passed.length?<ul>{passed.map(o=><li key={o.id}>{o.feedback}</li>)}</ul>:<p>No passing checks recorded.</p>}</details><h3>Unresolved requirements</h3>{unresolved.length?<ul>{unresolved.map(o=><li key={o.id}>{o.feedback}</li>)}</ul>:<p>All filed checks passed.</p>}<h3>Lessons learned</h3><ul>{j.lessons.map(l=><li key={l}>{l}</li>)}</ul><button aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>Technical report</button>{expanded&&<p>{report.summary||"No additional technical summary recorded."}</p>}</section>;
 }

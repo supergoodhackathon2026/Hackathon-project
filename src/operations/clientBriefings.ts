@@ -1,4 +1,4 @@
-import {sideJobs} from "./side-jobs";
+import {sideJobs,sideJobFor} from "./side-jobs";
 // Presentation-only ticket copy. Keep distinct from evaluator predicates and hint answers.
 export type ClientBriefing = { briefing: string; requirements: readonly string[]; constraints: readonly string[]; objectives: readonly string[] };
 export const clientBriefings: Record<string, ClientBriefing> = {
@@ -40,6 +40,7 @@ export const clientBriefings: Record<string, ClientBriefing> = {
     objectives: ["Inspect process dependencies and permissions.", "Review the delivery policy and pending queue."]
   }
 };
+export const clientBriefingFor=(id:string,version:1|2=1):ClientBriefing|undefined=>sideJobFor(id,version)?.ticket??clientBriefings[id];
 export const applicationDescriptions: Record<string,string> = {
   "Identity desk": "Inspect account records, authentication events, sessions and recovery controls.",
   "Network map": "Inspect devices, links and network segments.",

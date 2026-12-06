@@ -18,7 +18,8 @@ const cues:Readonly<Record<string,string>>={
 };
 
 /** A cue never overrides verification/submission guidance or invents progress. */
-export function assignmentCue(jobId:string|undefined,context:TicketGuidanceProps["context"]):string|undefined{
+export function assignmentCue(jobId:string|undefined,context:TicketGuidanceProps["context"],scenarioVersion:1|2=1):string|undefined{
  if(!jobId||(context!=="investigate"&&context!=="interpret"))return undefined;
- return Object.prototype.hasOwnProperty.call(cues,jobId)?cues[jobId]:undefined;
+ const revised:Record<string,string>={"side-basic-connectivity":"Compare the affected wired client with a working client and the maintenance closeout.","side-network-outage":"Compare the request and return paths and provider status with the working central reception.","side-app-dependency":"Compare all prerequisite statuses and the approved input and output permissions."};
+ return scenarioVersion===2&&Object.hasOwn(revised,jobId)?revised[jobId]:Object.prototype.hasOwnProperty.call(cues,jobId)?cues[jobId]:undefined;
 }

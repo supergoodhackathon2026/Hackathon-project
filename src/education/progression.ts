@@ -33,8 +33,9 @@ export const assignmentReading:Readonly<Record<string,AssignmentReading>>={
  "side-app-dependency":reading(["processes","dependencies","service-identities","authorization","permissions","least-privilege","availability","evidence","integrity","recovery-planning"],["dependencies","service-identities","permissions","availability"],["Process manager","Evidence vault","Configuration console"])
 };
 export const relevance:Readonly<Record<string,readonly string[]>>=Object.fromEntries(Object.entries(assignmentReading).map(([id,entry])=>[id,entry.starred]));
-export const relevantArticleIds=(jobId:string|undefined)=>jobId?relevance[jobId]??[]:[];
-export type KnowledgeView=Readonly<{unlockedLevels:readonly Level[];jobId?:string;legacy?:boolean;developer?:boolean}>;
+const revisedReading:Readonly<Record<string,readonly string[]>>={"side-basic-connectivity":["ip","routing","troubleshooting","availability","evidence"],"side-network-outage":["routing","network-dependencies","availability","recovery-planning","verification"],"side-app-dependency":["processes","dependencies","service-identities","permissions","least-privilege"]};
+export const relevantArticleIds=(jobId:string|undefined,version:1|2=1)=>jobId?(version===2?revisedReading[jobId]:undefined)??relevance[jobId]??[]:[];
+export type KnowledgeView=Readonly<{unlockedLevels:readonly Level[];jobId?:string;legacy?:boolean;developer?:boolean;scenarioVersion?:1|2}>;
 export const legacyKnowledge:KnowledgeView={unlockedLevels:[1,2,3],legacy:true};
 /** Convert published authoritative knowledge metadata; never calculate promotion locally. */
 export function knowledgeFromLevels(unlocked:readonly Career[],jobId?:string):KnowledgeView{
@@ -42,12 +43,13 @@ export function knowledgeFromLevels(unlocked:readonly Career[],jobId?:string):Kn
 }
 /** The mode is supplied by RD7's validated active controller (v5 contract).
  * No preference, cache, campaign writes or unlock state. Omitted mode is normal/historical. */
-export function knowledgeFor(puzzle:PuzzleProgress|undefined,jobId?:string,mode:"campaign"|"developer"="campaign"):KnowledgeView{
- if(mode==="developer")return {...knowledgeFromLevels(["Intern","Junior","Senior Analyst"],jobId),developer:true};
- return puzzle?knowledgeFromLevels(knowledgeLevels(puzzle),jobId):{...legacyKnowledge,jobId};
+export function knowledgeFor(puzzle:PuzzleProgress|undefined,jobId?:string,mode:"campaign"|"developer"="campaign",scenarioVersion:1|2=1):KnowledgeView{
+ const version=scenarioVersion===2?{scenarioVersion}:{};
+ if(mode==="developer")return {...knowledgeFromLevels(["Intern","Junior","Senior Analyst"],jobId),developer:true,...version};
+ return puzzle?{...knowledgeFromLevels(knowledgeLevels(puzzle),jobId),...version}:{...legacyKnowledge,jobId,...version};
 }
 export const canRead=(view:KnowledgeView,id:string)=>{const level=articleLevel(id);return level!==undefined&&view.unlockedLevels.includes(level)};
-export const isRelevant=(view:KnowledgeView,id:string)=>!!view.jobId&&(relevance[view.jobId]??[]).includes(id);
+export const isRelevant=(view:KnowledgeView,id:string)=>!!view.jobId&&relevantArticleIds(view.jobId,view.scenarioVersion).includes(id);
 export type LibraryFilters={query:string;category:Category|"All categories";level:Level|"all";relevantOnly:boolean};
 export function libraryResults(view:KnowledgeView,f:LibraryFilters){
  return searchArticles(f.query,f.category).filter(a=>canRead(view,a.id)&&(f.level==="all"||articleLevel(a.id)===f.level)&&(!f.relevantOnly||isRelevant(view,a.id))).sort((a,b)=>articleLevel(a.id)!-articleLevel(b.id)!);
