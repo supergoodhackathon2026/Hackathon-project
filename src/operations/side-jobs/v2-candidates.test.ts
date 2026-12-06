@@ -1,7 +1,7 @@
 import {describe,it,expect} from "vitest";
-import {sideJobFor,sideJobs} from "./index";
+import {sideJobFor,sideJobs,sideHarm} from "./index";
 import {proposedScenarioVersion,proposedSideVariants} from "./v2-candidates";
-import {begin,perform} from "../runtime";
+import {begin,perform,inspect,objectiveVerification} from "../runtime";
 import {validateCatalog} from "../../simulations/system-admin/model";
 import {validateTopology} from "../../simulations/network/topology";
 
@@ -31,4 +31,24 @@ describe("unregistered Help Desk scenario proposals",()=>{
    expect(perform(initial,{tool:"settings",key:oldKey,value:oldValue})).not.toBe(initial);
   }
  });
+});
+
+it("distinguishes non-destructive evidence handling from protected service loss",()=>{
+ for(const job of sideJobs){
+  const id=job.records[0].id,start=begin(job.id,1);
+  const collected=perform(start,{tool:"Evidence vault",action:{type:"collect",id}});
+  const remove={tool:"Evidence vault",action:{type:"remove",id}} as const;
+  const removed=perform(collected,remove);
+  expect(removed.state.evidence.collected).not.toContain(id);
+  expect(sideHarm(collected,removed,remove)).toEqual([]);
+  const preserved=perform(collected,{tool:"Evidence vault",action:{type:"preserve",id}});
+  expect(perform(preserved,remove)).toBe(preserved);
+  expect(preserved.state.evidence.preserved[0].id).toBe(id);
+  expect(inspect(preserved).readyToSubmit).toBe(false);
+ }
+ const s=begin("breach-047",1);
+ const verified=perform(s,{tool:"verify"});
+ const interrupted=perform(verified,{tool:"settings",key:"critical",value:"Isolated"});
+ expect(inspect(interrupted).readyToSubmit).toBe(false);
+ expect(objectiveVerification(interrupted).find(o=>o.title==="Dispatch routing remains available")?.status).toBe("invalidated");
 });
