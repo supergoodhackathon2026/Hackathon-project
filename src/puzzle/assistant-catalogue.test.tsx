@@ -154,3 +154,22 @@ describe("actual supporting operations",()=>{
   expect(p.state.balance).toBeGreaterThan(0);expect(p.state.operations!.state.settings.critical).toBe("Connected");
  });
 });
+
+it("completes a real retired-grant correction but preserves approved calendar access",()=>{
+ const p=delegationFixture();p.step({type:"hire",employeeId:"dev"});p.start("nd-014");p.identity();p.start("network-021");p.network();p.start("personal-033");
+ const ledger=p.state.ledger;p.delegate("dev","revoke-retired-app");
+ expect(p.state.operations!.state.settings.grant).toBe("Revoked");
+ expect(p.state.operations!.state.settings.calendar).toBe("Calendar read");
+ expect(p.state.operations!.state.verified).toBe(false);
+ expect(p.state.ledger).toEqual(ledger);expect(restore(p.campaign)).toEqual(p.state);
+ expect(inspect(p.state.operations!).objectives.find(o=>o.feedback==="Retired app has no grant")?.achieved).toBe(true);
+});
+it("rejects ambiguous descriptor IDs and unowned or out-of-rank side-support requests",()=>{
+ const p=delegationFixture();p.step({type:"hire",employeeId:"kit"});p.start("nd-014");p.identity();p.start("network-021");
+ const valid={id:"inspect-guest",employeeIds:["kit","dev"] as const,label:"Inspect guest",action:{tool:"Network map",action:{type:"inspect-device",id:"guest-ap"}} as const};
+ expect(adaptRegisteredSupportingTasks(p.state,"dev",[valid])).toEqual([]);
+ expect(adaptRegisteredSupportingTasks(p.state,"kit",[valid,valid])).toEqual([]);
+ expect(adaptRegisteredSupportingTasks(p.state,"kit",[valid])).toHaveLength(1);
+ p.network();p.start("personal-033");
+ expect(adaptRegisteredSupportingTasks(p.state,"kit",[valid])).toEqual([]);
+});
