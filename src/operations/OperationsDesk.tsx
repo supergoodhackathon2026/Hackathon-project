@@ -80,7 +80,7 @@ function OperationsDeskContent({state,act,readCurrent,activeApplicationId,onAppl
   const previousTool=useRef<string|null>(null);
   useEffect(()=>{if(app&&c.tools.includes(app))previousTool.current=app;},[app,c]);
   const returnTool=previousTool.current&&c.tools.includes(previousTool.current)?previousTool.current:null;
-  const information=<DesktopInformation jobId={id} title={job.title} scenarioVersion={version} scope={id+"/"+state.attempt+"/"+version} records={originalRecordsFor(records,identity)} ownerNotes={ownerNotesFor(id,identity)} returnTool={returnTool?{label:returnTool,onReturn:()=>open(returnTool)}:undefined}/>;
+  const information=<DesktopInformation jobId={id} title={job.title} scenarioVersion={version} scope={id+"/"+state.attempt+"/"+version} records={originalRecordsFor(records,identity)} ownerNotes={ownerNotesFor(id,identity)} resumeReading={!focusRecords.current} returnTool={returnTool?{label:returnTool,onReturn:()=>open(returnTool)}:undefined}/>;
   const inheritedKnowledge=useKnowledge();
   const networkId=isNetworkJob(id)?id:null;
   const topology=networkId?topologyFor(networkId,version):null;
