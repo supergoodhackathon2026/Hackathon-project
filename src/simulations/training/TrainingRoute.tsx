@@ -23,7 +23,7 @@ function empty():Progress{return {journal:{version:1,events:[]},state:newTrainin
 export type TrainingLauncher=(restart?:boolean)=>void;
 /** RD3 supplies a route transition. The practice component never sees campaign data. */
 export const TrainingEntryContext=createContext<TrainingLauncher|null>(null);
-export function TrainingEntry({reference,offer=true}:{reference?:ReactNode;offer?:boolean}){
+export function TrainingEntry({reference,offer=true,extraAction}:{reference?:ReactNode;offer?:boolean;extraAction?:ReactNode}){
  const start=useContext(TrainingEntryContext);
  const [skipped,setDismissed]=useState(isGuideDismissed);
  const progress=loadPractice();
@@ -38,7 +38,7 @@ export function TrainingEntry({reference,offer=true}:{reference?:ReactNode;offer
   {replay&&<p className="identity-muted">Practice completed · replay whenever you like.</p>}
   <div className="identity-controls">
    {start&&<button type="button" onClick={()=>start(replay)}>{replay?"Replay training":resumable?"Resume training":dismissed?"Open beginner tutorial":"Start tutorial"}</button>}
-   {!dismissed&&<button type="button" onClick={skip}>Skip tutorial</button>}
+   {extraAction}{!dismissed&&<button type="button" onClick={skip}>Skip tutorial</button>}
   </div>
   {!start&&!dismissed&&<p>Practice opens from the training route when it is connected. The tool reference remains available below.</p>}
   {reference}

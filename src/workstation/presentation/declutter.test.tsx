@@ -34,7 +34,7 @@ describe("controlled career and decluttered presentation",()=>{
  expect(html.indexOf('aria-label="Documentation"')).toBeLessThan(html.indexOf('aria-label="Workstation applications"'));
  expect(html.indexOf(">Desktop<")).toBeLessThan(html.indexOf(">Client records<"));
  expect(html.indexOf(">Client records<")).toBeLessThan(html.indexOf(">INVESTIGATION<"));
- expect(html).toContain('data-verification="attention"');expect(html).toContain("need attention");
+ expect(html).toContain('data-verification="attention"');expect(html).toContain("need attention");expect(html).toContain('class="wsd-panel wsd-checks" aria-label="Objective checks"');expect(html).not.toContain('<details class="wsd-panel wsd-checks"');
  });
 });
 

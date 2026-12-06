@@ -4,7 +4,7 @@ import './presentation.css';
 export type NoticeTone = 'info' | 'success' | 'warning' | 'error';
 export interface WorkstationNotice { id: string; tone: NoticeTone; title: string; message: string; actionLabel?: string }
 export function NightShiftBrand({ subtitle='Security operations' }: {subtitle?:string}) {
-  return <div className="wsi-brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><path d="M16 2 28 7v10c0 6-7 11-12 13C11 28 4 23 4 17V7Z" fill="#263e4b" stroke="#a2c1d1" strokeWidth="1.4"/><path d="M10 21V11l12 10V11" stroke="#e6eff3" strokeWidth="2" fill="none" strokeLinejoin="round"/></svg><div><strong>Night Shift</strong><small>{subtitle}</small></div></div>;
+  return <div className="wsi-brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true" focusable="false"><path d="M16 2 28 7v10c0 6-7 11-12 13C11 28 4 23 4 17V7Z" fill="#263e4b" stroke="#a2c1d1" strokeWidth="1.4"/><path d="M10 11v10m12-10v10M10 16h12" stroke="#e6eff3" strokeWidth="2" fill="none" strokeLinejoin="round"/></svg><div><strong>Help Desk</strong><small>{subtitle}</small></div></div>;
 }
 export function WorkstationNotices({notices,onDismiss,onAction}:{notices:readonly WorkstationNotice[];onDismiss:(id:string)=>void;onAction?:(id:string)=>void}) {
   return <section className="wsi-notices" aria-label="Workstation notifications" aria-live="polite">

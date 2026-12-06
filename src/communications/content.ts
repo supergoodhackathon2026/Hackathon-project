@@ -80,7 +80,7 @@ export const clientCopy:Readonly<Record<string,ClientCopy>>={
  failed:{subject:"Automation closure rejected",body:"The report did not meet the agreed requirements. Reassess the unresolved checks and preserve the original records."}
  }
 };
-export const supervisor="Night Shift · Supervising analyst";
+export const supervisor="Help Desk · Supervising analyst";
 export const supervisorCopy={
  welcome:{subject:"Welcome to the operations desk",body:"Welcome aboard. Start with Client records, use free Documentation when a term is unfamiliar, and verify your work before filing. Training is optional and separate from paid assignments."},
  firstAssignment:{subject:"Your first client assignment",body:"You have opened your first paid-campaign assignment. Take time to understand what the client needs before making changes. Compensation depends on the filed result."},

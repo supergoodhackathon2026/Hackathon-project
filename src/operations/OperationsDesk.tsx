@@ -26,7 +26,7 @@ import {filingPreview} from "./orientation";
 
 export function OperationsDesk({state,act,readCurrent,activeApplicationId,onApplicationChange,practice=false,interactiveTutorial=true}:{interactiveTutorial?:boolean;practice?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
   const session=state.operations!, id=session.jobId, c=scenarios[id], job=findCampaignJob(id,state.rulesVersion)!,side=sideJobFor(id);
-  const app=activeApplicationId,open=onApplicationChange;
+  const app=activeApplicationId==="Client records"?null:activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
   const focusRecords=useRef(false);
   function readClientRecords(){focusRecords.current=true;if(app!==null)open(null);else focusDesktopRecord();}
@@ -87,11 +87,11 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   const policy=policyFor(state.economyVersion??1),preview=practice?null:filingPreview(state);
   const practiceAssessment=practice&&s.verified?inspect(session):null;
   const hints=c.hints,price=state.mode==="developer"||state.puzzle?.mode==="recovery"?0:state.hints<hints.length?priceOfHint(policy,id,state.hints,true):0;
-  const apps=[...c.tools,"Client records","Verify & file",...(practice?[]:["Supervisor hints"])].map(title=>({id:title,title,available:true,description:title==="Verify & file"?(practice?"Check the configuration and file a practice report without campaign settlement.":"Verify for free. Unchanged successes stay visible; filing requires a current final check."):applicationDescriptions[title]}));
+  const apps=[...c.tools,"Verify & file",...(practice?[]:["Supervisor hints"])].map(title=>({id:title,title,available:true,description:title==="Verify & file"?(practice?"Check the configuration and file a practice report without campaign settlement.":"Verify for free. Unchanged successes stay visible; filing requires a current final check."):applicationDescriptions[title]}));
   return <KnowledgeProvider view={knowledgeFor(state.puzzle,id,inheritedKnowledge.developer?"developer":"campaign")}><WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:verification.map(o=>({id:o.id,title:o.title,achieved:o.status==="verified",verificationStatus:o.status}))}}
     documentation={<TicketDocumentation application={app} jobId={id} onClientRecords={readClientRecords} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>}
-    homeContent={<>{id==="nd-014"&&!practice&&interactiveTutorial&&<FirstJobGuide/>}{information}<button type="button" onClick={()=>open(c.tools[0])}>Launch tools</button></>}>
+    homeContent={<><div className="hd-desktop-actions">{id==="nd-014"&&!practice&&interactiveTutorial&&state.mode!=="developer"?<FirstJobGuide extraAction={<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}/>:<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}</div>{information}</>}>
     <fieldset className="operation-controls" disabled={pending}>
     {side&&app&&side.tools.includes(app)&&<SideJobTool session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
     {!side&&<>
@@ -116,7 +116,6 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
         <ol>{s.timeline.map(r=><li key={r}>{r} · {records.find(x=>x.id===r)?.title} <button onClick={()=>void edit({tool:"timeline",record:r,add:false})}>Remove {r}</button></li>)}</ol></section>}
       <p role="status">{s.message}</p></section>}
     </>}
-    {app==="Client records"&&information}
     {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
       {checkList}
       {incident&&<IncidentSummary records={records} evidence={s.evidence} timeline={s.timeline} fields={c.settings} settings={s.settings} verification={verification} finalVerified={s.verified}/>}

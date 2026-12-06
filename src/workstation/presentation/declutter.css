@@ -70,3 +70,17 @@
 .nsdc-assistance .ns-delegate-tasks>article{padding:8px;border:1px solid #4d6878;background:#203542}
 .nsdc-assistance .ns-delegate-tasks h4{margin:0 0 5px;font-size:.9rem}
 @media(max-width:540px){.nsdc-task-strip{grid-template-columns:minmax(0,1fr);margin-inline:6px}.nsdc-task-strip>.nsdc-attempt-mode,.nsdc-task-strip>.nsdc-assistance[open]{grid-row:auto}.nsdc-task-strip>.nsdc-assistance{grid-column:1/-1}.nsdc-active-nav{gap:4px}.nsdc-active-nav>button,.nsdc-active-nav .nsdc-more summary{min-height:34px}.nsdc-harm{margin-inline:6px}.nsdc-harm p{font-size:.76rem}}
+
+/* Help Desk final targeted desktop presentation. */
+.hd-desktop-actions{margin-bottom:8px;min-width:0}
+.hd-desktop-actions>:is(.identity-guide,.identity-guide-link){min-width:0;margin:0}
+.hd-desktop-actions .identity-controls{margin:4px 0;display:flex;gap:8px;flex-wrap:wrap}
+.hd-desktop-actions .hd-launch{min-height:38px;margin:0}
+.hd-client-records:focus-visible{outline:2px solid #bde7f8;outline-offset:2px}
+.hd-record-actions{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.hd-record-actions button,.hd-desktop-actions button{font-size:.8rem;min-height:38px}
+.hd-owner-notes{margin:9px 0;padding:9px;border-left:3px solid #9bc9dc;background:#263e4b}
+.hd-owner-notes h4{margin:0 0 4px}.hd-owner-notes p{margin:0}
+.nsdc-assistance .ns-delegate-tasks{min-width:0;max-width:100%}
+.nsdc-assistance .ns-delegate-tasks article p{max-width:none}
+@media(max-width:540px){.hd-desktop-actions .identity-controls{gap:5px}.hd-record-actions button{flex:1 1 auto}}

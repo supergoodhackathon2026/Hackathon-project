@@ -114,7 +114,7 @@ export function Office({ balance, office, act, economyVersion=1,developer=false 
             <div className="office-wall" ref={wallRef} style={{ backgroundColor: style.wall }}>
               <div className="office-wall-light" />
               {plaques.filter((plaque) => plaque.placed).map((plaque) => (
-                <button key={plaque.id} className={"office-plaque" + (selectedPlaque === plaque.id ? " is-selected" : "")}
+                <button key={plaque.id} className={"office-plaque" + (selectedPlaque === plaque.id ? " is-selected" : "")} data-plaque-id={plaque.id} data-level={plaque.level}
                   style={{ left: (preview?.id === plaque.id ? preview.position.x : plaque.x) + "%", top: (preview?.id === plaque.id ? preview.position.y : plaque.y) + "%" }} onClick={() => setSelectedPlaque(plaque.id)}
                   onKeyDown={event => {
                     const directions: Record<string, WallPosition> = { ArrowLeft: {x:-2,y:0}, ArrowRight:{x:2,y:0}, ArrowUp:{x:0,y:-2}, ArrowDown:{x:0,y:2} };

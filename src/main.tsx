@@ -105,7 +105,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
   }
   function updateEducation(action:EducationAction){changePreferences(previous=>{const next=changeEducation({version:1,enabled:previous.contextualGuidance,seen:previous.educationSeen},action);return {...previous,contextualGuidance:next.enabled,educationSeen:[...next.seen]};});}
   return (
-    <EducationProvider knowledge={knowledgeFor(developer?undefined:state?.puzzle,state?.status==="active"?state.activeJobId??undefined:undefined)} preferences={{version:1,enabled:preferences.contextualGuidance,seen:preferences.educationSeen}} onAction={updateEducation}>
+    <EducationProvider knowledge={knowledgeFor(state?.puzzle,state?.status==="active"?state.activeJobId??undefined:undefined,mode)} preferences={{version:1,enabled:preferences.contextualGuidance,seen:preferences.educationSeen}} onAction={updateEducation}>
     <TrainingEntryContext.Provider value={developer?null:restart=>setTraining({restart:!!restart})}>
       <RecognitionAnnouncement items={recognition.announcement}/>
       <header className="mast">

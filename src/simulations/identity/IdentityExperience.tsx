@@ -1,3 +1,4 @@
+import type {ReactNode} from "react";
 import {ToolEducation} from "../../education/Education";
 import { useState } from "react";
 import {IdentityHelp,FeedbackNotice,type ActionFeedback} from "./IdentityHelp";
@@ -18,8 +19,8 @@ export const beginnerSteps= [
 
 // The previous seven-step copy survives as a compact, non-procedural reference.
 // There is only one tutorial progression system: the practice scenario.
-export function FirstJobGuide(){
- return <TrainingEntry reference={<details className="identity-help"><summary>Workstation mechanics reference</summary><dl>{beginnerSteps.map(step=><div key={step.title}><dt>{step.title}</dt><dd>{step.body}</dd></div>)}</dl></details>}/>;
+export function FirstJobGuide({extraAction}:{extraAction?:ReactNode}={}){
+ return <TrainingEntry extraAction={extraAction} reference={<details className="identity-help"><summary>Workstation mechanics reference</summary><dl>{beginnerSteps.map(step=><div key={step.title}><dt>{step.title}</dt><dd>{step.body}</dd></div>)}</dl></details>}/>;
 }
 
 export type AccessField={label:string;options:readonly string[];description:string};
