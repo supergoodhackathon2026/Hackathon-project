@@ -1,0 +1,26 @@
+name: Help Desk refinement foundation
+on:
+  push:
+    branches: [integration/help-desk-refinement, integration/help-desk-final-polish]
+  pull_request:
+    branches: [integration/help-desk-refinement, integration/help-desk-final-polish]
+permissions:
+  contents: read
+jobs:
+  test-build:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build

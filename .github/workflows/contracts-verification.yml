@@ -1,0 +1,26 @@
+name: Contract module verification
+on:
+  pull_request:
+    branches: [integration/playtest-1, integration/playtest-2]
+    paths:
+      - 'src/contracts/**'
+      - 'contracts-preview.html'
+      - '.github/workflows/contracts-verification.yml'
+permissions:
+  contents: read
+jobs:
+  test-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx vite build --config src/contracts/preview.vite.config.ts

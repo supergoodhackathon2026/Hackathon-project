@@ -1,0 +1,73 @@
+name: RD6 final visual flow
+on:
+  push:
+    branches: [development/help-desk-final-visual-flow]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [candidate, baseline]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/rd6-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/rd6-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - if: matrix.version == 'candidate'
+        run: |
+          npm test
+          npm run build
+          OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd6-browser/node_modules/playwright/index.mjs" node scripts/rd6-final-flow-browser.mjs
+      - uses: actions/checkout@v4
+        if: matrix.version == 'baseline'
+        with:
+          ref: d462ea30182b6274bdb2f54ae25201a7786f0a4b
+          path: baseline
+      - if: matrix.version == 'baseline'
+        run: |
+          cp scripts/rd6-final-flow-browser.mjs baseline/scripts/
+          cd baseline
+          npm ci
+          npm run build
+          OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd6-browser/node_modules/playwright/index.mjs" VISUAL_BASELINE=1 node scripts/rd6-final-flow-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd6-flow-${{ matrix.version }}
+          path: |
+            rd6-flow-evidence/
+            baseline/rd6-flow-evidence/
+          if-no-files-found: warn
+
+  gameplay-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [main, side]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/rd6-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/rd6-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd6-browser/node_modules/playwright/index.mjs" node scripts/puzzle-campaign-browser.mjs ${{ matrix.route }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd6-flow-regression-${{ matrix.route }}
+          path: puzzle-integrated-${{ matrix.route }}/
+          if-no-files-found: warn

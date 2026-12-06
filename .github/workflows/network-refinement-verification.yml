@@ -1,0 +1,32 @@
+name: Network refinement verification
+on:
+  push:
+    branches: [development/network-gameplay-refinement, development/network-final-polish]
+permissions:
+  contents: read
+jobs:
+  test-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/network-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/network-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Live campaign network controls and screenshots
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/network-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=network-evidence node scripts/network-refinement-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: network-gameplay-evidence
+          path: network-evidence/
+          if-no-files-found: warn

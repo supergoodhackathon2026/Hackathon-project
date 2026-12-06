@@ -1,0 +1,69 @@
+name: Training experience refinement
+on:
+  pull_request:
+    branches: [integration/player-experience-testing]
+    paths:
+      - 'src/simulations/training/**'
+      - 'src/simulations/identity/**'
+      - 'scripts/training-*.mjs'
+      - '.github/workflows/training-refinement.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Play exact integrated baseline with original controls
+        run: |
+          git checkout --detach 63a1d9727e044b7811961fa328b0d4b3cf4741f9
+          npm run build
+          OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=baseline-training-evidence node scripts/training-browser.mjs
+      - name: Restore exact review head
+        env:
+          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+        run: git checkout --detach "$CANDIDATE"
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+      - name: Refined training in actual integrated route
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=refined-training-evidence node scripts/training-browser.mjs
+      - name: Verify mounted completion callbacks in the unmodified production application
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=completion-training-evidence node scripts/training-completion-mount.mjs --test-only
+      - name: Existing paid campaign regression
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/hands-on-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: baseline-training-screenshots
+          path: baseline-training-evidence/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: refined-training-screenshots
+          path: refined-training-evidence/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: completion-training-screenshots
+          path: completion-training-evidence/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: training-refinement-campaign-screenshots
+          path: playtest-screenshots/
+          if-no-files-found: error
