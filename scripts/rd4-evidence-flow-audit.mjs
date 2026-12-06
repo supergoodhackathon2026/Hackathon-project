@@ -90,6 +90,21 @@ export function evidenceFlowAudit({page,app,button,click,state,saved,progress,di
    }
    await vault().getByRole("button",{name:"Original records",exact:true}).click();await vault().getByLabel("Timestamp order").selectOption("oldest");await query().fill(id);await row.click();
    await readonly(before,recordStart.job+" context navigation");
+   if(recordStart.job==="breach-047"){
+    // Exercise the real local scroll surface with its full record inventory.
+    await query().fill("");await page.setViewportSize({width:390,height:844});
+    const list=rows();await list.scrollIntoViewIfNeeded();
+    const extent=await list.evaluate(el=>el.scrollHeight-el.clientHeight);
+    if(extent>5){
+     await list.hover();await page.mouse.wheel(0,Math.min(150,extent));await wait(async()=>await list.evaluate(el=>el.scrollTop)>0,"local record scrolling");
+     const top=await list.evaluate(el=>el.scrollTop);const journal=await saved();
+     await app("Desktop");await app("Evidence vault");
+     const returned=await list.evaluate(el=>el.scrollTop);observations.push({label:"breach-047-local-list-return",top,returned,extent});
+     if(phase==="after")assert.ok(Math.abs(top-returned)<=2,"local record list scroll restored");
+     await readonly(journal,"scroll and navigation read-only");
+    }
+    await page.setViewportSize({width:1366,height:900});await query().fill(id);await row.click();
+   }
   },
   async timeline(ids){
    const job=(await state()).activeJobId,original=await state();
@@ -118,6 +133,10 @@ export function evidenceFlowAudit({page,app,button,click,state,saved,progress,di
    const s=await state();if(!seen.has(s.activeJobId))return;const report=page.getByRole("article",{name:"Job debrief"});await report.waitFor();
    await capture(s.activeJobId+"-filed-report",report.getByRole("heading",{name:"Lessons learned",exact:true}));
   },
-  async finish(){await writeFile(dir+"/flow-observations.json",JSON.stringify({phase,observations},null,2));}
+  async finish(){
+   await writeFile(dir+"/flow-observations.json",JSON.stringify({phase,observations},null,2));
+   for(const m of observations.filter(o=>o.label.endsWith("-before-collect"))){const next=observations.find(o=>o.label===m.label.replace("-before-collect","-after-collect"));console.log("FLOW_METRIC",phase,m.label,JSON.stringify({actionGap:m.collect&&m.heading?Math.round(m.collect.y-m.heading.bottom):null,actionYChange:next?.collect&&m.collect?Math.round(next.collect.y-m.collect.y):null,workspaceScrollChange:next?.workspace&&m.workspace?next.workspace.scrollTop-m.workspace.scrollTop:null,pageScrollChange:next?next.pageY-m.pageY:null}));}
+   for(const m of observations.filter(o=>o.label.endsWith("-return-context")||o.label.endsWith("-local-list-return")))console.log("FLOW_CONTEXT",phase,JSON.stringify(m));
+  }
  };
 }
