@@ -1,0 +1,91 @@
+name: Help Desk RD8 identity and beginner verification
+on:
+  pull_request:
+    branches: [integration/help-desk-refinement]
+    paths:
+      - 'src/simulations/identity/**'
+      - 'src/simulations/beginner/**'
+      - 'src/simulations/training/**'
+      - 'src/operations/OperationsDesk.tsx'
+      - 'scripts/help-desk-identity-browser.mjs'
+      - '.github/workflows/help-desk-rd8.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Reproduce original frozen identity views
+        run: |
+          cp scripts/help-desk-identity-browser.mjs "$RUNNER_TEMP/help-desk-identity-browser.mjs"
+          git checkout --detach 92717e60a530bc8011c118197f97f61c7509777e
+          SCREENSHOT_DIR=rd8-baseline-evidence OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node "$RUNNER_TEMP/help-desk-identity-browser.mjs" --baseline
+      - name: Restore exact candidate
+        env:
+          CANDIDATE: ${{ github.event.pull_request.head.sha }}
+        run: git checkout --detach "$CANDIDATE"
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+      - name: Real campaign identity and recovery
+        run: SCREENSHOT_DIR=rd8-identity-evidence OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/help-desk-identity-browser.mjs
+      - name: Existing full interactive training and paid guidance
+        run: BEGINNER_GUIDANCE_MOUNT=1 SCREENSHOT_DIR=rd8-training-evidence OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/training-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd8-baseline-evidence
+          path: rd8-baseline-evidence/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd8-identity-evidence
+          path: rd8-identity-evidence/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd8-training-evidence
+          path: rd8-training-evidence/
+          if-no-files-found: ignore
+  developer-identity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Select the immutable RD7 controller checkpoint
+        run: |
+          cp scripts/help-desk-developer-identity-browser.mjs "$RUNNER_TEMP/help-desk-developer-identity-browser.mjs"
+          git checkout --detach d4b1813525a3e14b63d1d80d5d8615924bad300f
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual RD7 sandbox identity controls
+        run: SCREENSHOT_DIR=rd8-developer-evidence OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node "$RUNNER_TEMP/help-desk-developer-identity-browser.mjs"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd8-developer-evidence
+          path: rd8-developer-evidence/
+          if-no-files-found: ignore

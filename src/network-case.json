@@ -1,0 +1,141 @@
+{
+  "id": "network-021",
+  "title": "Guest network exposure",
+  "company": "Cedar Grove Books",
+  "career": "Intern",
+  "difficulty": "Developing",
+  "briefing": "A bookstore reports that a guest workstation can reach a restricted inventory service. Review synthetic network records and recommend the narrowest safe correction.",
+  "instructions": "Compare the approved access policy, connection records and firewall rules. Pin the two records that show the actual unwanted connection and its enabling rule.",
+  "reportInstructions": "Identify the exposed service, enabling rule and appropriate correction. Pin the two records that directly support the report.",
+  "date": "16 October 2026",
+  "records": [
+    {
+      "id": "P1",
+      "source": "Access policy",
+      "time": "09:00",
+      "title": "Approved network policy",
+      "detail": "Guest devices may access the internet only. Inventory is restricted to the staff network."
+    },
+    {
+      "id": "L1",
+      "source": "Connection log",
+      "time": "09:12",
+      "title": "Guest to inventory",
+      "detail": "Synthetic guest client G-07 reached inventory service INV-01. Result: allowed."
+    },
+    {
+      "id": "L2",
+      "source": "Connection log",
+      "time": "09:13",
+      "title": "Guest internet access",
+      "detail": "Guest client G-07 accessed the public internet. Result: allowed."
+    },
+    {
+      "id": "R1",
+      "source": "Firewall policy",
+      "time": "09:00",
+      "title": "Rule 17",
+      "detail": "Guest network → any internal service: allow. This rule precedes the default deny."
+    },
+    {
+      "id": "R2",
+      "source": "Firewall policy",
+      "time": "09:00",
+      "title": "Rule 22",
+      "detail": "Staff network → inventory service: allow."
+    },
+    {
+      "id": "L3",
+      "source": "Connection log",
+      "time": "09:15",
+      "title": "Staff to inventory",
+      "detail": "Staff client S-03 reached inventory service INV-01. Result: allowed."
+    }
+  ],
+  "questions": [
+    {
+      "id": "service",
+      "label": "Improperly exposed service",
+      "options": [
+        "Public internet",
+        "Inventory",
+        "Staff printer"
+      ],
+      "answer": "Inventory",
+      "points": 25,
+      "reason": "L1 shows an unauthorized guest connection to inventory."
+    },
+    {
+      "id": "rule",
+      "label": "Enabling firewall rule",
+      "options": [
+        "Rule 17",
+        "Rule 22",
+        "Default deny"
+      ],
+      "answer": "Rule 17",
+      "points": 25,
+      "reason": "Rule 17 broadly allows guests to access internal services."
+    },
+    {
+      "id": "correction",
+      "label": "Best policy correction",
+      "options": [
+        "Block guest-to-internal access",
+        "Block staff inventory access",
+        "Allow all internal traffic"
+      ],
+      "answer": "Block guest-to-internal access",
+      "points": 20,
+      "reason": "Restrict guest access to internet only while preserving approved staff access."
+    }
+  ],
+  "citations": [
+    "L1",
+    "R1"
+  ],
+  "citationPoints": 15,
+  "hints": [
+    {
+      "price": 35,
+      "text": "The approved policy distinguishes guest internet access from internal services."
+    },
+    {
+      "price": 60,
+      "text": "Compare L1 with the firewall rule that allows guests to reach any internal service."
+    },
+    {
+      "price": 90,
+      "text": "Preserve legitimate staff access; correct only the overly broad guest permission."
+    },
+    {
+      "price": 130,
+      "text": "Submit Inventory, Rule 17, Block guest-to-internal access. Pin L1 and R1."
+    }
+  ],
+  "maxReward": 550,
+  "partialRate": 0.35,
+  "failureRate": 0.3,
+  "tiers": [
+    {
+      "name": "Exceptional",
+      "minimum": 95,
+      "reputation": 8
+    },
+    {
+      "name": "Successful",
+      "minimum": 80,
+      "reputation": 5
+    },
+    {
+      "name": "Partial",
+      "minimum": 60,
+      "reputation": 1
+    },
+    {
+      "name": "Failed",
+      "minimum": 0,
+      "reputation": -4
+    }
+  ]
+}

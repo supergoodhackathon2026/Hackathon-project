@@ -1,0 +1,62 @@
+name: Help Desk visual and layout verification
+on:
+  push:
+    branches: [development/help-desk-visual-and-layout-refinement]
+permissions:
+  contents: read
+jobs:
+  test-build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [main, side]
+        version: [candidate, baseline]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/rd6-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/rd6-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Exact candidate
+        if: matrix.version == 'candidate'
+        run: |
+          npm run build
+          OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd6-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR="help-desk-evidence" node scripts/puzzle-campaign-browser.mjs ${{ matrix.route }}
+      - uses: actions/checkout@v4
+        if: matrix.version == 'baseline'
+        with:
+          ref: 92717e60a530bc8011c118197f97f61c7509777e
+          path: baseline
+      - name: Exact unchanged baseline
+        if: matrix.version == 'baseline'
+        run: |
+          cp scripts/puzzle-campaign-browser.mjs baseline/scripts/rd6-comparison-browser.mjs
+          cd baseline
+          npm ci
+          npm run build
+          OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd6-browser/node_modules/playwright/index.mjs" VISUAL_BASELINE=1 SCREENSHOT_DIR="help-desk-evidence" node scripts/rd6-comparison-browser.mjs ${{ matrix.route }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: help-desk-${{ matrix.version }}-${{ matrix.route }}
+          path: |
+            help-desk-evidence/
+            baseline/help-desk-evidence/
+          if-no-files-found: warn

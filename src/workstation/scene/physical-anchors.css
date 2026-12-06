@@ -1,0 +1,12 @@
+/* Physical workstation reference: x is across the tabletop from the player's
+   left to right; wall shelf uses a separate wall plane. Seated camera crops the
+   same horizontal plane about its center, never mirrors it. Wall plaque
+   placement is independently saved by the controller and is not altered. */
+.office-scene,.ws-scene{
+ --hd-pc-x:86%;--hd-decor-x:14%;--hd-monitor-x:50%;
+ --hd-shelf-x:82%;--hd-shelf-bottom:7%;--hd-shelf-width:18%;
+ --hd-seated-zoom:1.27;
+ /* Wide wall occupies 38% of the scene; desk at 38% + 62%*56%.
+    Close-up projects that plane above the shared desk contact line. */
+ --hd-wide-wall-fraction:.38;--hd-wide-desk-fraction:.7272;
+}

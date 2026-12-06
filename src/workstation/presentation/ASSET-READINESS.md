@@ -1,0 +1,5 @@
+# Immersion asset readiness
+
+The frozen PR #77 local assets and aperture CSS are preserved. See ../scene/ASSET-SPEC.md for camera, dimensions and replacement CSS variables. Existing vector assets are the working fallback. GitHub's blob API accepts base64 but the available image-generation output is not directly exposed as bytes to the repository connector; no raster artwork has been transferred or committed. Do not substitute a flattened UI screenshot for a monitor asset.
+
+To supply approved originals: add local WebP files to scene/assets, set --ws-keyboard-art and --ws-mouse-art to their local URLs, --ws-desk-material and --ws-wall-material for tile textures, and --ws-monitor-finish for a bezel-only layer under the React aperture. For opaque wall or desk-only artwork use variant-specific scoped background declarations, retaining lighting overlay and no pointer events. Test the actual image at all four supported viewports, maintain the same frame geometry, and document source/rights. No new dependencies or external runtime service. Optional presentation components are independent of these replacements.

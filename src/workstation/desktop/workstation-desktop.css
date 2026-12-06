@@ -1,0 +1,230 @@
+/* Scoped desktop chrome. All interactive content stays in normal document flow. */
+.ws-desktop{min-height:100%;display:flex;flex-direction:column;background:#111b24;color:#e8edf2;font:400 13px/1.45 system-ui,sans-serif;container-type:inline-size;}
+.ws-desktop .wsd-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;border-bottom:1px solid #40505c;background:#202e3a;}
+.ws-desktop .wsd-header strong,.ws-desktop .wsd-header small{display:block;}
+.ws-desktop .wsd-header small{font-size:10px;letter-spacing:1.5px;color:#acbdc9;}
+.ws-desktop .wsd-header strong{font-size:18px;line-height:1.3;}
+.ws-desktop .wsd-header-state{display:flex;flex-wrap:wrap;align-items:center;gap:7px;font-size:11px;color:#c3d2dc;}
+.ws-desktop .wsd-indicator{width:7px;height:7px;background:#7ed7b3;border-radius:50%;}
+.ws-desktop .wsd-job-status{border-left:1px solid #5b6a75;padding-left:8px;color:#e9dca3;}
+.ws-desktop .wsd-layout{display:grid;grid-template-columns:minmax(156px,19%) minmax(0,1fr) minmax(175px,23%);flex:1;min-width:0;}
+.ws-desktop .wsd-nav{background:#18252f;border-right:1px solid #35434d;padding:10px;min-width:0;}
+.ws-desktop .wsd-nav-label{font-size:10px;letter-spacing:1px;color:#a6b9c7;margin:13px 7px 6px;}
+.ws-desktop .wsd-app{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:8px 6px;border:1px solid transparent;border-radius:5px;background:transparent;color:#edf4f8;cursor:pointer;font:inherit;min-height:44px;}
+.ws-desktop .wsd-app:hover:not(:disabled){background:#283a47;}
+.ws-desktop .wsd-app[aria-current="page"]{background:#30495d;border-color:#63849c;}
+.ws-desktop .wsd-app:disabled{color:#abb7c1;cursor:not-allowed;opacity:.85;}
+.ws-desktop .wsd-app span:last-child{min-width:0;overflow-wrap:anywhere;}
+.ws-desktop .wsd-app strong,.ws-desktop .wsd-app small{display:block;}
+.ws-desktop .wsd-app small,.ws-desktop .wsd-lock{font-size:11px;color:#b3c4d1;}
+.ws-desktop .wsd-app-icon{display:grid;place-items:center;flex:0 0 27px;height:27px;border:1px solid #596e7e;background:#263847;border-radius:5px;font-size:11px;font-weight:700;}
+.ws-desktop .wsd-lock{display:block;padding:0 6px 7px 42px;}
+.ws-desktop .wsd-workspace{min-width:0;padding:16px;overflow-wrap:anywhere;}
+.ws-desktop .wsd-app-heading{border-bottom:1px solid #3d505d;margin-bottom:12px;padding-bottom:8px;}
+.ws-desktop .wsd-app-heading h2{margin:0;font-size:18px;}
+.ws-desktop .wsd-app-heading p{margin:4px 0;color:#b8cad6;}
+.ws-desktop .wsd-context{min-width:0;background:#18252f;border-left:1px solid #35434d;padding:10px;overflow-wrap:anywhere;}
+.ws-desktop .wsd-panel{padding:10px;border:1px solid #3e505d;background:#202f3a;border-radius:5px;margin:0 0 10px;}
+.ws-desktop .wsd-panel h2{font-size:13px;margin:0 0 8px;color:#eaf1f6;}
+.ws-desktop .wsd-count{font-size:11px;color:#c0d0db;margin:8px 0 4px;}
+.ws-desktop progress{width:100%;accent-color:#7ed7b3;}
+.ws-desktop .wsd-objectives{padding:0;margin:8px 0 0;list-style:none;}
+.ws-desktop .wsd-objectives li{display:flex;align-items:flex-start;gap:7px;padding:6px 0;border-bottom:1px solid #43515a;}
+.ws-desktop .wsd-objectives li:last-child{border:0;}
+.ws-desktop .wsd-objectives small{display:block;color:#b9cbd7;font-size:11px;}
+.ws-desktop .wsd-done{color:#8be3bd;font-weight:bold;}
+.ws-desktop .wsd-pending{color:#dfc77f;}
+.ws-desktop .wsd-footer{padding:7px 12px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;background:#202e3a;color:#b8cad7;font-size:10px;letter-spacing:.5px;}
+.ws-desktop :is(button,a,input,select,textarea):focus-visible{outline:2px solid #94dcff;outline-offset:2px;}
+@container (max-width:850px){.ws-desktop .wsd-layout{grid-template-columns:minmax(145px,24%) minmax(0,1fr)}.ws-desktop .wsd-context{grid-column:1/-1;border-top:1px solid #35434d;border-left:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.ws-desktop .wsd-panel{margin:0;}}
+@container (max-width:540px){.ws-desktop .wsd-layout{display:flex;flex-direction:column}.ws-desktop .wsd-nav{border-right:0;border-bottom:1px solid #35434d;display:flex;flex-wrap:wrap;align-items:start;gap:4px}.ws-desktop .wsd-nav-label{width:100%;margin:3px 6px}.ws-desktop .wsd-nav-entry{flex:1 1 125px}.ws-desktop .wsd-nav>.wsd-app{width:auto}.ws-desktop .wsd-header{padding:9px;align-items:flex-start;flex-direction:column;gap:4px}.ws-desktop .wsd-workspace{padding:10px}.ws-desktop .wsd-context{display:block}.ws-desktop .wsd-panel{margin-bottom:8px}}
+
+
+/* #67: prevent long tool content from forcing the grid wider than the screen. */
+.ws-desktop .wsd-workspace,.ws-desktop .wsd-context{max-width:100%;min-width:0;}
+.ws-desktop .wsd-workspace :is(input,select,textarea,img,canvas,svg){max-width:100%;}
+.ws-desktop .wsd-workspace{overflow-x:auto;}
+.ws-desktop .wsd-app:focus-visible{outline-offset:-2px;}
+.ws-desktop .wsd-nav-entry{min-width:0;}
+@container (max-width:540px){.ws-desktop .wsd-app{min-height:44px;}.ws-desktop .wsd-context{overflow-wrap:anywhere;}}
+
+/* Professional compact software chrome: neutral flat panels, line icons and clear status. */
+.ws-desktop{background:#141d24;color:#edf0f2;font-size:14px;}
+.ws-desktop .wsd-header{padding:9px 14px;background:#26343e;border-bottom:1px solid #4b5c67;}
+.ws-desktop .wsd-header strong{font-size:17px;}
+.ws-desktop .wsd-layout{grid-template-columns:minmax(166px,18%) minmax(0,1fr) minmax(188px,23%);}
+.ws-desktop .wsd-nav{padding:6px;background:#1d2932;}
+.ws-desktop .wsd-app{border-radius:3px;padding:7px 6px;gap:8px;}
+.ws-desktop .wsd-app[aria-current="page"]{background:#314a5c;border-color:#627f93;box-shadow:inset 3px 0 #a0c6de;}
+.ws-desktop .wsd-app-icon{background:transparent;border:0;border-radius:0;flex:0 0 24px;height:24px;color:#a9c1d3;}
+.ws-desktop .wsd-lock{padding-left:37px;}
+.ws-desktop .wsd-workspace{padding:12px;}
+.ws-desktop .wsd-app-heading{margin-bottom:10px;padding-bottom:6px;}
+.ws-desktop .wsd-app-heading h2{font-size:17px;}
+.ws-desktop .wsd-context{padding:8px;background:#1d2932;}
+.ws-desktop .wsd-panel{padding:9px;border-radius:3px;background:#24323c;margin-bottom:8px;}
+.ws-desktop .wsd-panel h2{font-size:12px;text-transform:uppercase;letter-spacing:.4px;}
+.ws-desktop .wsd-footer{background:#26343e;}
+.ws-desktop .wsd-workspace :is(button,input,select,textarea),.ws-desktop .wsd-context :is(button,input,select,textarea){font:inherit;}
+@container(max-width:850px){.ws-desktop .wsd-layout{grid-template-columns:minmax(145px,24%) minmax(0,1fr)}}
+@container(max-width:540px){.ws-desktop .wsd-layout{display:flex;flex-direction:column}.ws-desktop .wsd-workspace{padding:9px}.ws-desktop .wsd-header{padding:8px}}
+
+/* Independent desktop panels, with a compact scrollable launcher at narrow widths. */
+@media(min-width:1000px){
+  .ws-screen > .ws-desktop{height:100%;min-height:0;}
+  .ws-screen > .ws-desktop > .wsd-layout{flex:1 1 0;min-height:0;overflow:hidden;}
+  .ws-screen > .ws-desktop > .wsd-layout > :is(.wsd-nav,.wsd-workspace,.wsd-context){min-height:0;overflow:auto;scrollbar-gutter:stable;}
+}
+@container(max-width:540px){
+  .ws-desktop .wsd-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));max-height:210px;overflow:auto;gap:3px;align-content:start;scrollbar-gutter:stable;}
+  .ws-desktop .wsd-nav > .wsd-app,.ws-desktop .wsd-nav-label{grid-column:1/-1;}
+  .ws-desktop .wsd-app{min-height:42px;padding:5px;gap:5px;}
+  .ws-desktop .wsd-app-icon{flex-basis:19px;}
+  .ws-desktop .wsd-lock{padding-left:26px;}
+}
+
+/* Optional operations verification states; retain legacy layout and palette. */
+.ws-desktop .wsd-attention{color:#ffc28e;font-weight:bold;}
+.ws-desktop .operation-verification li{margin:6px 0;}
+.ws-desktop .operation-verification li[data-verification="verified"]{color:#8be3bd;}
+.ws-desktop .operation-verification li[data-verification="attention"],.ws-desktop .operation-verification li[data-verification="invalidated"]{color:#ffc28e;}
+
+/* Integrated tool density and host-width adaptation. Existing component callbacks are unchanged. */
+.live-monitor .ws-desktop{background:#192a34;color:#edf2f5}
+.live-monitor .wsd-header{background:#304552;border-bottom-color:#5d7481;padding:8px 12px}
+.live-monitor .wsd-nav,.live-monitor .wsd-context{background:#253944}
+.live-monitor .wsd-panel{background:#2a3e4a;border-color:#4d6471;border-radius:3px}
+.live-monitor .wsd-app[aria-current="page"]{background:#405e70;border-color:#98bdcc;box-shadow:inset 3px 0 #b6dbe7}
+.live-monitor .wsd-app-heading h2{font-size:17px;letter-spacing:0}.live-monitor .wsd-app-heading p{font-size:13px;line-height:1.4}
+.live-monitor .wsd-workspace{container-type:inline-size;max-width:100%;min-width:0}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin,.ir-evidence){min-width:0;max-width:100%;border-radius:4px}
+.live-monitor .wsd-workspace :is(.identity-table-wrap,.ns-map-scroll,.ns-system-table){max-width:100%;overflow:auto}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin){padding:clamp(9px,1.1vw,15px)}
+.live-monitor .wsd-workspace .identity-panel{padding:10px}
+.live-monitor .wsd-workspace :is(.identity-nav,.identity-controls){gap:6px;margin:8px 0}
+.live-monitor .wsd-workspace .identity-desk th,.live-monitor .wsd-workspace .identity-desk td{padding:7px 8px}
+@container(max-width:850px){.live-monitor .wsd-workspace .ns-layout{grid-template-columns:minmax(0,1fr)}}
+@container(max-width:580px){.live-monitor .wsd-workspace :is(.ir-split,.ns-system-layout){grid-template-columns:minmax(0,1fr)}.live-monitor .wsd-workspace .identity-controls{align-items:flex-start;flex-direction:column}.live-monitor .wsd-workspace .identity-controls label{max-width:100%}}
+
+.live-monitor .wsd-workspace .identity-desk,.live-monitor .wsd-workspace .ns-topology,.live-monitor .wsd-workspace .ns-system-admin{background:#20323b;border-color:#4a6471;color:#edf2f3}
+.live-monitor .wsd-workspace .identity-panel,.live-monitor .wsd-workspace .identity-session,.live-monitor .wsd-workspace .ns-inspector,.live-monitor .wsd-workspace .ns-system-processes,.live-monitor .wsd-workspace .ns-system-inspection{background:#253843;border-color:#516873}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin) h2{font-size:1.3rem;letter-spacing:-.02em}
+.live-monitor .wsd-workspace .identity-desk :is(th,td){border-bottom-color:#4d636d}
+.live-monitor .wsd-workspace .identity-kicker{font-family:system-ui,sans-serif;color:#b0d1dc}
+.live-monitor .wsd-workspace .identity-feedback{background:#2d433e;border-left-color:#a6d0b5}
+.live-monitor .wsd-workspace .ns-topology{--ns-line:#57717e;--ns-accent:#b1dcca}
+.live-monitor .wsd-workspace .ns-topology .ns-map-scroll{background:#1b2a33}
+.live-monitor .wsd-workspace .ns-system-admin :is(h2,h3,h4){color:#d5e9e5}
+
+/* Semantic verification states supplied by RD1 remain distinct in every panel. */
+.live-monitor .ws-desktop{background:#172631;color:#eaf2f5}
+.live-monitor .wsd-header{background:#263b49;border-color:#4a6475}
+.live-monitor .wsd-nav,.live-monitor .wsd-context{background:#20313e}
+.live-monitor .wsd-panel{background:#253845;border-color:#405b6c;border-radius:3px}
+.live-monitor .wsd-app{border-radius:3px;line-height:1.25}
+.live-monitor .wsd-app[aria-current="page"]{background:#3b5669;border-color:#8cbdce;box-shadow:inset 3px 0 #b4dce7}
+.live-monitor .wsd-app-icon{color:#b8d3e0}
+.live-monitor .wsd-app-heading{border-bottom-color:#4b6575}
+.live-monitor .wsd-app-heading h2{font-weight:650;color:#eef3f5}
+.live-monitor .wsd-app-heading p{color:#bbcdd6}
+.live-monitor .operation-verification{list-style:none;padding:0;display:grid;gap:4px}
+.live-monitor .operation-verification li{padding:8px 9px;margin:0;background:#22343f;border-left:3px solid #8099a8;border-bottom:1px solid #405a6b;line-height:1.35}
+.live-monitor .operation-verification li[data-verification="verified"]{color:#b7e5cd;border-left-color:#87c6a3;background:#213a36}
+.live-monitor .operation-verification li[data-verification="attention"]{color:#ffcfaa;border-left-color:#e5a77a;background:#3a302b}
+.live-monitor .operation-verification li[data-verification="invalidated"]{color:#f6d39c;border-left-color:#d6b376;background:#35342e}
+.live-monitor .operation-verification li[data-verification="unverified"]{color:#c7d6df}
+.live-monitor .wsd-footer{background:#243743;border-top-color:#415969}
+
+/* Shared professional tool presentation. Scope to the live workstation; retain
+   each tool's authoritative DOM, table relationships, and status semantics. */
+.live-monitor .ws-desktop{font:400 13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;--tool-line:#4b6677;--tool-panel:#243744;--tool-ink:#e7f0f3;--tool-muted:#bacdd8;--tool-active:#3e6074;--tool-positive:#b4e3c9;--tool-attention:#f5c69e;--tool-recheck:#efcf97}
+.live-monitor .wsd-header{background:linear-gradient(180deg,#2d4352,#263a48);border-bottom-color:#547181}
+.live-monitor .wsd-header strong{font-size:16px;letter-spacing:-.01em}
+.live-monitor .wsd-app-heading{background:#20323f;padding:8px 9px;border-bottom-color:var(--tool-line);margin-bottom:10px}
+.live-monitor .wsd-app-heading h2{color:var(--tool-ink);font-size:16px;line-height:1.2}
+.live-monitor .wsd-app-heading p{font-size:12px;line-height:1.42;color:var(--tool-muted)}
+.live-monitor .wsd-nav-label{letter-spacing:.075em;color:#b5cbd8}
+.live-monitor .wsd-app[aria-current="page"]{background:var(--tool-active);border-color:#a1c4d3}
+.live-monitor .wsd-app:focus-visible,.live-monitor .wsd-workspace :is(button,select,input,textarea):focus-visible{outline:2px solid #bde7f8;outline-offset:2px}
+.live-monitor .wsd-objectives li{padding:7px 0;border-color:#456170}
+.live-monitor .wsd-objectives li[data-verification="verified"]{color:var(--tool-positive)}
+.live-monitor .wsd-objectives li[data-verification="attention"]{color:var(--tool-attention)}
+.live-monitor .wsd-objectives li[data-verification="invalidated"]{color:var(--tool-recheck)}
+.live-monitor .wsd-objectives li[data-verification="unverified"]{color:#d8e5ec}
+.live-monitor .wsd-objectives li[data-verification="verified"] small{color:#b3d7c6}
+.live-monitor .wsd-objectives li[data-verification="attention"] small{color:#f0c7aa}
+.live-monitor .wsd-objectives li[data-verification="invalidated"] small{color:#e6cda5}
+.live-monitor .wsd-objectives li[data-verification="unverified"] .wsd-pending{color:#9eb5c4}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin,.ir-evidence){color:var(--tool-ink);background:#21333f;border-color:var(--tool-line)}
+.live-monitor .wsd-workspace :is(.identity-panel,.identity-session,.ns-map-region,.ns-inspector,.ns-system-processes,.ns-system-inspection,.ir-detail){background:var(--tool-panel);border-color:var(--tool-line)}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin,.ir-evidence) :is(h2,h3,h4){color:#eaf1f4;letter-spacing:-.015em}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) table{border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) th{background:#304856;color:#d4e6ef;text-align:left;font-size:11px;font-weight:650;letter-spacing:.02em}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) :is(th,td){padding:7px 8px;border-bottom-color:var(--tool-line)}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) tbody tr:nth-child(even){background:#1a2c3660}
+.live-monitor .wsd-workspace :is(.identity-desk,.ns-topology,.ns-system-admin,.ir-evidence) button[aria-pressed="true"]{border-color:#a6c9da;background:var(--tool-active);color:#f0f6f8}
+.live-monitor .wsd-workspace .ir-records button{border-color:#4a6373;background:#273c49}
+.live-monitor .wsd-workspace .ir-records button[aria-pressed="true"]{border-color:#a6c9da;background:var(--tool-active)}
+.live-monitor .wsd-workspace .ir-content{background:#182b35;border-color:var(--tool-line)}
+.live-monitor .wsd-workspace .ns-count,.live-monitor .wsd-workspace .ns-seen{color:#b4dec8}
+.live-monitor .wsd-workspace .ns-map-scroll{background:#1a2d38;border-color:#4b6677}
+.live-monitor .wsd-workspace .ns-system-processes button{border-color:#526c7b}
+.live-monitor .wsd-workspace .identity-feedback{border-left-color:#a4d7bc}
+@container(max-width:540px){.live-monitor .wsd-app-heading{padding:7px}.live-monitor .wsd-workspace :is(.identity-desk,.ns-system-admin) :is(th,td){padding:6px}.live-monitor .wsd-objectives li{padding:6px 0}}
+
+/* Keep the ticket above tools, reduce repetitive launcher and context chrome. */
+.ws-desktop .wsd-header{padding:6px 10px}.ws-desktop .wsd-header strong{font-size:15px}
+.ws-desktop .wsd-ticket-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;background:#223b47;border-bottom:1px solid #506d7b}
+.ws-desktop .wsd-ticket-top small,.ws-desktop .wsd-ticket-top strong{display:block}.ws-desktop .wsd-ticket-top small{font-size:10px;text-transform:uppercase;letter-spacing:.065em;color:#b4cbd6}.ws-desktop .wsd-ticket-top strong{font-size:14px}
+.ws-desktop .wsd-ticket-top .wsd-count{margin:0;font-size:12px;font-variant-numeric:tabular-nums}
+.ws-desktop .wsd-concern{color:#ffd1a7;font-weight:650}
+.ws-desktop .wsd-documentation{padding:6px 10px;background:#1e313d;border-bottom:1px solid #526d7b;min-width:0}
+.ws-desktop .wsd-documentation summary{cursor:pointer;font-weight:650;color:#c7e4ef;font-size:13px}
+.ws-desktop .wsd-documentation p{margin:6px 0;font-size:12px;color:#d0e0e7;line-height:1.45}
+.ws-desktop .wsd-nav-group{min-width:0}.ws-desktop .wsd-nav-label{margin:9px 5px 4px;font-size:10px}
+.ws-desktop .wsd-app{min-height:38px;padding:6px;gap:6px}.ws-desktop .wsd-app small{display:none}
+.ws-desktop .wsd-app:disabled small{display:block}.ws-desktop .wsd-records{margin-bottom:4px}
+.ws-desktop .wsd-checks summary{cursor:pointer;font-size:12px;font-weight:650}
+.ws-desktop .wsd-checks progress{margin-top:8px}
+.ws-desktop .wsd-layout{grid-template-columns:minmax(140px,17%) minmax(0,1fr) minmax(150px,19%)}
+@container(max-width:850px){.ws-desktop .wsd-layout{grid-template-columns:minmax(135px,21%) minmax(0,1fr)}.ws-desktop .wsd-context{padding:6px}}
+@container(max-width:540px){.ws-desktop .wsd-nav{display:flex;flex-direction:column;max-height:172px;overflow:auto}.ws-desktop .wsd-nav>.wsd-app,.ws-desktop .wsd-nav-group{width:100%}.ws-desktop .wsd-nav-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.ws-desktop .wsd-records{grid-template-columns:1fr}.ws-desktop .wsd-nav-label{grid-column:1/-1}.ws-desktop .wsd-app{min-height:40px}.ws-desktop .wsd-ticket-top{padding:6px 8px}.ws-desktop .wsd-documentation{padding:7px 8px}}
+
+/* A collapsed context column need not reserve a broad blank strip. Keep the
+   existing context list accessible, and allocate the reclaimed width to tools. */
+/* Removed obsolete collapsed-checks three-track layout: checks are always visible. */
+.ws-desktop .wsd-ticket-top strong{line-height:1.25}.ws-desktop .wsd-documentation summary:focus-visible,.ws-desktop .wsd-checks summary:focus-visible{outline:2px solid #bde7f8;outline-offset:2px}
+
+/* Keep a narrow launcher vertically scrollable, never wrapped into an off-screen column. */
+@container(max-width:540px){.ws-desktop .wsd-nav{flex-wrap:nowrap;align-items:stretch;overflow-x:hidden;overflow-y:auto}.ws-desktop .wsd-nav>.wsd-app,.ws-desktop .wsd-nav-group{flex:0 0 auto;min-width:0;max-width:100%}.ws-desktop .wsd-nav-group .wsd-nav-entry{min-width:0}.ws-desktop .wsd-nav-label{width:auto;margin:4px 3px}}
+
+.ws-desktop .wsd-documentation .wsd-direction{margin:0 0 4px;font-size:12px;line-height:1.35;color:#c9dce5}
+.ws-desktop .wsd-direction strong{color:#b6d9c5}
+@container(max-width:540px){.ws-desktop .wsd-nav{max-height:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;padding:5px}.ws-desktop .wsd-nav>.wsd-app{grid-column:1;grid-row:1}.ws-desktop .wsd-records{grid-column:2;grid-row:1;margin:0}.ws-desktop .wsd-nav-group:not(.wsd-records){grid-column:1/-1}.ws-desktop .wsd-nav-label{margin:2px 3px}.ws-desktop .wsd-app{min-height:36px}.ws-desktop .wsd-nav-group{gap:3px}.ws-desktop .wsd-header{flex-direction:row;align-items:center}.ws-desktop .wsd-header-state{justify-content:flex-end}.ws-desktop .wsd-documentation .wsd-direction{font-size:11px}}
+
+/* Permanent objectives beneath the tools rather than a competing narrow rail. */
+.ws-desktop .wsd-layout{grid-template-columns:minmax(135px,17%) minmax(0,1fr)}
+.ws-desktop .wsd-context{grid-column:1/-1;display:block;border-left:0;border-top:1px solid #506977;padding:8px 10px}
+.ws-desktop .wsd-checks{padding:9px;margin:0 0 8px}
+.ws-desktop .wsd-checks h2{font-size:13px;margin:0 0 5px}
+.ws-desktop .wsd-checks .wsd-objectives{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:3px 14px}
+.ws-desktop .wsd-checks .wsd-objectives li{min-width:0}
+.ws-desktop .wsd-workspace :is(.identity-desk,.identity-panel,.identity-event,.edu-ticket,.ir-evidence,.ns-topology,.ns-system-admin,.ns-delegate,.operation-controls){min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.ws-desktop .wsd-workspace :is(.identity-panel,.identity-event,.edu-ticket,.ir-detail,.ns-inspector,.ns-system-inspection) p{max-width:none;width:auto;min-width:0;overflow-wrap:break-word}
+.ws-desktop .wsd-workspace .identity-panel[aria-label="Authentication log viewer"]>p{display:block;max-width:none;width:100%;white-space:normal}
+.ws-desktop .wsd-workspace .identity-facts>div{min-width:0}
+/* The workspace is already an inline-size query container. Nested size containment on sibling tools inside a fieldset can collapse their rendered surface in Chromium (see network.css). Keep the vault's own scoped container; containment and chronology use the host. */
+.ws-desktop .wsd-workspace .ir-evidence:not(.ir-vault){container-type:normal;display:grid;width:100%;min-width:0}
+.ws-desktop .wsd-workspace .ir-vault{container-type:inline-size}
+@container(max-width:640px){.ws-desktop .wsd-workspace .ir-split{grid-template-columns:minmax(0,1fr)}.ws-desktop .wsd-workspace .ir-records{max-height:15rem}}
+@container(max-width:540px){.ws-desktop .wsd-layout{display:flex;flex-direction:column}.ws-desktop .wsd-context{padding:6px}.ws-desktop .wsd-checks .wsd-objectives{grid-template-columns:1fr}.ws-desktop .wsd-nav>.wsd-app{grid-column:1/-1}}
+
+/* Keep the launcher reachable while long records scroll in the live screen.
+   The mobile launcher stays in normal flow, never covers the content. */
+.live-monitor .wsd-nav{align-self:start;position:sticky;top:0;max-height:min(50vh,390px);overflow:auto;overscroll-behavior:contain}
+.ws-desktop .wsd-objective-jump{margin:0;min-width:0;white-space:normal;text-align:left;padding:5px 8px;line-height:1.3}
+.ws-desktop .wsd-objective-jump small{display:inline;color:#b6d9c5;font-size:inherit;font-weight:650}
+.ws-desktop :is(.wsd-workspace,.wsd-checks):focus-visible{outline:2px solid #94dcff;outline-offset:-2px}
+.ws-desktop .wsd-checks .wsd-back-to-tool{margin:0 0 6px;padding:5px 8px;font-size:.78rem}
+.ws-desktop .wsd-checks{scroll-margin-top:6px}
+@container(max-width:540px){.live-monitor .wsd-nav{position:static;max-height:none;align-self:stretch;overflow:visible}.ws-desktop .wsd-objective-jump{max-width:100%;font-size:.72rem}.ws-desktop .wsd-ticket-top{flex-wrap:wrap}}

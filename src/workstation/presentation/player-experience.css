@@ -1,0 +1,87 @@
+/* RD6 shared presentation. Existing route components and controls remain authoritative. */
+main:has(>.campaign-screen:not([hidden])>.menu){max-width:1240px;padding:clamp(14px,3vw,42px) max(14px,4vw)}
+.menu{align-items:start;gap:clamp(20px,5vw,78px);min-height:0;padding-block:8px}
+.menu .title{font-size:clamp(3.8rem,7.3vw,6.8rem);max-width:8ch}
+.menu>section>.eyebrow{margin-bottom:13px}
+.menu .intro{margin:15px 0 20px;max-width:43ch;font-size:clamp(.95rem,1.4vw,1.1rem)}
+.menu .nsx-menu-campaign,.menu .nsx-menu-training,.menu .nsx-menu-services{max-width:460px;border-top:1px solid #6c859280;padding-top:10px;margin-top:12px}
+.nsx-label{font-size:.68rem;color:#bcd7e2;text-transform:uppercase;letter-spacing:.10em;font-weight:700;margin:0 0 8px}
+.menu .actions{max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.menu .actions button{min-height:44px}
+.nsx-save-summary,.nsx-menu-services small{display:block;margin:8px 0 0;color:#c2d4dc;font:400 .78rem/1.4 system-ui,sans-serif}
+.menu .nsx-menu-training :is(.identity-guide,.identity-guide-link){padding:8px 0;margin:0 0 7px;background:transparent;border:0}
+.menu .nsx-menu-training h3{font-size:.92rem;margin:0 0 3px}
+.menu .nsx-menu-training p:not(.nsx-label){font-size:.8rem;margin:4px 0 8px;color:#c9dbe3;line-height:1.4}
+.menu .nsx-menu-training button,.menu .nsx-menu-services button{min-height:38px;font-size:.85rem;padding:7px 12px}
+.nsx-menu-services button{margin-right:6px;margin-bottom:5px}
+.menu .dossier{align-self:start;margin-top:30px}
+.menu .dossier .signal{height:clamp(115px,18vw,235px)}
+.nsx-career-progress .nsr-progress{margin-top:10px}
+.nsx-audio-note{font-size:.78rem;color:#c5d7e1;margin:7px 0}
+main>.training-workspace,main>.edu-library,main>.ns-practice-center,main>.player-settings{max-width:1160px;margin:12px auto;padding:clamp(10px,2vw,22px);background:#1b2d39;border:1px solid #4e6878;border-top:3px solid #8da8b7;border-radius:4px;color:#e6f0f5}
+main>.player-settings{max-width:840px}
+:is(main>.training-workspace,main>.edu-library,main>.ns-practice-center,main>.player-settings) :is(h1,h2){letter-spacing:-.025em}
+:is(main>.training-workspace,main>.edu-library,main>.ns-practice-center,main>.player-settings) :is(button,select,input,summary):focus-visible{outline:2px solid #b6e3f4;outline-offset:3px}
+.training-guide,.training-result,.ns-practice-panel{border-radius:3px;background:#233a47;border-color:#4f697a}
+.training-guide{border-left:3px solid #accbbd}
+.training-guide progress,.ns-practice-center progress{height:8px;accent-color:#a4ccb2}
+.training-message{background:#1a303c;color:#deedf1}
+.training-workspace .training-highlight,.training-workspace [data-practice-cue]{outline-offset:2px}
+.training-workspace .training-result{border-left:3px solid #a7cbb4}
+.edu-library-head,.ns-practice-header{padding-bottom:12px;border-bottom:1px solid #506b7a;margin-bottom:10px}
+.edu-library-head h2,.ns-practice-header h1,.player-settings h1{font-size:clamp(1.25rem,2.7vw,1.85rem);line-height:1.2;margin:4px 0}
+.edu-search{padding:10px;background:#203744;border:1px solid #4a6575;border-radius:3px}
+.edu-results button,.edu-article,.edu-tool,.edu-intro{border-radius:3px}
+.edu-results button[aria-pressed=true],.ns-practice-center button[aria-pressed=true]{background:#395768;border-color:#b1d5e5;color:#f0f7fa}
+.edu-article{background:#172b36}
+.edu-library .edu-results{max-height:420px}
+.ns-practice-notice{border-left-color:#9ac1ab;background:#273e43;font-size:.83rem}
+.ns-practice-metrics{grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:7px}
+.ns-practice-metrics>div{background:#233846;border-color:#4c6474;border-top:2px solid #819ba8}
+.ns-practice-metrics strong{font-variant-numeric:tabular-nums;color:#e6f2f4}
+.ns-practice-table table{font-variant-numeric:tabular-nums}
+.ns-practice-table thead th{background:#304a59;color:#e4f0f5;font-size:.76rem}
+.ns-practice-table tbody tr:nth-child(even){background:#203440}
+.player-settings>p{color:#c6d9e2;font-size:.88rem;line-height:1.45}
+.player-settings>fieldset{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;border-color:#526c7a;background:#203542}
+.player-settings>fieldset>legend,.player-settings .wsi-audio>legend{color:#c0dce8;font-size:.78rem;font-weight:650;letter-spacing:.04em}
+.player-settings .wsi-audio{grid-column:1/-1;margin:0 0 6px;background:#192e3a;border-color:#526c7a}
+.player-settings>fieldset>label{padding:9px 8px;background:#263d49;border:1px solid #465f6d;font-size:.85rem;line-height:1.45}
+.player-settings>fieldset>label select{display:block;width:100%;margin-top:5px;max-width:100%}
+.player-settings input[type="checkbox"]{accent-color:#a9d3bd}
+.player-settings>fieldset>button{justify-self:start}
+.player-settings>section{margin:18px 0 12px;padding:12px;background:#203542;border:1px solid #526c7a;border-top:2px solid #88a4b2}
+.player-settings>section h2{font-size:1.18rem;margin:0 0 7px}
+.player-settings>section .actions{align-items:center;gap:9px}
+.player-settings input[type="file"]{display:block;margin-top:5px;font-size:.78rem;max-width:100%;overflow:hidden}
+.player-settings input[type="file"]::file-selector-button{background:#304b5d;color:#eaf3f7;border:1px solid #8caabb;border-radius:3px;padding:6px 9px}
+.player-settings [aria-label="Import preview"]{background:#1b303e;border-color:#92a991}
+.player-settings dl{grid-template-columns:minmax(110px,1fr) minmax(0,1fr);font-variant-numeric:tabular-nums}
+.player-settings dd{text-align:right;color:#e6f0f3}
+.player-settings [role="status"]:empty{display:none}
+/* Shared report/communication typography only; no tool component modifications. */
+.live-monitor :is(.wsi-ticket,.wsi-feedback,.wsi-completion,.edu-tool){border-radius:3px;border-color:#4d6878;background:#223742}
+.live-monitor :is(.wsi-ticket,.wsi-feedback,.wsi-completion) h2{font-size:1.15rem}
+.live-monitor .wsi-ticket-meta{color:#b9cfdb}
+.live-monitor .edu-first{border-left-color:#9cc4d6}
+@media(max-width:720px){.menu{gap:15px}.menu .dossier{margin-top:0}.menu .title{font-size:clamp(3.2rem,14vw,5rem)}.menu .intro{margin:12px 0 15px}.menu .nsx-menu-services,.menu .nsx-menu-training,.menu .nsx-menu-campaign{max-width:100%}}
+@media(max-width:540px){main>.training-workspace,main>.edu-library,main>.ns-practice-center,main>.player-settings{padding:9px;margin:7px auto}.player-settings>fieldset{grid-template-columns:1fr;padding:8px}.player-settings>fieldset>label{padding:8px}.player-settings>section{padding:9px}.edu-library .edu-results{max-height:245px}.ns-practice-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ns-practice-table td:last-child{min-width:10rem}.menu .dossier .signal{height:140px}}
+@media(prefers-reduced-motion:reduce){.nsr-notice *,.menu *{animation:none!important;transition:none!important}}
+
+/* At ordinary laptop dimensions the complete action hierarchy should appear
+   above the fold. Retain the larger two-line title on narrow devices. */
+@media(min-width:900px){
+ .menu .title{max-width:none;font-size:clamp(3.2rem,5.6vw,5.6rem);white-space:nowrap}
+ .menu>section>.eyebrow{margin-bottom:11px}
+ .menu .intro{margin:14px 0 17px}
+ .menu .nsx-menu-campaign,.menu .nsx-menu-training,.menu .nsx-menu-services{margin-top:10px;padding-top:9px}
+ .menu .nsx-menu-training :is(.identity-guide,.identity-guide-link){padding:4px 0;margin-bottom:3px}
+ .menu .dossier{margin-top:14px}
+}
+@media(min-width:900px) and (max-height:760px){
+ main:has(>.campaign-screen:not([hidden])>.menu){padding-block:16px}
+ .menu>section{padding-block:6px}
+ .menu .title{font-size:clamp(3.2rem,5.1vw,4.9rem)}
+ .menu .intro{margin:10px 0 14px}
+ .menu .dossier .signal{height:clamp(115px,15vw,190px)}
+}

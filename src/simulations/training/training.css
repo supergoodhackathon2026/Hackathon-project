@@ -1,0 +1,48 @@
+/* Practice-only styles; no changes to campaign geometry or global controls. */
+.training-workspace{max-width:1180px;margin:16px auto;padding:clamp(8px,2vw,18px);color:#edf2f5;min-width:0;overflow-wrap:anywhere}
+.training-guide,.training-result{background:#243843;border:1px solid #627f93;border-radius:6px;padding:14px;margin-bottom:12px}
+.training-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.training-header h1{font-size:1.45rem;margin:5px 0;letter-spacing:0}
+.training-actions{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.training-guide p{margin:7px 0}.training-guide progress{width:100%;height:10px;accent-color:#a6d0b5}
+.training-message{background:#1a2b34;border-left:3px solid #a6d0b5;padding:8px 10px}
+.training-workspace .ws-desktop{border:1px solid #516873;border-radius:5px;min-height:480px;min-width:0}
+.training-workspace .wsd-workspace{min-width:0}
+.training-workspace .training-highlight,.training-workspace [data-practice-cue],.training-ticket-cue .wsi-inbox nav button{outline:2px solid #ffdb82;outline-offset:2px;background:#405362;color:#fff}
+.training-workspace :is(button,select,input,summary,[tabindex]):focus-visible{outline:3px solid #94dcff;outline-offset:3px}
+.training-workspace [data-practice-cue]:focus-visible{outline-color:#94dcff}
+.training-workspace .practice-control-tip{display:block;color:#f5d68a;font-size:.77rem;line-height:1.35;margin-top:5px}
+.training-verification,.training-exercise{background:#243843;border:1px solid #516873;border-radius:5px;padding:12px;margin:8px 0}
+.training-verification li[data-practice-verification="verified"]{color:#a6d0b5}
+.training-verification li[data-practice-verification="invalidated"],.training-verification li[data-practice-verification="attention"]{color:#ffc28e}
+.training-verification ul,.training-result ul{padding-left:20px}
+@media(max-width:520px){.training-workspace{margin:6px auto;padding:6px}.training-guide{padding:10px}.training-header h1{font-size:1.2rem}.training-actions button{min-height:40px}.training-workspace .wsd-workspace{overflow-x:auto}}
+
+/* Compact step tracker and persistent distinction between guidance and feedback. */
+.training-workspace .training-guide{padding:12px}
+.training-step-label{font-size:.85rem;font-weight:700;color:#bed7e0}
+.training-steps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;list-style:none;margin:6px 0;padding:0}
+.training-steps li{display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;padding:5px 2px;border-bottom:2px solid #536d7c;color:#c1ccd1}
+.training-steps li span{border:1px solid #76909f;border-radius:50%;display:grid;place-items:center;width:24px;height:24px;font-weight:700}
+.training-steps li small{font-size:.69rem;line-height:1.2}
+.training-steps li[data-stage-status="done"]{border-color:#a6d0b5;color:#a6d0b5}
+.training-steps li[data-stage-status="current"]{border-color:#ffdb82;color:#ffdb82}
+.training-instruction{font-weight:600;color:#f1e2bd}
+.training-message[data-notice="true"]{border-left-color:#f2c78b;background:#3a3125}
+.training-summary{background:#1b3031;border:1px solid #57756b;border-radius:4px;padding:10px 10px 10px 28px}
+.training-workspace .practice-control-tip{max-width:24ch}
+.training-workspace .identity-nav button[data-practice-cue]{border-color:#ffdb82}
+.training-workspace .identity-table-wrap{max-width:100%;overflow:auto}
+@media(max-width:680px){.training-steps li small{display:none}.training-steps li{padding:3px}.training-header h1{font-size:1.15rem}.training-workspace .training-guide{padding:9px}}
+
+/* Six reusable ticket steps, one current recommendation, quiet status messages. */
+.training-workspace .training-steps{grid-template-columns:repeat(6,minmax(0,1fr));margin:4px 0}
+.training-workspace .training-guide{padding:10px 12px}
+.training-workspace .training-instruction{font-size:1rem;margin:6px 0 2px}
+.training-workspace .training-why{font-size:.84rem;color:#bdcdd5;margin:0 0 6px}
+.training-message[data-feedback="exploration"]{border-left-color:#9ab9ca;background:#21343f}
+.training-message[data-feedback="rejected"],.training-message[data-feedback="disruption"],.training-message[data-feedback="verification-failed"]{border-left-color:#f2c78b;background:#3a3125}
+.training-message[data-feedback="verified"],.training-message[data-feedback="restored"]{border-left-color:#a6d0b5;background:#263d35}
+.training-message strong{font-size:.85rem}
+.training-workspace .practice-control-tip{font-size:.75rem;max-width:22ch}
+@media(max-width:680px){.training-workspace .training-steps li small{display:block;font-size:.62rem}.training-workspace .training-steps li span{width:21px;height:21px}.training-workspace .training-guide{padding:8px}.training-workspace .training-actions{gap:4px}}

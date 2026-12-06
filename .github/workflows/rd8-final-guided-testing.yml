@@ -1,0 +1,62 @@
+name: RD8 guided sandbox and identity interaction
+on:
+  pull_request:
+    branches: [integration/help-desk-final-polish]
+permissions:
+  contents: read
+jobs:
+  foundation:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        route: ['1','2',audit,baseline,training]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - if: matrix.route == 'baseline'
+        run: |
+          cp scripts/rd8-guided-browser.mjs "$RUNNER_TEMP/rd8-guided-browser.mjs"
+          git checkout --detach d462ea30182b6274bdb2f54ae25201a7786f0a4b
+          SCREENSHOT_DIR=rd8-evidence OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node "$RUNNER_TEMP/rd8-guided-browser.mjs" baseline
+      - if: matrix.route == 'training'
+        run: |
+          npm run build
+          BEGINNER_GUIDANCE_MOUNT=1 SCREENSHOT_DIR=rd8-evidence OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/training-browser.mjs
+      - if: matrix.route != 'baseline' && matrix.route != 'training'
+        run: SCREENSHOT_DIR=rd8-evidence OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/rd8-guided-browser.mjs ${{ matrix.route }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd8-guided-${{ matrix.route }}
+          path: rd8-evidence/
+          if-no-files-found: warn

@@ -1,0 +1,56 @@
+.bankruptcy-scene {
+  max-width: 52rem;
+  margin-inline: auto;
+}
+.bankruptcy-scene svg {
+  display: block;
+  width: 100%;
+  max-height: 13rem;
+  margin-bottom: 1.5rem;
+  color: #9eb2a8;
+  background: #101b17;
+  border-bottom: 1px solid #354740;
+}
+.bankruptcy-scene__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.bankruptcy-scene__stats dd {
+  margin: .25rem 0 0;
+  font-size: 1.2rem;
+  font-weight: 650;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bankruptcy-scene__display {
+    animation: night-shift-power-down .7s ease-in 1s forwards;
+  }
+  .bankruptcy-scene__office {
+    animation: night-shift-lights-out 1.2s ease-in 2.4s forwards;
+  }
+}
+@keyframes night-shift-power-down { to { opacity: 0; } }
+@keyframes night-shift-lights-out { to { opacity: .15; } }
+
+.bankruptcy-scene.panel{border-color:#697783;border-top:3px solid #c49782;background:#1c2a35;padding:clamp(16px,3vw,28px)}
+.bankruptcy-scene h1{font-size:clamp(1.7rem,4vw,3rem);letter-spacing:-.035em;color:#f0dfd7}
+.bankruptcy-scene svg{background:linear-gradient(#16212caa,#101a24e8),url('./workstation/scene/assets/overhaul/room-photographic.webp') center / cover no-repeat;border-bottom-color:#536573;color:#b1c4cc}
+.bankruptcy-scene__stats{border-block:1px solid #425966;padding:12px 0;gap:12px;margin:16px 0}
+.bankruptcy-scene__stats dt{font-size:.73rem;text-transform:uppercase;letter-spacing:.04em}
+.bankruptcy-scene__stats dd{font-variant-numeric:tabular-nums;color:#e6edf1}
+
+/* Use the same muted room plate for the closing office sequence.
+   Keep the existing illustrated final exterior, timer, skip/restart and motion preferences. */
+.bankruptcy-scene.panel{max-width:58rem;border-color:#65747e;border-top:3px solid #bc9785;background:linear-gradient(140deg,#243541,#192832);box-shadow:0 12px 28px #080f1960}
+.bankruptcy-scene svg{border:1px solid #50616c;background:linear-gradient(100deg,#101b28bb,#111d2ce8),url('./workstation/scene/assets/overhaul/room-photographic.webp') center 60% / cover no-repeat;color:#bacad1}
+.bankruptcy-scene svg:not(:has(.bankruptcy-scene__office)){background:linear-gradient(140deg,#263541,#131f2b 75%);color:#9cabb4}
+.bankruptcy-scene h1{font-weight:700;letter-spacing:-.025em;color:#f3e3da}
+.bankruptcy-scene [aria-live] p{color:#d0dce1}
+.bankruptcy-scene__stats{background:#172631a0;padding:13px 10px;border-color:#536673}
+.bankruptcy-scene__stats>div{min-width:0}
+.bankruptcy-scene__stats dt{font-size:.68rem;color:#aebec9}
+.bankruptcy-scene__stats dd{font-size:clamp(1rem,2vw,1.2rem);overflow-wrap:anywhere}
+.bankruptcy-scene__stats>div:first-child dd{color:#f3c5b4}
+.bankruptcy-scene button{min-height:42px;min-width:160px}
+@media(max-width:540px){.bankruptcy-scene__stats{grid-template-columns:repeat(2,minmax(0,1fr))}.bankruptcy-scene button{width:100%}}

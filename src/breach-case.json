@@ -1,0 +1,195 @@
+{
+  "id": "breach-047",
+  "title": "Customer data breach",
+  "company": "Harbor Vale Logistics",
+  "career": "Junior",
+  "difficulty": "Advanced",
+  "briefing": "Harbor Vale Logistics has flagged an unexpected customer-data export. You have authorized access to fictional audit logs, staff reports and containment procedures. Correlate the events, identify what was actually transferred and recommend an immediate containment response.",
+  "instructions": "Correlate identity and export audit records by session and request ID, then check the transfer outcome and incident response procedure. Pin the two records linking the suspicious session to the completed customer-data export. All identities, files and events are fictional.",
+  "reportInstructions": "Identify the affected account, first unauthorized session time, exported dataset, observed transfer outcome and appropriate immediate containment. Pin the two records connecting the unauthorized session and completed export.",
+  "date": "21 October 2026",
+  "records": [
+    {
+      "id": "I1",
+      "source": "Identity audit",
+      "time": "01:52",
+      "title": "Service synchronization",
+      "detail": "Account svc-routing · session HV-10 · scheduled synchronization · workload identity verified · approved job."
+    },
+    {
+      "id": "I2",
+      "source": "Identity audit",
+      "time": "02:04",
+      "title": "Rejected contractor sign-in",
+      "detail": "Account t.reed · MFA challenge denied · no session issued."
+    },
+    {
+      "id": "I3",
+      "source": "Identity audit",
+      "time": "02:11",
+      "title": "Unexpected staff session",
+      "detail": "Account l.mercer · session HV-29 · password and second-factor accepted · unfamiliar device · user later reports no approval for this session."
+    },
+    {
+      "id": "I4",
+      "source": "Identity audit",
+      "time": "02:15",
+      "title": "Routine staff sign-in",
+      "detail": "Account j.lin · session HV-30 · managed endpoint · scheduled overnight support."
+    },
+    {
+      "id": "D1",
+      "source": "Data audit",
+      "time": "02:13",
+      "title": "Customer directory query",
+      "detail": "Session HV-29 · request Q-812 · customer directory · read · 240 rows returned."
+    },
+    {
+      "id": "D2",
+      "source": "Data audit",
+      "time": "02:16",
+      "title": "Completed customer export",
+      "detail": "Session HV-29 · request X-417 · customer-contacts.csv · export to external destination · transfer complete · 240 rows delivered. Dataset fields: customer names, email addresses and delivery addresses."
+    },
+    {
+      "id": "D3",
+      "source": "Data audit",
+      "time": "02:17",
+      "title": "Rejected payroll export",
+      "detail": "Session HV-29 · request X-418 · payroll-summary.csv · authorization denied · zero rows transferred."
+    },
+    {
+      "id": "D4",
+      "source": "Data audit",
+      "time": "02:19",
+      "title": "Routine routing report",
+      "detail": "Session HV-30 · routing-metrics.csv · internal approved report · no external transfer."
+    },
+    {
+      "id": "U1",
+      "source": "Staff correspondence",
+      "time": "02:28",
+      "title": "Account owner confirmation",
+      "detail": "L. Mercer reports being off duty, denies initiating or approving HV-29, and confirms no customer export was authorized. On-call lead records incident."
+    },
+    {
+      "id": "R1",
+      "source": "Response procedure",
+      "time": "02:30",
+      "title": "Account compromise containment",
+      "detail": "For confirmed unauthorized sessions: temporarily suspend the affected account, revoke active sessions/tokens, preserve audit logs and escalate to the incident lead. Investigate scope and restore access only after verified recovery. Do not delete evidence or disable unrelated systems."
+    }
+  ],
+  "questions": [
+    {
+      "id": "account",
+      "label": "Affected account",
+      "options": [
+        "svc-routing",
+        "t.reed",
+        "l.mercer",
+        "j.lin"
+      ],
+      "answer": "l.mercer",
+      "points": 15,
+      "reason": "I3 and U1 identify the unauthorized successful session HV-29. The contractor attempt was rejected and the other sessions were approved."
+    },
+    {
+      "id": "session-time",
+      "label": "First confirmed unauthorized session (UTC)",
+      "options": [
+        "01:52",
+        "02:04",
+        "02:11",
+        "02:16"
+      ],
+      "answer": "02:11",
+      "points": 15,
+      "reason": "I3 issued HV-29 at 02:11; the later data export occurred at 02:16."
+    },
+    {
+      "id": "dataset",
+      "label": "Dataset confirmed exported externally",
+      "options": [
+        "customer-contacts.csv",
+        "payroll-summary.csv",
+        "routing-metrics.csv"
+      ],
+      "answer": "customer-contacts.csv",
+      "points": 15,
+      "reason": "D2 records an external transfer of the customer directory. D3 denied the payroll export, and D4 was internal."
+    },
+    {
+      "id": "scope",
+      "label": "Confirmed transfer scope",
+      "options": [
+        "240 customer contact records delivered",
+        "Payroll and customer data delivered",
+        "No data delivered"
+      ],
+      "answer": "240 customer contact records delivered",
+      "points": 10,
+      "reason": "D2 confirms 240 delivered rows with names, email addresses and delivery addresses. D3 shows zero payroll rows transferred."
+    },
+    {
+      "id": "containment",
+      "label": "Immediate containment response",
+      "options": [
+        "Suspend l.mercer, revoke sessions, preserve logs and escalate",
+        "Delete the audit logs and reopen access",
+        "Disable every company account indefinitely"
+      ],
+      "answer": "Suspend l.mercer, revoke sessions, preserve logs and escalate",
+      "points": 15,
+      "reason": "R1 directs targeted account containment, session revocation, evidence preservation and escalation to reduce ongoing exposure."
+    }
+  ],
+  "citations": [
+    "I3",
+    "D2"
+  ],
+  "citationPoints": 15,
+  "hints": [
+    {
+      "price": 70,
+      "text": "Separate rejected sign-ins, approved activity, reads and completed external exports. Use the owner's confirmation to identify the unauthorized session."
+    },
+    {
+      "price": 110,
+      "text": "Compare the session identifiers in the identity audit and data audit; a successful sign-in and its matching completed transfer are your strongest evidence."
+    },
+    {
+      "price": 160,
+      "text": "HV-29 began at 02:11 and has a completed customer export, not a successful payroll export. Check the response procedure for targeted containment and evidence preservation."
+    },
+    {
+      "price": 230,
+      "text": "Submit l.mercer; 02:11; customer-contacts.csv; 240 customer contact records delivered; Suspend l.mercer, revoke sessions, preserve logs and escalate. Pin I3 and D2."
+    }
+  ],
+  "maxReward": 1100,
+  "partialRate": 0.35,
+  "failureRate": 0.3,
+  "tiers": [
+    {
+      "name": "Exceptional",
+      "minimum": 95,
+      "reputation": 8
+    },
+    {
+      "name": "Successful",
+      "minimum": 80,
+      "reputation": 5
+    },
+    {
+      "name": "Partial",
+      "minimum": 60,
+      "reputation": 1
+    },
+    {
+      "name": "Failed",
+      "minimum": 0,
+      "reputation": -4
+    }
+  ]
+}

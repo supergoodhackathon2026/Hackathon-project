@@ -1,0 +1,106 @@
+/* Controlled presentation pages; no changes to physical office or screen dimensions. */
+.nsdc-page{max-width:1120px;margin:14px auto;padding:clamp(10px,2vw,22px);background:#1b2d39;border:1px solid #526d7b;border-top:3px solid #9fb9c3;border-radius:4px;color:#e9f1f4;min-width:0;overflow-wrap:anywhere}
+.nsdc-page-header{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:10px;border-bottom:1px solid #4e6878;padding-bottom:12px;margin-bottom:12px}
+.nsdc-page-header h1{font-size:clamp(1.45rem,3vw,2rem);letter-spacing:-.025em;margin:4px 0}
+.nsdc-page-header p{margin:5px 0;color:#c0d3dd;font-size:.88rem}.nsdc-page-header .nsdc-kicker{font-size:.68rem;letter-spacing:.09em;text-transform:uppercase;color:#b7d6e1}
+.nsdc-page progress{width:100%;height:8px;accent-color:#a9d4bc}.nsdc-explainer{font-size:.85rem;color:#c6d8df;line-height:1.5}
+.nsdc-rank{margin-top:18px}.nsdc-rank h2{font-size:1.25rem;color:#e5eff3;border-bottom:1px solid #536e7b;padding-bottom:8px}
+.nsdc-requirement{padding:10px 0;border-bottom:1px solid #3d5664}.nsdc-requirement>header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.nsdc-requirement h3{font-size:1rem;margin:0}.nsdc-requirement>header span{font-size:.75rem;color:#c1d3db}
+.nsdc-jobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.nsdc-job{min-width:0;padding:11px;border:1px solid #4b6675;border-left:3px solid #8297a3;background:#223744;display:flex;flex-direction:column;gap:6px}
+.nsdc-job[data-job-status="available"]{border-left-color:#a7d5ba}.nsdc-job[data-job-status="in-progress"]{border-left-color:#9dd1e5}
+.nsdc-job:is([data-job-status="completed"],[data-job-status="recovered"]){border-left-color:#b7cba0;background:#273c3e}
+.nsdc-job:is([data-job-status="failed"],[data-job-status="recovery-available"]){border-left-color:#e8b58d;background:#383533}
+.nsdc-job:is([data-job-status="locked"],[data-job-status="unregistered"]){background:#202e38}
+.nsdc-job-meta{display:flex;justify-content:space-between;gap:5px;flex-wrap:wrap;font-size:.75rem;color:#c6d7df}.nsdc-status{font-weight:650;color:#e3edf1}
+.nsdc-job[data-job-status="available"] .nsdc-status,.nsdc-job[data-job-status="completed"] .nsdc-status,.nsdc-job[data-job-status="recovered"] .nsdc-status{color:#b9e2c7}
+.nsdc-job[data-job-status="failed"] .nsdc-status,.nsdc-job[data-job-status="recovery-available"] .nsdc-status{color:#ffd1ad}
+.nsdc-job h4{font-size:1rem;margin:0;letter-spacing:-.015em}.nsdc-job p{font-size:.82rem;line-height:1.45;color:#c6d6df;margin:0}
+.nsdc-job-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}.nsdc-job-actions button{min-height:36px;font-size:.78rem}
+.nsdc-page :is(button,summary,h1):focus-visible{outline:2px solid #bde7f8;outline-offset:3px}
+.nsdc-page .nsr-collection{margin:0;border:0;background:transparent;padding:0}
+.nsdc-page .nsr-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.nsdc-career-links{display:flex;flex-wrap:wrap;gap:7px;margin:8px 0}.nsdc-career-links button{font-size:.8rem;min-height:36px}
+.nsdc-more{position:relative;min-width:0}.nsdc-more summary{cursor:pointer;padding:7px 10px;color:#d6e5eb;border:1px solid #657f8e;background:#293d4b;border-radius:3px;font-size:.8rem}
+.nsdc-more>div{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0}.nsdc-more button{min-height:34px}
+.nsdc-assistance{margin:6px 10px;border:1px solid #4d6878;background:#203542;padding:7px 10px}.nsdc-assistance>summary{cursor:pointer;font-weight:650;font-size:.84rem}
+.nsdc-assistance .panel{margin:6px 0;padding:7px}.nsdc-attempt-mode{margin:5px 10px;color:#d7e4ea;font-size:.79rem;border-left:3px solid #ddbd83;padding:5px 8px;background:#2e3436}
+.nsdc-secondary{margin:8px 10px}.nsdc-secondary>summary{cursor:pointer;font-size:.83rem}
+.nsdc-harm{margin:6px 10px;border-left:3px solid #e6aa82;background:#3b322f;color:#ffdcc2;padding:7px 9px;font-size:.81rem}
+.edu-results [data-knowledge-level]{display:block;font-size:.7rem;color:#c1d5e0}.edu-results [data-knowledge-locked="true"]{border-left:3px solid #9eabb2}.edu-results [data-knowledge-relevant="true"]{border-left:3px solid #d4bb80}
+.training-workspace .training-guide{padding:10px 12px}.training-workspace .training-guide progress{height:7px}.training-workspace .training-message{margin:6px 0}
+@media(max-width:540px){.nsdc-page{margin:7px auto;padding:9px}.nsdc-jobs{grid-template-columns:1fr}.nsdc-page .nsr-grid{grid-template-columns:1fr}.nsdc-requirement>header{display:block}.nsdc-requirement>header span{display:block;margin-top:3px}.nsdc-job-actions button{min-height:40px}.nsdc-page-header button{min-height:40px}}
+
+/* Exact screenshot review: contract terms and assistance should not crowd the active tool. */
+.nsdc-contract{margin:4px 10px;padding:0;border:1px solid #526b79;background:#213743;color:#d7e8ef;min-width:0}
+.nsdc-contract>summary{cursor:pointer;font-size:.78rem;font-weight:650;padding:6px 8px;line-height:1.35;overflow-wrap:anywhere}
+.nsdc-contract .contract-accepted{margin:0;border:0;border-top:1px solid #526b79;border-radius:0;padding:8px 10px}
+.nsdc-assistance{margin:4px 10px;padding:5px 8px}.nsdc-attempt-mode{margin:4px 10px;font-size:.75rem;padding:4px 7px}
+.nsdc-assistance .review{margin:5px 0;padding:6px 0}.nsdc-assistance h3{font-size:1rem;margin:5px 0}
+@media(max-width:540px){.nsdc-contract,.nsdc-assistance,.nsdc-attempt-mode{margin-inline:6px}.nsdc-contract>summary{font-size:.75rem}}
+
+/* Compact active-case header based on verified desktop/mobile screenshots. */
+.nsdc-active-nav{gap:5px;padding-block:4px}.nsdc-active-nav>button,.nsdc-active-nav .nsdc-more summary{font-size:.76rem;min-height:32px;padding:6px 9px}
+.nsdc-task-strip{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 6px;margin:4px 10px;align-items:start}
+.nsdc-task-strip>.nsdc-contract,.nsdc-task-strip>.nsdc-assistance,.nsdc-task-strip>.nsdc-attempt-mode{margin:0}
+.nsdc-task-strip>.nsdc-attempt-mode{grid-column:1/-1;grid-row:2}
+.nsdc-task-strip>.nsdc-assistance{min-width:0}.nsdc-task-strip>.nsdc-assistance[open]{grid-column:1/-1;grid-row:3}
+.nsdc-task-strip>.nsdc-contract[open]{grid-column:1/-1}
+.nsdc-task-strip>.nsdc-assistance>summary,.nsdc-task-strip>.nsdc-contract>summary{font-size:.76rem;line-height:1.35}
+.nsdc-harm strong{display:block;font-size:.82rem}.nsdc-harm p{margin:3px 0;line-height:1.4}.nsdc-harm details{margin-top:5px;font-size:.75rem}.nsdc-harm ul{padding-left:18px;margin:5px 0}
+.nsdc-rank h2{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}.nsdc-rank h2 small{font-size:.75rem;color:#c2d6de;font-weight:500}
+.nsdc-map-notice{border-left:3px solid #e5b489;background:#382f2b;padding:8px;color:#ffd5ba}
+.nsdc-requirement:has(.nsdc-job[data-job-status="available"])>header{border-left:3px solid #a5c9b4;padding-left:8px}
+.nsdc-job[data-job-status="recovered"]{border-left-style:double;border-left-width:5px}
+.nsdc-job[data-job-status="recovery-available"]{border-left-style:double;border-left-width:5px}
+.nsdc-job[data-job-status="in-progress"] .nsdc-status{color:#bce9f6}
+/* RD2 #123 uses these actual semantic classes. No unlock logic or invented stars. */
+.edu-library .edu-level-heading{padding:6px 8px;border-left:3px solid #9bc4db;background:#293f4d;color:#d4e9f3;font-weight:650}
+.edu-library .edu-level-heading[data-knowledge-level="2"],.edu-library [data-knowledge-level="2"]>.edu-level-heading{border-left-color:#a6c9b4}
+.edu-library .edu-level-heading[data-knowledge-level="3"],.edu-library [data-knowledge-level="3"]>.edu-level-heading{border-left-color:#d5bc86}
+.edu-library .edu-star{display:block;color:#f1d49a;font-size:.75rem;font-weight:650;white-space:normal}
+.edu-library .edu-locked{border:1px solid #536b79;padding:8px;margin-top:8px;background:#202f39;opacity:1}
+.edu-library .edu-locked summary{font-weight:650;color:#d1dfe6}
+.edu-library .edu-level-filter{padding:7px;background:#203642;border:1px solid #4c6877}
+.edu-library .edu-concept-group button:has(.edu-star){border-left:3px solid #d4bb80}
+.edu-library .edu-ticket-doc,.wsd-documentation .edu-ticket-doc{margin:0;min-width:0}
+.nsdc-assistance .ns-delegate-status{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px;color:#c8e1e9}
+.nsdc-assistance .ns-delegate-receipt{padding:8px;border-left:3px solid #9bbfa9;background:#263d41}
+.nsdc-assistance .ns-delegate-tasks>article{padding:8px;border:1px solid #4d6878;background:#203542}
+.nsdc-assistance .ns-delegate-tasks h4{margin:0 0 5px;font-size:.9rem}
+@media(max-width:540px){.nsdc-task-strip{grid-template-columns:minmax(0,1fr);margin-inline:6px}.nsdc-task-strip>.nsdc-attempt-mode,.nsdc-task-strip>.nsdc-assistance[open]{grid-row:auto}.nsdc-task-strip>.nsdc-assistance{grid-column:1/-1}.nsdc-active-nav{gap:4px}.nsdc-active-nav>button,.nsdc-active-nav .nsdc-more summary{min-height:34px}.nsdc-harm{margin-inline:6px}.nsdc-harm p{font-size:.76rem}}
+
+/* Help Desk final targeted desktop presentation. */
+.hd-desktop-actions{margin-bottom:8px;min-width:0}
+.hd-desktop-actions>:is(.identity-guide,.identity-guide-link){min-width:0;margin:0}
+.hd-desktop-actions .identity-controls{margin:4px 0;display:flex;gap:8px;flex-wrap:wrap}
+.hd-desktop-actions .hd-launch{min-height:38px;margin:0}
+.hd-client-records:focus-visible{outline:2px solid #bde7f8;outline-offset:2px}
+.hd-record-actions{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.hd-record-actions button,.hd-desktop-actions button{font-size:.8rem;min-height:38px}
+.hd-owner-notes{margin:9px 0;padding:9px;border-left:3px solid #9bc9dc;background:#263e4b}
+.hd-owner-notes h4{margin:0 0 4px}.hd-owner-notes p{margin:0}
+.nsdc-assistance .ns-delegate-tasks{min-width:0;max-width:100%}
+.nsdc-assistance .ns-delegate-tasks article p{max-width:none}
+@media(max-width:540px){.hd-desktop-actions .identity-controls{gap:5px}.hd-record-actions button{flex:1 1 auto}}
+
+/* Shared action grouping. Actions are adjacent to the affected record,
+   not floating overlays; confirmations, disabled reasons and receipts stay intact. */
+.hd-verification-actions,.hd-evidence-actions{display:flex;align-items:center;flex-wrap:wrap;gap:7px;padding:8px;margin:0 0 8px;border:1px solid #506b7b;border-radius:4px;background:#243946;min-width:0}
+.hd-verification-actions p{flex:1 1 240px;min-width:0;margin:0;max-width:none;line-height:1.45}
+.hd-verification-actions button,.hd-evidence-actions button{min-height:38px;max-width:100%;white-space:normal}
+.live-monitor .ns-patch-console{max-width:none;width:100%;box-sizing:border-box;padding:10px}
+.live-monitor .ns-patch-console .ns-patch-actions{padding:8px;background:#243946;border:1px solid #506b7b;border-radius:4px;margin-bottom:8px}
+.live-monitor .hd-original-body dl>div{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);align-items:baseline}
+.live-monitor .hd-original-body dd{min-width:0;overflow-wrap:break-word}
+.live-monitor .nsdc-assistance .ns-delegate-tasks select{width:100%;min-width:0;max-width:100%}
+.live-monitor .nsdc-assistance .ns-delegate-tasks article button{margin:4px 0;min-height:38px}
+.live-monitor .nsdc-assistance .ns-delegate-receipt{overflow-wrap:break-word}
+.live-monitor .nsdc-task-strip{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
+.live-monitor .nsdc-task-strip>button{justify-self:start;min-height:36px}
+@media(max-width:540px){.live-monitor .nsdc-task-strip{grid-template-columns:minmax(0,1fr)}.hd-verification-actions button,.hd-evidence-actions button{flex:1 1 130px}}
+
+.hd-sandbox-label{border:1px solid #d6bd78;border-radius:4px;padding:5px 8px;color:#ffe5a4;background:#403923;line-height:1.25;font-size:.88rem}
+.nsdc-page:has(.nsr-state) .nsr-state{overflow-wrap:normal;white-space:normal}
+@media(max-width:540px){.hd-sandbox-label{max-width:100%;font-size:.75rem}}

@@ -1,0 +1,32 @@
+name: Workplace communications verification
+on:
+  push:
+    branches: [development/workplace-communications, integration/player-experience-testing, integration/total-testing-2]
+permissions:
+  contents: read
+jobs:
+  test-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/communications-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/communications-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual campaign and workplace communications
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/communications-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=communications-evidence node scripts/workplace-communications-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: workplace-communications-evidence
+          path: communications-evidence/
+          if-no-files-found: warn

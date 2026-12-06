@@ -1,0 +1,75 @@
+.ns-topology{--ns-line:#476559;--ns-accent:#b1f3c5;color:#eaf5ef;background:#17231f;border:1px solid var(--ns-line);border-radius:10px;padding:clamp(12px,2vw,24px);min-width:0;overflow-wrap:anywhere;font-family:system-ui,sans-serif}
+.ns-topology *{box-sizing:border-box}
+.ns-topology h2,.ns-topology h3,.ns-topology h4{margin:0 0 10px}
+.ns-topology p{line-height:1.55;margin:0 0 12px}
+.ns-topology small,.ns-note{color:#c1d1c8}
+.ns-topology button{font:inherit;color:inherit;background:#23362d;border:1px solid #638577;border-radius:7px;padding:9px;cursor:pointer;min-height:44px}
+.ns-topology button:hover,.ns-topology button[aria-pressed=true]{background:#304e3b;border-color:var(--ns-accent)}
+.ns-topology button[aria-pressed=true]{outline:2px solid var(--ns-accent);outline-offset:1px}
+.ns-topology :focus-visible{outline:3px solid #ffd88b;outline-offset:3px}
+.ns-count,.ns-seen{color:var(--ns-accent);font-weight:650}
+.ns-layout{display:grid;grid-template-columns:minmax(0,2fr) minmax(230px,1fr);gap:16px;align-items:start}
+.ns-map-region,.ns-inspector{min-width:0}
+.ns-map-scroll{overflow:auto;border:1px solid var(--ns-line);border-radius:8px;background:#101b17}
+.ns-map{position:relative;min-width:650px;height:520px;background:linear-gradient(90deg,transparent 49.7%,#334b3e 49.8%,#334b3e 50.2%,transparent 50.3%),radial-gradient(ellipse at 20% 75%,#203c30 0,transparent 42%),radial-gradient(ellipse at 80% 75%,#253a45 0,transparent 42%)}
+.ns-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ns-line{stroke:#78988a;stroke-width:2.5px;vector-effect:non-scaling-stroke}
+.ns-line-active{stroke:#b1f3c5;stroke-width:4px}
+.ns-topology .ns-node{position:absolute;transform:translate(-50%,-50%);width:clamp(92px,16%,130px);display:grid;gap:3px;text-align:center;align-items:center;padding:7px;font-size:.82rem;line-height:1.25}
+.ns-symbol{font-size:1.35rem;color:var(--ns-accent);line-height:1}
+.ns-node small{font-size:.72rem}
+.ns-inspector{border:1px solid var(--ns-line);border-radius:8px;padding:14px;background:#101b17}
+.ns-inspector-links,.ns-connections{list-style:none;padding:0;margin:0 0 12px;display:grid;gap:8px}
+.ns-inspector-links button,.ns-connections button{width:100%;text-align:left}
+.ns-connections{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.ns-connections button{display:grid;gap:4px}
+.ns-zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px;margin:12px 0}
+.ns-zones div{display:grid;gap:4px;padding:8px;border-left:3px solid #799f89;background:#1c2d25}
+@media(max-width:1000px){.ns-layout{grid-template-columns:minmax(0,1fr)}}
+
+/* Compact, professional inventory; scroll only inside the map at narrow widths. */
+.ns-topology{background:#121e27;--ns-line:#45606e;--ns-accent:#a4d3ed;color:#e5f2f6;padding:12px}
+.ns-layout{grid-template-columns:minmax(0,1fr)}
+.ns-map{min-width:550px;height:470px;background-color:#101b24;background-image:linear-gradient(#26394455 1px,transparent 1px),linear-gradient(90deg,#26394455 1px,transparent 1px);background-size:20px 20px}
+.ns-map[data-campus=true]{min-width:650px;height:520px}
+.ns-segment{position:absolute;top:40%;bottom:5%;border:1px dashed #507b92;border-radius:8px;background:#24445633;pointer-events:none}
+.ns-segment span{position:absolute;bottom:5px;left:8px;font-size:.72rem;color:#aec8d7;letter-spacing:.04em}
+.ns-segment-left{left:4%;width:32%}.ns-segment-right{left:40%;right:3%}
+.ns-topology .ns-node{width:clamp(86px,15%,116px);min-height:66px;padding:5px;gap:2px;background:#1b303c;border-color:#7591a3;line-height:1.1;font-size:.74rem}
+.ns-node small{font-size:.65rem}.ns-node strong{font-size:.75rem}
+.ns-node[data-zone=business]{border-left:4px solid #98b8d4}.ns-node[data-zone=guest]{border-left:4px solid #e5bd79}
+.ns-topology .ns-node[data-isolated=true]{border:2px dashed #ffb6a7;background:#3a2228}
+.ns-symbol{color:#a4d3ed;display:flex;justify-content:center}
+.ns-line{stroke:#819da9;stroke-width:2px}.ns-line-active{stroke:#b5e2ff;stroke-width:3px}.ns-line-isolated{stroke:#ffb6a7;stroke-dasharray:6 4}
+.ns-inspector{background:#152630;padding:10px}.ns-legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.75rem;margin-top:8px!important}
+.ns-legend span:nth-child(2){color:#ffb6a7}.ns-topology .ns-count{font-size:.78rem}
+.ns-zones{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))}.ns-zones div{background:#1a303e;padding:6px;font-size:.75rem}.ns-connections{grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+
+.ns-line-permitted{stroke:#9ae5aa;stroke-width:4px}.ns-line-blocked{stroke:#f7bf73;stroke-width:4px;stroke-dasharray:8 3}.ns-line-isolated{stroke:#ffb6a7;stroke-dasharray:6 4}.ns-traffic{margin-top:12px}.ns-traffic-buttons{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:5px}.ns-traffic-buttons button{display:grid;text-align:left;gap:3px;font-size:.78rem}.ns-traffic-buttons small[data-allowed=true]{color:#a9efb6}.ns-traffic-buttons small[data-allowed=false]{color:#ffb6a7}
+
+/* Layout follows the available monitor width, not the outer viewport. */
+/* Use the host workstation's existing inline-size query container; nested containment in a fieldset collapses the surface in Chromium. */
+.ns-topology{container-type:normal}
+.ns-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.ns-toolbar [role=group]{display:flex;gap:4px}.ns-toolbar button{min-height:36px;padding:6px 10px;font-size:.8rem}
+.ns-secondary{min-width:0;grid-column:1/-1}
+.ns-topology .ns-map{height:440px;min-width:560px}
+.ns-topology .ns-map[data-campus=true]{height:490px;min-width:650px}
+.ns-topology .ns-node{min-height:64px;width:clamp(88px,15%,116px);line-height:1.15}
+.ns-topology .ns-node[aria-pressed=true]{background:#24465b;outline:2px solid #b7e7ff;z-index:2}
+.ns-inspected-mark{position:absolute;right:3px;top:3px;color:#a9efb6;font-size:.72rem}
+.ns-node small[data-device-status=Isolated],.ns-node small[data-device-status="Service stopped"]{color:#ffb6a7;font-weight:700}
+.ns-line-unavailable{stroke:#a4b1b9;stroke-width:4px;stroke-dasharray:2 5}
+.ns-device-list{list-style:none;display:grid;gap:6px;padding:0;margin:0}
+.ns-device-list button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;min-width:0}
+.ns-device-list button>span:last-child{display:grid;gap:2px;min-width:0}
+.ns-inspector .ns-device-id{font-size:.75rem;color:#bcd6e5}
+.ns-probe-result{padding:9px;border-left:3px solid #87b9d4;background:#1b303c;margin-top:8px}
+.ns-connection-inventory{margin-top:10px}
+.ns-connection-inventory summary,.nw-reference summary{cursor:pointer;padding:9px;font-weight:600;font-size:.85rem}
+@container (min-width:920px){.ns-layout{grid-template-columns:minmax(0,2fr) minmax(240px,1fr)}}
+
+/* The tool is a size-query container inside the fieldset; ensure its inline size is not intrinsic/shrink-to-fit. */
+.ns-topology{width:100%;min-width:0;box-sizing:border-box}
+
+.ns-local-jumps{display:flex;flex-wrap:wrap;gap:4px}.ns-inspector,.ns-traffic{scroll-margin-top:8px}.ns-inspector p,.ns-traffic p,.ns-probe-result p{max-width:none;width:auto}.ns-topology :is(.ns-map-region,.ns-inspector,.ns-secondary){max-width:100%;min-width:0}.ns-topology .ns-traffic-buttons{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}

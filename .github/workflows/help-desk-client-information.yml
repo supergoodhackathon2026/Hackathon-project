@@ -1,0 +1,38 @@
+name: Help Desk client information
+on:
+  push:
+    branches: [development/help-desk-client-information]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/help-desk-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/help-desk-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual main campaign Desktop records
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/help-desk-browser/node_modules/playwright/index.mjs" node scripts/puzzle-campaign-browser.mjs main
+      - name: Actual side campaign Desktop records and recovery
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/help-desk-browser/node_modules/playwright/index.mjs" node scripts/puzzle-campaign-browser.mjs side
+      - name: Isolated developer knowledge projection
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/help-desk-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=help-desk-knowledge-evidence node src/education/verification/browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: help-desk-client-information-evidence
+          path: |
+            puzzle-integrated-*/
+            help-desk-knowledge-evidence/
+          if-no-files-found: warn

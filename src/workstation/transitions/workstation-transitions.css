@@ -1,0 +1,55 @@
+/* Brief view changes, no continuous animation or actual camera movement. */
+.ws-views{display:flex;flex-direction:column;min-height:440px;height:100svh;max-height:1200px;overflow:hidden;background:#17232b;color:#edf2f6;font:400 13px/1.4 system-ui,sans-serif;}
+.ws-views .wsv-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:6px 10px;background:#202e38;border-bottom:1px solid #60707b;flex:none;}
+.ws-views .wsv-toolbar button{font:inherit;color:#eaf0f5;background:#283a47;border:1px solid #697d8b;border-radius:4px;padding:6px 10px;cursor:pointer;}
+.ws-views .wsv-toolbar button[aria-pressed="true"]{background:#496479;border-color:#a3c1d7;}
+.ws-views .wsv-toolbar button:focus-visible{outline:2px solid #9ddfff;outline-offset:2px;}
+.ws-views .wsv-toolbar span{margin-left:auto;color:#bdcbd5;font-size:11px;}
+.ws-views .wsv-panel{flex:1;min-height:0;min-width:0;position:relative;}
+.ws-views .wsv-panel[hidden]{display:none!important;}
+.ws-views .wsv-panel:not([hidden]){animation:wsv-reveal 150ms ease-out;}
+@keyframes wsv-reveal{from{opacity:.86}to{opacity:1}}
+.ws-views .wsv-computer>.ws-scene{height:100%;min-height:0;max-height:none;}
+.ws-views .wsv-office{display:grid;grid-template-columns:minmax(0,43%) minmax(0,57%);overflow:auto;background:#18252f;}
+.ws-views .wsv-office-decor{min-height:300px;position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(150deg,#6d7776,#2f3c41);}
+.ws-views .wsv-office-decor[data-wall="sage"]{background:linear-gradient(150deg,#839386,#485d4f);}
+.ws-views .wsv-office-decor[data-wall="midnight"]{background:linear-gradient(150deg,#526475,#202d3d);}
+.ws-views .wsv-wide-wall{position:absolute;inset:0;background:radial-gradient(ellipse at 20% 0%,#ffebcc55,transparent 60%),repeating-linear-gradient(90deg,transparent 0 32%,#1113 32% 32.3%);}
+.ws-views .wsv-office-decor[data-lighting="cool"] .wsv-wide-wall{background:radial-gradient(ellipse at 20% 0%,#a4ccff55,transparent 60%);}
+.ws-views .wsv-wide-table{position:absolute;top:65%;left:7%;right:7%;height:29%;background:linear-gradient(170deg,#ac8967,#6a503c 60%,#35291f);clip-path:polygon(15% 0,85% 0,100% 43%,100% 54%,96% 54%,96% 100%,90% 100%,90% 54%,10% 54%,10% 100%,4% 100%,4% 54%,0 54%,0 43%);}
+.ws-views [data-desk="carbon"] .wsv-wide-table{background:linear-gradient(170deg,#596268,#242d33);}
+.ws-views [data-desk="white"] .wsv-wide-table{background:linear-gradient(170deg,#d9dedb,#8d999a);}
+.ws-views .wsv-wide-monitor{position:absolute;top:34%;left:29%;right:29%;height:30%;border:5px solid #20272c;border-radius:5px;background:linear-gradient(155deg,#526777,#142731);box-shadow:3px 8px 12px #0008;}
+.ws-views .wsv-wide-monitor i{position:absolute;left:43%;right:43%;height:21%;top:100%;background:#252d32;}
+.ws-views .wsv-wide-chair{position:absolute;top:75%;bottom:-6%;left:37%;right:37%;border-radius:28% 28% 8% 8%;background:repeating-linear-gradient(45deg,#273438 0 2px,#455157 2px 4px);box-shadow:0 6px 15px #0009;}
+.ws-views .wsv-wide-chair[data-chair="leather"]{background:linear-gradient(150deg,#9b7262,#523a31);}
+.ws-views .wsv-wide-chair[data-chair="violet"]{background:linear-gradient(150deg,#8b78a0,#4f405f);}
+.ws-views .wsv-office-content{min-width:0;padding:20px;overflow-wrap:anywhere;}
+@media(max-width:700px){.ws-views .wsv-office{grid-template-columns:1fr;grid-auto-rows:auto}.ws-views .wsv-office-decor{min-height:180px}.ws-views .wsv-toolbar span{display:none;}.ws-views .wsv-office-content{padding:10px}}
+@media(prefers-reduced-motion:reduce){.ws-views .wsv-panel{animation:none!important;transition:none!important;}}
+
+
+/* #67: allow the controlled panel to shrink within a small viewport. */
+.ws-views{min-height:320px;}
+.ws-views .wsv-toolbar button{min-height:36px;}
+.ws-views .wsv-office-content :is(input,select,textarea){max-width:100%;}
+@media(max-width:540px){.ws-views .wsv-toolbar{gap:4px;padding:5px;}.ws-views .wsv-toolbar button{flex:1 1 auto;min-height:40px;padding:5px 7px;}}
+
+/* Only decorative layers move on view entry; live applications never scale or unmount. */
+.ws-views .wsv-computer:not([hidden]) .ws-wall{animation:wsv-wall-enter 180ms ease-out;}
+.ws-views .wsv-office:not([hidden]) .wsv-office-decor{animation:wsv-wall-enter 180ms ease-out;}
+@keyframes wsv-wall-enter{from{transform:scale(1.018);opacity:.86}to{transform:scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.ws-views .wsv-panel .ws-wall,.ws-views .wsv-panel .wsv-office-decor{animation:none!important;transition:none!important;}}
+
+@media(max-width:540px){
+  .ws-views .wsv-toolbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));}
+  .ws-views .wsv-toolbar button{min-width:0;font-size:12px;white-space:normal;}
+}
+
+/* The integrated Office component is the room. Do not render the second preview room beside it. */
+.ws-views .wsv-office:has(.office-app){display:block;overflow:auto;background:#17252d}
+.ws-views .wsv-office:has(.office-app) .wsv-office-decor{display:none}
+.ws-views .wsv-office:has(.office-app) .wsv-office-content{padding:clamp(10px,2vw,24px);max-width:1340px;margin-inline:auto}
+.ws-views .wsv-office:has(.office-app) .office-app{margin:0}
+.ws-views .wsv-toolbar{background:#283b46;border-bottom-color:#607581}
+.ws-views .wsv-toolbar button{border-radius:3px;background:#263a47}.ws-views .wsv-toolbar button[aria-pressed=true]{background:#405d70;border-color:#a0c7d8}

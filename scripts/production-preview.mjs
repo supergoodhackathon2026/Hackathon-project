@@ -1,0 +1,41 @@
+import assert from "node:assert/strict";
+import {pathToFileURL} from "node:url";
+import {preview} from "vite";
+const {chromium}=await import(process.env.OFFICE_PLAYWRIGHT_MODULE?pathToFileURL(process.env.OFFICE_PLAYWRIGHT_MODULE).href:"playwright");
+const origin="http://127.0.0.1:4173";
+const server=await preview({preview:{host:"127.0.0.1",port:4173,strictPort:true}});
+let browser;
+try{
+ assert.ok(server.httpServer.listening);
+ browser=await chromium.launch({headless:true,args:["--no-proxy-server"]});
+ const context=await browser.newContext({viewport:{width:1366,height:768},reducedMotion:"reduce"});
+ const page=await context.newPage(),errors=[],external=[];
+ page.on("pageerror",e=>errors.push(e.message));
+ page.on("request",r=>{if(!r.url().startsWith(origin+"/")&&!r.url().startsWith("data:"))external.push(r.url());});
+ page.on("response",r=>{if(r.url().startsWith(origin+"/")&&r.status()>=400)errors.push(r.status()+" "+r.url());});
+ const click=name=>page.getByRole("button",{name,exact:true}).click();
+ const app=title=>page.locator(".wsd-app").filter({has:page.getByText(title,{exact:true})}).click();
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
+ assert.ok((await page.goto(origin))?.ok());
+ await click("New Game");
+ await page.getByRole("heading",{name:"Intern dashboard",exact:true}).waitFor();
+ await page.getByRole("region",{name:"Company contracts"}).locator(".contract-group").filter({has:page.getByRole("heading",{name:"After-hours access",exact:true})}).getByRole("button",{name:"Open job",exact:true}).click();
+ await page.locator(".wsd-app").filter({has:page.getByText("Identity desk",{exact:true})}).waitFor();
+ const active=await saved();assert.equal(active.events.find(e=>e.type==="acceptContract")?.jobId,"nd-014");
+ await app("Verify & file");
+ await context.setOffline(true);assert.equal(await page.evaluate(()=>navigator.onLine),false);
+ await click("Verify configuration");
+ await page.locator(".operation-verification [data-verification=verified]").first().waitFor();
+ const before=await saved();assert.equal(before.version,5);assert.equal(before.economyVersion,4);assert.equal(before.mode,"campaign");assert.equal(before.scenarioVersion,2);assert.equal(before.rulesVersion,2);
+ assert.ok(before.events.some(e=>e.type==="operate"&&e.jobId==="nd-014"&&e.payload.tool==="verify"));
+ assert.equal(before.events.filter(e=>e.type==="operate"&&e.payload.tool==="verify").length,active.events.filter(e=>e.type==="operate"&&e.payload.tool==="verify").length+1);
+ await context.setOffline(false);
+ assert.ok((await page.reload())?.ok());await click("Continue Game");
+ await page.locator(".wsd-objectives [data-verification=verified]").first().waitFor();
+ const reloaded=await saved();assert.deepEqual(reloaded.events,before.events);assert.equal(reloaded.id,before.id);assert.ok(reloaded.activeTimeMs>=before.activeTimeMs);
+ assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
+ console.log("PASS production preview on "+process.platform+"; local HTTP, offline verification after load, same-origin save and reload, no external requests or page errors");
+}finally{
+ await browser?.close();
+ await new Promise((resolve,reject)=>server.httpServer.close(e=>e?reject(e):resolve()));
+}
