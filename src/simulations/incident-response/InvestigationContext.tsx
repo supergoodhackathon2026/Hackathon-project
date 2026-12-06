@@ -1,4 +1,4 @@
-import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode,type SetStateAction} from "react";
+import {createContext,useContext,useEffect,useCallback,useRef,useState,type ReactNode,type SetStateAction,type UIEvent} from "react";
 type Cache={views:Map<string,unknown>;scrolls:Map<string,number>};
 const Context=createContext<Cache|null>(null);
 /** Ephemeral presentation only; scope with campaign identity, attempt and scenario version. */
@@ -14,8 +14,10 @@ export function useInvestigationView<T>(key:string,initial:T){
 }
 /** Save only local list scroll, not campaign or evidence progress. */
 export function useInvestigationScroll(key:string){
- const cache=useContext(Context),ref=useRef<HTMLDivElement>(null);
- useLayoutEffect(()=>{const el=ref.current;if(!el)return;el.scrollTop=cache?.scrolls.get(key)??0;},[cache,key]);
- return {ref,onScroll:()=>{if(ref.current)cache?.scrolls.set(key,ref.current.scrollTop);}};
+ const cache=useContext(Context);
+ // Callback refs restore on actual DOM attachment, including a filtered-out record
+ // that becomes visible again. The key distinguishes record-specific detail scroll.
+ const ref=useCallback((el:HTMLDivElement|null)=>{if(el)el.scrollTop=cache?.scrolls.get(key)??0;},[cache,key]);
+ return {ref,onScroll:(e:UIEvent<HTMLDivElement>)=>{cache?.scrolls.set(key,e.currentTarget.scrollTop);}};
 }
 export function updateView<T>(setter:(value:SetStateAction<T>)=>void,patch:Partial<T>){setter(old=>({...old,...patch}));}
