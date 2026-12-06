@@ -133,7 +133,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
     if(puzzleContext){
       const recovery=a.type==="startRecovery";
       if(a.jobId!==id||s.contracts.accepted||!(recovery?canStartRecovery(puzzleContext,id):canStartPaid(puzzleContext,id))||
-       (definition.kind==="investigation"&&!scenarios[id]))return s;
+       (definition.kind!=="simulation"&&!scenarios[id]))return s;
     }else if (s.contracts.accepted || s.status === "active" || (s.status === "result" && s.result?.tier === "Failed") ||
         !eligibleJobs(s,catalog).some(j => j.id === id)) return s;
     return { ...s, ...(puzzle?{puzzle:{...puzzle,mode:a.type==="startRecovery"?"recovery" as const:"paid" as const}}:{}),

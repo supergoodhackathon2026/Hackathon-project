@@ -1,3 +1,6 @@
+import {sideJobFor} from "./side-jobs";
+import {SideJobTool} from "./side-jobs/SideJobTool";
+import {findCampaignJob} from "../jobs";
 import {useState,useRef,useEffect} from "react";
 import type {State,Action} from "../game";
 import {money,findJob} from "../game";
@@ -20,7 +23,7 @@ import {policyFor,priceOfHint} from "../economy/policy";
 import {filingPreview} from "./orientation";
 
 export function OperationsDesk({state,act,readCurrent,activeApplicationId,onApplicationChange,practice=false,interactiveTutorial=true}:{interactiveTutorial?:boolean;practice?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
-  const session=state.operations!, id=session.jobId, c=scenarios[id], job=findJob(id)!;
+  const session=state.operations!, id=session.jobId, c=scenarios[id], job=findCampaignJob(id,state.rulesVersion)!,side=sideJobFor(id);
   const app=activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
   const [pending,setPending]=useState(false);
@@ -81,6 +84,8 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
     documentation={<TicketDocumentation application={app} onClientRecords={()=>open("Client records")} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Network map"||app==="Evidence vault"?"investigate":"apply"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>}
     homeContent={<>{id==="nd-014"&&!practice&&interactiveTutorial&&<FirstJobGuide/>}<ClientRecordPanel jobId={id} title={job.title}/><button type="button" onClick={()=>open(c.tools[0])}>Launch tools</button></>}>
     <fieldset className="operation-controls" disabled={pending}>
+    {side&&app&&side.tools.includes(app)&&<SideJobTool session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
+    {!side&&<>
     {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id)} state={s.identity} feedback={s.message} onAction={action=>edit({tool:"Identity desk",action})}/>}
     {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
     {app==="Network map"&&networkId&&map&&<NetworkTopologyView topology={map} state={s.network}
@@ -101,6 +106,7 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
         {s.evidence.preserved.filter(r=>!s.timeline.includes(r.id)).map(r=><button key={r.id} onClick={()=>void edit({tool:"timeline",record:r.id,add:true})}>Append {r.id}</button>)}
         <ol>{s.timeline.map(r=><li key={r}>{r} · {records.find(x=>x.id===r)?.title} <button onClick={()=>void edit({tool:"timeline",record:r,add:false})}>Remove {r}</button></li>)}</ol></section>}
       <p role="status">{s.message}</p></section>}
+    </>}
     {app==="Client records"&&<ClientRecordPanel jobId={id} title={job.title}>{records.map(r=><details key={r.id}><summary>{r.time} · {r.title}</summary><p>{r.detail}</p></details>)}</ClientRecordPanel>}
     {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
       {checkList}

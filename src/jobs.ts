@@ -1,3 +1,4 @@
+import {sideJobs} from "./operations/side-jobs";
 import { job as patchConfig, type JobConfig } from "./simulations/patching/model";
 import northline from "./access-case.json";
 import network from "./network-case.json";
@@ -29,6 +30,8 @@ export type InvestigationJob = CommonJob & {
 };
 export type SimulationJob = CommonJob & {kind:"simulation"; simulation:"patching"; config:JobConfig};
 export type JobDefinition = InvestigationJob | SimulationJob;
+export type OperationsJob=CommonJob & {kind:"operations"};
+export type CampaignJobDefinition=JobDefinition|OperationsJob;
 
 // The original content is unchanged. Metadata supplies the catalog contract.
 export const job: InvestigationJob = {
@@ -118,6 +121,12 @@ export function validateJobs(definitions: readonly JobDefinition[]): readonly Jo
 export const careerRank = (career: Career) => careers.findIndex(c => c.name === career);
 export const jobs = validateJobs([job, second, third, fourth, patching, sixth, seventh]);
 export const findJob = (id: string | null) => jobs.find(j => j.id === id);
+export const puzzleJobs:readonly CampaignJobDefinition[]=[...jobs,...sideJobs.map(s=>({
+ id:s.id,title:s.title,company:s.company,career:s.career,difficulty:s.difficulty,briefing:s.brief,
+ instructions:"Inspect the client records and tools, correct the configuration, verify, and file.",date:"2026-12-05",concepts:s.concepts,prerequisites:[],
+ hints:s.hints.map((text,i)=>({text,price:s.proposedHintPrices[i]})),maxReward:s.proposedReward,partialRate:.35,failureRate:.15,tiers:job.tiers,kind:"operations" as const
+}))];
+export const findCampaignJob=(id:string|null,rules?:2)=>rules===2?puzzleJobs.find(j=>j.id===id):findJob(id);
 
 export function careerFor(completed: readonly string[], catalog: readonly JobDefinition[] = jobs): Career {
   let rank = 0;

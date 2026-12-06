@@ -1,14 +1,14 @@
-import {useId,useState,type ReactNode} from "react";
+import {useId,useRef,useState,type ReactNode} from "react";
 import {introductions,type ToolId} from "./content";
 import {clientRecordFor,type ClientRecord} from "./clientRecords";
 import {TicketGuidance,type TicketGuidanceProps} from "../simulations/beginner/TicketGuidance";
 import {KnowledgeLibrary,useEducation} from "./Education";
 import "./ticket-documentation.css";
 
-const toolMap:Readonly<Record<string,readonly ToolId[]>>={
+export const toolMap:Readonly<Record<string,readonly ToolId[]>>={
  "Identity desk":["auth-logs","identity"],"Network map":["topology","diagnostics"],"Firewall console":["firewall","diagnostics"],
  "Application grants":["permissions"],"Evidence vault":["evidence"],"Response console":["containment","timeline"],
- "Process manager":["processes"],"Policy console":["automation","permissions"],"Security patching":["patching"]
+ "Process manager":["processes"],"Policy console":["automation","permissions"],"Security patching":["patching"],"Configuration console":[]
 };
 export function ClientRecordPanel({jobId,title,record,children}:{jobId:string;title?:string;record?:ClientRecord;children?:ReactNode}){
  const data=record??clientRecordFor(jobId),heading=useId();
@@ -23,10 +23,12 @@ export function ClientRecordPanel({jobId,title,record,children}:{jobId:string;ti
 export function TicketDocumentation({application,onClientRecords,showLibrary=true,context="investigate",checks}:{application?:string|null;onClientRecords?:()=>void;showLibrary?:boolean;context?:TicketGuidanceProps["context"];checks?:TicketGuidanceProps["checks"]}){
  const [library,setLibrary]=useState(false);
  const {preferences}=useEducation();
+ const opener=useRef<HTMLButtonElement>(null);
  const tools=application?toolMap[application]??[]:[];
  return <section className="edu-ticket-doc" aria-label="Ticket documentation">
  <TicketGuidance context={context} enabled={preferences.enabled} checks={checks}/>{onClientRecords&&<button type="button" onClick={onClientRecords}>Read client record</button>}
  {tools.length>0&&<details><summary>Documentation for this tool</summary>{tools.map(id=>{const t=introductions[id];return <section key={id}><h3>{t.title}</h3><p>{t.purpose} {t.information}</p><p><strong>Controls:</strong> {t.controls}</p><p><strong>Consequences:</strong> {t.consequences}</p></section>})}</details>}
- {showLibrary&&<><button type="button" aria-expanded={library} onClick={()=>setLibrary(v=>!v)}>{library?"Close reference":"Browse relevant documentation"}</button>{library&&<KnowledgeLibrary onClose={()=>setLibrary(false)}/>}</>}
+ {application==="Configuration console"&&<details><summary>Documentation for this tool</summary><h3>Configuration console</h3><p>Read the current setting and its description. Compare it with the client record, select a justified change and review the feedback. Choices can affect access or service operation; verify again after changing settings.</p></details>}
+ {showLibrary&&<><button ref={opener} type="button" aria-expanded={library} onClick={()=>setLibrary(v=>!v)}>{library?"Close reference":"Browse relevant documentation"}</button>{library&&<KnowledgeLibrary startRelevant onClose={()=>{setLibrary(false);opener.current?.focus()}}/>}</>}
  </section>
 }
