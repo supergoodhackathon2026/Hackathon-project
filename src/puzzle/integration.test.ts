@@ -90,7 +90,7 @@ describe("authoritative puzzle campaign journal",()=>{
   p.start("university-061");p.op({tool:"Network map",action:{type:"inspect-device",id:"staff-pc"}});p.preserve(["U03","U06","U08"]);p.setting("endpoint","Isolated");p.setting("session","Revoked");p.setting("exfil","Deny");p.setting("exam","Running");p.submit();
   p.start("ai-073");p.op({tool:"Process manager",action:{type:"suspend",processId:"send"}});p.setting("grant","Deny");p.setting("policy","Human review");p.setting("queue","Quarantined");p.submit();
   expect(campaignComplete(p.state)).toBe(true);expect(p.state.completed).toHaveLength(7);expect(p.state.office.plaques).toHaveLength(3);
-  expect(p.state.ledger.filter(t=>/\\/attempt\\/\\d+$/.test(t.id))).toHaveLength(7);
+  expect(p.state.ledger.filter(t=>t.id.split("/").length===3&&t.id.split("/")[1]==="attempt")).toHaveLength(7);
   expect(p.state.balance).toBe(6920-25-180);expect(p.state.workTime).toBe(0);
  });
 });
