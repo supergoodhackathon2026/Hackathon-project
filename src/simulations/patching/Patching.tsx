@@ -1,6 +1,6 @@
 import {TicketDocumentation} from "../../education/TicketDocumentation";
 import {DesktopInformation} from "../../education/DesktopInformation";
-import {patchInventoryRecords} from "../../education/desktopInformation";
+import {patchInventoryRecords} from "../../education/desktop-records";
 import {ToolEducation} from "../../education/Education";
 import {useState} from 'react';
 import {act,evaluate,initialState,job,secured} from './model';
