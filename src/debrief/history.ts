@@ -1,14 +1,15 @@
 import {initial,transition,transitionHistorical,type Action,type Result,type State} from "../game";
-import {migrate} from "../save";
+import {migrate,campaignMode,campaignScenarioVersion} from "../save";
 import {policyForEnvelope} from "../economy/policy";
 import {inspect} from "../operations/runtime";
-import {scenarios,identityConfig} from "../operations/scenarios";
+import {scenarioFor,identityConfig} from "../operations/scenarios";
+import {sideJobFor} from "../operations/side-jobs";
 import {findJob} from "../jobs";
 import {reportKey,servicesFromReport,type DebriefHistory,type DebriefAction,type DebriefMistake} from "./model";
 
 type Concern={title:string;detail:string};
 type Tracked=Concern & {attempt:number};
-const sameResult=(a:Result,b:Result)=>a.score===b.score&&a.tier===b.tier&&a.delta===b.delta&&a.reputation===b.reputation&&
+const sameResult=(a:Result,b:Result)=>(a.scenarioVersion??1)===(b.scenarioVersion??1)&&a.attemptMode===b.attemptMode&&a.attemptId===b.attemptId&&a.score===b.score&&a.tier===b.tier&&a.delta===b.delta&&a.reputation===b.reputation&&
  JSON.stringify(a.contract??null)===JSON.stringify(b.contract??null)&&JSON.stringify(a.serviceReport??null)===JSON.stringify(b.serviceReport??null);
 
 /** Observations only: never used as completion requirements or a score. */
@@ -18,7 +19,7 @@ function concerns(s:State):Map<string,Concern>{
  const id=session.jobId,p=session.state.settings,identity=session.state.identity;
  const add=(key:string,title:string,detail:string)=>out.set(key,{title,detail});
  if(identity){
-  const config=identityConfig(id);
+  const config=identityConfig(id,session.scenarioVersion);
   for(const account of identity.accounts)if(!account.enabled&&config.accounts.some(a=>a.id===account.id&&a.initial.enabled))
    add("account/"+account.id,"Legitimate account disabled", "An initially enabled account ("+account.id+") was disabled; this can disrupt authorized access.");
   for(const item of identity.sessions)if(!item.active&&config.sessions.some(x=>x.id===item.id&&x.ownerApproved&&x.initialActive))
@@ -43,7 +44,8 @@ function concerns(s:State):Map<string,Concern>{
   if(p.grant!=="Deny")add("delivery","External delivery permission remained","The unrestricted delivery permission was still present.");
   if(p.policy!=="Human review")add("approval","Human review absent","The external delivery policy was not set to human review.");
  }
- const expected=scenarios[id]?.timeline;
+ if(session.scenarioVersion===2){const side=sideJobFor(id,2);if(side)for(const check of side.checks(session.state))if(check.protected&&!check.passed)add("side/"+check.key,check.label,"Required service or security condition was not satisfied.");}
+ const expected=scenarioFor(id,session.scenarioVersion)?.timeline;
  if(expected?.length){
   if(session.state.timeline.some((entry,i)=>entry!==expected[i]))add("timeline","Incorrect chronology entry or order","The constructed sequence diverged from the required chronology. No solution records are disclosed.");
  }
@@ -73,7 +75,7 @@ function description(action:Action, before:State, after:State):string|undefined{
    case "Network map":return op.action.type==="clear-selection"?"Cleared network inspection selection":"Inspected "+op.action.id;
    case "Evidence vault":return (op.action.type==="collect"?"Collected ":op.action.type==="preserve"?"Preserved ":"Removed unpreserved ")+op.action.id;
    case "Process manager":return (op.action.type==="suspend"?"Suspended ":"Restored ")+op.action.processId;
-   case "settings":return (scenarios[before.activeJobId??""]?.settings[op.key]?.label??op.key)+": "+op.value;
+   case "settings":return (scenarioFor(before.activeJobId??"",before.scenarioVersion)?.settings[op.key]?.label??op.key)+": "+op.value;
    case "timeline":return (op.add?"Appended ":"Removed ")+op.record+" in incident chronology";
    case "verify":return "Ran service verification";
   }
@@ -101,7 +103,7 @@ function description(action:Action, before:State, after:State):string|undefined{
 export function historyForReport(campaign:unknown,jobId:string,result:Result):DebriefHistory|undefined{
  try{
   const c=migrate(campaign);
-  let state=initial(policyForEnvelope(c).version), latest:DebriefHistory|undefined;
+  let state=initial(policyForEnvelope(c).version,campaignMode(c),campaignScenarioVersion(c)), latest:DebriefHistory|undefined;
   let actions:DebriefAction[]=[], tracked=new Map<string,Tracked>(), prevented:DebriefMistake[]=[];
   for(let i=0;i<c.events.length;i++){
    const a=c.events[i], before=state;
@@ -109,7 +111,7 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
    if(after===before)return undefined;
    state=after;
    if(after.activeJobId!==jobId)continue;
-   if(before.activeJobId!==jobId||((a.type==="start"||a.type==="acceptContract")&&after.status==="active")){
+   if(before.activeJobId!==jobId||((a.type==="start"||a.type==="startRecovery"||a.type==="restartAssignment"||a.type==="acceptContract")&&after.status==="active")){
     actions=[];tracked=new Map();prevented=[];
    }
    if(before.activeJobId===jobId&&before.status==="active"){
@@ -125,7 +127,7 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
    }
    if(before.status==="active"&&after.status==="result"&&after.result){
     // A later result for this same job supersedes an earlier one, even if scores coincide.
-    latest=undefined;
+    if(!after.puzzle)latest=undefined;
     if(!sameResult(after.result,result))continue;
     const finalConcerns=concerns(after);
     const finalVerification=verificationConcerns(after);
@@ -141,7 +143,8 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
      actions:[...actions],mistakes:[...mistakes,...prevented],
      services:servicesFromReport(jobId,result),
      hintCount:after.hints,
-     hintCharges:after.ledger.filter(t=>t.id.startsWith(jobId+"/hint/")).map(t=>({label:t.label,amount:t.amount})),
+     harmCharges:after.ledger.filter(t=>t.id.startsWith(jobId+"/attempt/"+after.attempt+"/harm/")).map(t=>({label:t.label,amount:t.amount})),
+     hintCharges:after.ledger.filter(t=>t.id.startsWith(jobId+(after.mode==="developer"?"/sandbox/"+after.attempt:result.attemptMode==="recovery"?"/recovery/"+after.attempt:"")+"/hint/")).map(t=>({label:t.label,amount:t.amount})),
      patch,legacy:!after.operations&&!patch?{findings:Object.keys(after.answers).length,citations:after.pins.length}:undefined
     };
    }

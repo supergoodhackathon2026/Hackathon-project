@@ -34,10 +34,12 @@ try{
  const panelStatus=async(title,status)=>await page.waitForFunction(({title,status})=>Array.from(document.querySelectorAll(".operation-verification li")).some(el=>el.textContent.includes(title)&&el.getAttribute("data-verification")===status),{title,status});
  const file=async reward=>{await verify();await click("File service report");await visible(page.locator(".ns-db-score").getByText("Exceptional",{exact:true}));await visible(page.locator(".ns-db-score").getByText("100/100",{exact:true}));await visible(page.locator(".ns-db-finance > div:first-child").getByText("$"+reward.toLocaleString("en-US"),{exact:true}));await click("Return to dashboard");};
  const balance=async value=>visible(page.locator(".mastRight").filter({hasText:"$"+value.toLocaleString("en-US")}));
+ const progress=j=>{const {activeTimeMs,...rest}=j;return rest};
  const saved=async()=>page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
  const shot=async(name,selector)=>{if(selector)await page.locator(selector).first().scrollIntoViewIfNeeded();await page.screenshot({path:dir+"/"+name+".png",animations:"disabled"});};
+ async function loadLegacy(id){await click("Settings & saves");await page.getByLabel("Import Save",{exact:true}).setInputFiles({name:"legacy-v3.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({version:3,economyVersion:2,experience:"operations-v1",legacyWorkThrough:0,id,events:[]}))});await heading("Review imported campaign");await click("Confirm import and replace");await click("Continue Game");await heading("Intern dashboard");assert.equal((await saved()).version,3);assert.equal((await saved()).economyVersion,2);}
  const startedAt=performance.now();
- await page.clock.install();await page.goto(origin);await click("New Game");await heading("Intern dashboard");await balance(1000);assert.equal((await saved()).version,3);assert.equal((await saved()).economyVersion,2);
+ await page.clock.install();await page.goto(origin);await loadLegacy("historical-hands-on");await heading("Intern dashboard");await balance(1000);assert.equal((await saved()).version,3);assert.equal((await saved()).economyVersion,2);
  await page.getByText("Workstation sound",{exact:true}).click();
  const mute=page.getByRole("checkbox",{name:"Master mute"});
  assert.equal(await mute.isChecked(),true);
@@ -54,9 +56,8 @@ try{
  await visible(tutorial);
  const tutorialMounted=true;
  if(await btn("Skip tutorial").count())await click("Skip tutorial");
- const inbox=page.getByRole("region",{name:"Client inbox"});
- const ticket=inbox.locator(".wsi-ticket");
- const briefing=await ticket.locator(":scope > p").last().innerText();
+ const ticket=page.locator(".hd-client-information");
+ const briefing=await ticket.getByRole("heading",{name:"Reported problem",exact:true}).locator("xpath=following-sibling::p[1]").innerText();
  const requirements=await ticket.getByRole("heading",{name:"Business requirements"}).locator("xpath=following-sibling::ul[1]").innerText();
  assert.notEqual(briefing.trim(),requirements.trim());
  await app("Identity desk");
@@ -93,7 +94,7 @@ try{
  console.log("PASS authentication log filters, chronology, search, event inspection and linked session; no mutations");
  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
    await page.setViewportSize({width,height});await page.locator(".ws-scene").scrollIntoViewIfNeeded();
-   await app("Client records");await app("Identity desk");
+   await app("Desktop");await app("Identity desk");
    await btn("Authentication logs").focus();await page.keyboard.press("Enter");
    await page.locator(".ws-screen").evaluate(el=>el.scrollTop=0);
    await page.screenshot({path:dir+"/identity-"+width+".png"});
@@ -123,7 +124,7 @@ try{
  await app("Identity desk");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await assertStatus(managed,"verified");await assertStatus(rotated,"verified");await assertStatus(recovery,"attention");
  await verify();await assertStatus(recovery,"verified");
- await app("Client records");await assertStatus(rotated,"verified");
+ await app("Desktop");await assertStatus(rotated,"verified");
  await click("Office management");await click("Return to workstation");
  await assertStatus(managed,"verified");await assertStatus(recovery,"verified");
  await page.reload();await click("Continue Game");await assertStatus(rotated,"verified");await assertStatus(recovery,"verified");
@@ -152,18 +153,18 @@ try{
  await file(300);await balance(730);
  const firstFiled=await saved();
  const reviewFirst=async()=>{
-   await click("Review report");await heading("Historical report review");
+   const completed=page.locator("details").filter({has:page.getByText("Completed assignments (1)",{exact:true})}).filter({has:page.getByRole("button",{name:"Review report",exact:true,includeHidden:true})});if(!(await completed.evaluate(e=>e.open)))await completed.locator("summary").click();await completed.getByRole("button",{name:"Review report",exact:true}).click();await heading("Historical report review");
    const report=page.getByRole("article",{name:"Job debrief"});await visible(report);
    await visible(report.locator(".ns-db-score").getByText("Exceptional",{exact:true}));
    await visible(report.locator(".ns-db-score").getByText("100/100",{exact:true}));
    await visible(report.locator(".ns-db-finance > div:first-child").getByText("$300",{exact:true}));
    await report.getByText("Technical report and recorded actions",{exact:true}).click();
    await visible(report.getByRole("heading",{name:"Accepted journal actions"}));
-   assert.deepEqual(await saved(),firstFiled,"Historical report review must not write campaign events");
+   assert.deepEqual(progress(await saved()),progress(firstFiled),"Historical report review must not write campaign events");
    await shot("historical-report",".ns-debrief");await click("Return to dashboard");
  };
  await reviewFirst();await page.reload();await click("Continue Game");await reviewFirst();
- assert.deepEqual(await saved(),firstFiled);console.log("PASS mounted historical debrief and reload without a second settlement");
+ assert.deepEqual(progress(await saved()),progress(firstFiled));console.log("PASS mounted historical debrief and reload without a second settlement");
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await visible(page.getByText("$500 once · 65s per beginner assignment",{exact:true}));await click("Hire Kit Rowan");await click("Confirm hire");await balance(230);
  console.log("PASS 1 Northline: loss/recovery of legitimate access, hint, reload, office and payout");
  await open();await app("Network map");await shot("job-02-network",".ws-scene");await click("Inspect Guest access point");
@@ -214,7 +215,11 @@ try{
    for(const id of ids){const title=data.records.find(r=>r.id===id).title;await page.locator(".ir-records button").filter({hasText:title}).click();await click("Collect evidence");await click("Preserve snapshot");}
    await app("Response console");
    const chronology=".ir-chronology > li",order=()=>page.locator(chronology).evaluateAll(rows=>rows.map(row=>row.getAttribute("data-record-id")));
-   const waitOrder=expected=>page.waitForFunction(expected=>JSON.stringify(Array.from(document.querySelectorAll(".ir-chronology > li")).map(row=>row.getAttribute("data-record-id")))===JSON.stringify(expected),expected);
+   const waitOrder=expected=>page.waitForFunction(expected=>{
+     const controls=document.querySelector(".operation-controls");
+     const timeline=controls?.querySelector(".ir-chronology");
+     return !!timeline&&!controls.matches(":disabled")&&JSON.stringify(Array.from(timeline.children).map(row=>row.getAttribute("data-record-id")))===JSON.stringify(expected);
+   },expected);
    const reversed=[...ids].reverse(),appended=[];
    for(const id of reversed){await click("Append "+id);appended.push(id);await waitOrder([...appended]);}
    assert.deepEqual(await order(),reversed);
@@ -224,8 +229,17 @@ try{
      let rows=await order(),index=rows.indexOf(ids[target]);assert.ok(index>=target);
      while(index>target){
        const next=[...rows];[next[index-1],next[index]]=[next[index],next[index-1]];
-       const move=btn("Move "+ids[target]+" earlier");
-       await move.focus();await page.keyboard.press("Enter");
+       // Each reorder can commit several operations and temporarily remove/reappend rows.
+       // Wait for the actual current row and an unlocked controller, not a transient DOM order.
+       await waitOrder(rows);
+       const panel=page.getByRole("region",{name:"Incident timeline",exact:true});
+       const row=panel.locator('.ir-chronology > li[data-record-id="'+ids[target]+'"]');
+       await visible(panel);
+       await row.scrollIntoViewIfNeeded();
+       const move=row.getByRole("button",{name:"Move "+ids[target]+" earlier",exact:true});
+       await visible(move);assert.equal(await move.isEnabled(),true);
+       await move.focus();assert.equal(await move.evaluate(el=>document.activeElement===el),true);
+       await page.keyboard.press("Enter");
        await waitOrder(next);await visible(page.getByText("Timeline reordered. Run current verification before filing.",{exact:true}));
        rows=next;index--;
      }
@@ -234,6 +248,13 @@ try{
    const actions=(await saved()).events.slice(before).filter(e=>e.type==="operate");
    assert.ok(actions.length>=2&&actions.every(e=>e.payload.tool==="timeline"));
    for(let i=1;i<actions.length;i++)assert.equal(actions[i].revision,actions[i-1].revision+1);
+   await verify();await assertStatus("Chronology matches the linked incident","verified");
+   // Verify invalidation using actual keyboard reordering, then restore the verified chronology.
+   await app("Response console");
+   const last=page.getByRole("region",{name:"Incident timeline",exact:true}).getByRole("button",{name:"Move "+ids.at(-1)+" earlier",exact:true});
+   await last.scrollIntoViewIfNeeded();await last.focus();assert.equal(await last.evaluate(el=>document.activeElement===el),true);await page.keyboard.press("Enter");
+   const wrong=[...ids];[wrong[wrong.length-2],wrong[wrong.length-1]]=[wrong.at(-1),wrong.at(-2)];await waitOrder(wrong);await assertStatus("Chronology matches the linked incident","invalidated");
+   const repair=page.getByRole("region",{name:"Incident timeline",exact:true}).getByRole("button",{name:"Move "+ids.at(-1)+" later",exact:true});await repair.scrollIntoViewIfNeeded();await repair.focus();assert.equal(await repair.evaluate(el=>document.activeElement===el),true);await page.keyboard.press("Enter");await waitOrder(ids);
    await verify();await assertStatus("Chronology matches the linked incident","verified");
    await page.reload();await click("Continue Game");await assertStatus("Chronology matches the linked incident","verified");await app("Response console");await waitOrder(ids);assert.deepEqual(await order(),ids);
    console.log("PASS "+f+" reversed chronology, sequential accepted revisions, verification and reload");
@@ -256,15 +277,15 @@ try{
  await click("Return to office");await click("Plaque collection");
  for(const title of ["Intern completion","Junior completion","Senior Analyst completion"])await visible(page.getByText(title,{exact:true}).first());
  // Separate fresh campaign through the actual restart path.
- await click("Restart");await click("Restart campaign");await heading("Intern dashboard");await open();
+ await page.getByText("Career & options",{exact:true}).click();await click("Restart");await click("Restart campaign");await heading("Intern dashboard");assert.equal((await saved()).version,5);await loadLegacy("historical-bankruptcy");await open();
  for(let i=0;i<12;i++){await verify();await click("File service report");if(i<11){await visible(page.locator(".ns-db-score").getByText("Failed",{exact:true}));await click("Retry job");}}
  await heading("Bankruptcy");await shot("bankruptcy");await page.reload();await heading("Bankruptcy");await click("Restart campaign");await click("Restart campaign");await heading("Intern dashboard");
- assert.equal((await saved()).events.length,0);
+ assert.equal((await saved()).events.length,0);assert.equal((await saved()).version,5);
  // Active historical operations journal: use the original v2 envelope and historical prices.
  const historical={version:2,id:"historical-active-ops",experience:"operations-v1",legacyWorkThrough:0,events:[{type:"start",jobId:"nd-014",experience:"operations-v1"},{type:"operate",jobId:"nd-014",attempt:1,revision:0,moduleId:"operations",schemaVersion:1,payload:{tool:"verify"}},{type:"hint",jobId:"nd-014",index:0,revision:1}]};
  await page.evaluate(value=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify(value)),historical);
  await page.reload();await click("Continue Game");await balance(975);await assertStatus("Verified devices retain access","verified");
- await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));await visible(btn("Buy hint · $40"));await app("Verify & file");await visible(page.getByText("Filing now deducts $120.",{exact:false}));assert.deepEqual(await saved(),historical);
+ await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));await visible(btn("Buy hint · $40"));await app("Verify & file");await visible(page.getByText("Filing now deducts $120.",{exact:false}));assert.deepEqual(progress(await saved()),progress(historical));
  console.log("PASS active historical operations-v1 save, original hint prices and verified failure preview");assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log("PASS bankruptcy, terminal reload and restart; no external runtime requests or page errors");
-}catch(error){console.error((await page?.locator("body").innerText())?.slice(-3400));throw error;}finally{await browser?.close();server.kill();}
+}catch(error){console.error((await page?.locator("body").innerText())?.slice(-3400));if(page){console.error("TIMELINE GEOMETRY",JSON.stringify(await page.locator(".ir-timeline,.ir-chronology,.ir-chronology > li").evaluateAll(els=>els.map(el=>({tag:el.tagName,id:el.getAttribute("data-record-id"),rect:el.getBoundingClientRect().toJSON(),display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,container:getComputedStyle(el).containerType}))).catch(()=>[])));await page.screenshot({path:dir+"/failure.png",fullPage:true}).catch(()=>{});}throw error;}finally{await browser?.close();server.kill();}

@@ -18,7 +18,12 @@ try{
  page.on("dialog",d=>d.accept());page.setDefaultTimeout(8000);
  const btn=name=>page.getByRole("button",{name,exact:true});
  const click=async name=>btn(name).click();
- const stage=async n=>page.waitForFunction(n=>document.querySelector(".training-guide")?.textContent.includes(n===8?"All seven stages complete":"Stage "+n+" of 7"),n);
+ const stage=async n=>{
+ await page.waitForFunction(n=>document.querySelector(".training-guide")?.getAttribute("data-training-stage")===String(n),n);
+ assert.equal(await page.locator(".training-steps li").count(),6);
+ if(n<8){assert.equal(await page.locator(".training-steps li[aria-current=step]").count(),1);assert.equal(await page.locator(".training-instruction").count(),1);}
+ assert.ok(await page.locator(".training-workspace [data-practice-cue]").count()<=1,"Multiple identity cues");
+};
  const app=async title=>page.locator(".wsd-app").filter({has:page.getByText(title,{exact:true})}).click();
  const saved=()=>page.evaluate(()=>localStorage.getItem("night-shift.campaign.v1"));
  const prefs=()=>page.evaluate(()=>localStorage.getItem("night-shift.preferences.v1"));
@@ -39,8 +44,9 @@ try{
  await page.getByRole("navigation",{name:"Client tickets"}).getByRole("button").focus();await page.keyboard.press("Enter");await stage(2);
  await page.getByRole("heading",{name:"Business requirements",exact:true}).waitFor();await shot("01-training-ticket",".wsi-ticket");
  await click("Open practice tools");await stage(2);
+ await page.getByLabel("Search records").fill("missing-record");await page.locator('[data-practice-cue="clear-filters"]').waitFor();await click("Clear filters");await page.locator('[data-practice-cue="event:G-103"]').waitFor();
  assert.equal(await page.locator(".training-workspace .edu-tool").count(),0,"practice must not consume campaign tool introductions");
- await click("Inspect event G-101");await stage(2);await page.locator(".training-message").filter({hasText:"different device"}).waitFor();
+ await click("Inspect event G-101");await stage(2);await page.locator('.training-message[data-feedback="exploration"]').filter({hasText:"different device"}).waitFor();
  const before=(await practice()).events.length;
  await btn("Inspect event G-103").focus();await page.keyboard.press("Enter");
  await page.getByText("No session",{exact:true}).waitFor();assert.equal(await btn("Inspect linked session").count(),0);
@@ -57,14 +63,14 @@ try{
  await session.waitFor();assert.equal(await session.evaluate(el=>document.activeElement===el),true);
  await shot("03-linked-session",'[data-session-id="loaner-07"]');
  // A legitimate session can be revoked by mistake; the real reducer must allow correction.
- await click("Revoke · Gallery display G-12");await stage(4);await page.locator(".training-message").filter({hasText:"Service interruption: gallery display"}).waitFor();
+ await click("Revoke · Gallery display G-12");await stage(4);await page.locator('.training-message[data-feedback="disruption"]').filter({hasText:"Service interruption: gallery display"}).waitFor();
  await click("Revoke · Loaner kiosk K-07");await stage(5);
  const count=(await practice()).events.length;
  await click("Restore owner access · Loaner kiosk K-07");await stage(5);
  assert.equal((await practice()).events.length,count);
- await page.locator('.identity-feedback[data-feedback="rejected"]').waitFor();
+ await page.locator('.identity-feedback[data-feedback="rejected"]').waitFor();await page.locator('.training-message[data-feedback="rejected"]').waitFor();
  await click("Open practice verification");await click("Verify practice configuration");await stage(5);
- await status("Retired loaner has no access","verified");await status("Gallery display access available","attention");
+ await status("Retired loaner has no access","verified");await status("Gallery display access available","attention");await page.locator('.training-message[data-feedback="verification-failed"]').waitFor();
  await page.locator(".training-instruction").filter({hasText:"Gallery display G-12 is disconnected"}).waitFor();
  await shot("04a-failed-check-guidance",".training-guide");
  await click("Open practice identity desk");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("old-vendor");
@@ -112,15 +118,29 @@ try{
  };
  if(mounted){await completeClean();assert.equal(await saved(),null);await click("Begin career");}else{await click("Skip training");await click("New Game");}
  await page.getByRole("heading",{name:"Intern dashboard",exact:true}).waitFor();
- const fresh=await saved();assert.ok(fresh);
+ const fresh=await saved();assert.ok(fresh);assert.equal(JSON.parse(fresh).version,5);
  await click(mounted?"Replay training":"Open beginner tutorial");await stage(1);await click("Pause training");
- assert.equal(await saved(),fresh);
+ assert.deepEqual(JSON.parse(await saved()).events,JSON.parse(fresh).events);
  // Complete real Northline using unchanged controls, then hire an assistant.
- await click("Open job");await app("Identity desk");await click("Accounts");await click("Reset credentials");
+ await click("Open career map");await page.locator('[data-job="nd-014"]').getByRole("button",{name:"Choose assignment",exact:true}).click();
+ if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){
+  const help=page.locator(".beginner-ticket-guide");await help.waitFor();assert.equal(await help.count(),1,"Expected one shared ticket guide");await help.getByText("Read the client record",{exact:true}).first().waitFor();
+  await shot("08-paid-client-guidance",".beginner-ticket-guide");
+  await help.locator("summary").click();assert.equal(await help.getAttribute("open"),null);await help.locator("summary").click();
+ }
+ await app("Identity desk");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){await page.locator(".beginner-ticket-guide").getByText("Compare the reported sign-in with authentication records, recognized devices and active sessions. Consider the account owner\'s continuing access.",{exact:true}).waitFor();await shot("09-paid-investigation-guidance",".beginner-ticket-guide");}
+ await click("Accounts");await click("Reset credentials");
  await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await click("Sessions");await click("Revoke · Tablet browser");
- await app("Verify & file");await click("Verify configuration");await click("File service report");
+ await app("Verify & file");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1")await page.locator(".beginner-ticket-guide").getByText("Run the free checks. Confirm security and the services the client needs.",{exact:true}).waitFor();await click("Verify configuration");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){const help=page.locator(".beginner-ticket-guide");await help.getByText("Review the current results before filing. Unresolved checks may affect the outcome.",{exact:true}).waitFor();assert.equal(await help.locator("li[aria-current=step]").innerText(),"Submit the ticket");await shot("10-paid-submission-guidance",".beginner-ticket-guide");}await click("File service report");
  await page.locator(".ns-db-score").getByText("Exceptional",{exact:true}).waitFor();await click("Return to dashboard");
+ // Earn the actual approved hire price through three completed assignments.
+ await page.getByText("Assistants (0 hired)",{exact:true}).click();assert.ok(await btn("Hire Kit Rowan").isDisabled());await page.getByText("Assistants (0 hired)",{exact:true}).click();
+ const openPaid=async id=>{await click("Open career map");await page.locator('[data-job="'+id+'"]').getByRole("button",{name:"Choose assignment",exact:true}).click();};
+ const finishPaid=async()=>{await app("Verify & file");await click("Verify configuration");await click("File service report");await page.locator(".ns-db-score").getByText("Exceptional",{exact:true}).waitFor();await click("Return to dashboard");};
+ await openPaid("network-021");await app("Network map");await click("Inspect Guest access point");await app("Firewall console");await page.getByLabel("Guest access port",{exact:false}).selectOption("Guest VLAN");await page.getByRole("combobox",{name:"Guest → inventory",exact:true}).selectOption("Deny");await finishPaid();
+ await openPaid("personal-033");await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");await app("Application grants");await page.getByLabel("Mailbox authentication",{exact:false}).selectOption("Passkey");await page.getByLabel("DocSort Demo",{exact:false}).selectOption("Revoked");await finishPaid();
+ await page.getByRole("heading",{name:"Junior dashboard",exact:true}).waitFor();
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");
  await page.getByText("Assistants (1 hired)",{exact:true}).waitFor();
  // Enter from the active dashboard, not the already-paused main menu.
@@ -130,7 +150,7 @@ try{
  await page.clock.runFor(70000);
  assert.equal(await saved(),withAssistant,"campaign journal (including assistant work, career, ledger and plaque events) changed in practice");
  if(mounted){await completeClean();assert.equal(await saved(),withAssistant);await click("Continue career");}else await click("Pause training");
- await page.getByRole("heading",{name:"Intern dashboard",exact:true}).waitFor();
+ await page.getByRole("heading",{name:"Junior dashboard",exact:true}).waitFor();
  assert.deepEqual(JSON.parse(await saved()).events.filter(e=>e.type!=="work"),JSON.parse(withAssistant).events.filter(e=>e.type!=="work"));
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log("PASS refined training: actual settings, wrong-device investigation, dynamic repair prerequisites, pre-fault and final-stage mistakes, all seven interaction-driven stages, pause/resume/reload, skip/restart/replay, keyboard, narrow viewport, practice report and zero campaign journal changes including 70 seconds with hired assistant");

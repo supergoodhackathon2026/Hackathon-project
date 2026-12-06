@@ -34,3 +34,28 @@
 .ir-evidence .ir-chronology .ir-controls { display:flex; }
 .ir-evidence .ir-controls select,.ir-evidence .ir-controls input { min-width:0; width:100%; }
 .ir-evidence .ir-detail select { max-width:100%; }
+
+/* Scoped vault layout: do not change containment or timeline interaction semantics. */
+.ir-vault{width:100%;max-width:none;container-type:inline-size;overflow-wrap:anywhere}
+.ir-vault,.ir-vault *{box-sizing:border-box}
+.ir-vault .ir-custody{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
+.ir-vault .ir-custody button{display:flex;align-items:center;gap:.55rem;justify-content:flex-start;padding:.65rem;min-width:0;text-align:left;white-space:normal}
+.ir-vault .ir-custody strong{font-size:1.3rem;font-variant-numeric:tabular-nums}
+.ir-vault .ir-types{gap:.35rem}
+.ir-vault .ir-filters{display:grid;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)) auto;align-items:end;gap:.5rem}
+.ir-vault .ir-filters label{font-size:.82rem}
+.ir-vault .ir-filters input,.ir-vault .ir-filters select{min-height:2.2rem}
+.ir-vault .ir-split{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:start}
+.ir-vault .ir-records{max-height:32rem;padding:.2rem}
+.ir-vault .ir-records button{grid-template-columns:minmax(0,1fr);gap:.2rem;padding:.6rem}
+.ir-vault .ir-record-title{font-weight:600}
+.ir-vault .ir-record-meta,.ir-vault .ir-custody-status{font-size:.75rem}
+.ir-vault .ir-custody-status{font-weight:600}
+.ir-vault .ir-match-count,.ir-vault .ir-integrity{font-size:.82rem}
+.ir-vault .ir-detail-heading{display:flex;align-items:start;justify-content:space-between;flex-wrap:wrap;gap:.35rem;font-size:.78rem;border-bottom:1px solid #536b79;padding-bottom:.5rem}
+.ir-vault .ir-detail dl{grid-template-columns:minmax(5.5rem,auto) minmax(0,1fr);align-items:baseline;column-gap:.7rem}
+.ir-vault .ir-detail dl>div{display:contents}
+.ir-vault .ir-detail dd{margin:0 0 .25rem}
+.ir-vault .ir-receipt{border-left:3px solid #83e7bc;padding:.4rem .6rem;font-size:.85rem}
+@container (max-width:640px){.ir-vault .ir-split{grid-template-columns:minmax(0,1fr)}.ir-vault .ir-records{max-height:17rem}.ir-vault .ir-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.ir-vault .ir-filters label:first-child{grid-column:1/-1}.ir-vault .ir-custody button{display:grid;justify-content:start;font-size:.78rem;gap:.25rem}}
+@container (max-width:320px){.ir-vault .ir-custody{grid-template-columns:1fr}.ir-vault .ir-custody button{display:flex}.ir-vault .ir-detail dl{grid-template-columns:1fr}}

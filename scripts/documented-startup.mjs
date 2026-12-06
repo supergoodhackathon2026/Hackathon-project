@@ -17,9 +17,13 @@ try{
    const errors=[];page.on("pageerror",e=>errors.push(e.message));
    assert.ok((await page.goto(origin))?.ok());
    await page.getByRole("button",{name:"New Game",exact:true}).click();
-   await page.getByRole("button",{name:"Open job",exact:true}).click();
+   await page.getByRole("heading",{name:"Intern dashboard",exact:true}).waitFor();
+   await page.getByRole("region",{name:"Company contracts"}).locator(".contract-group").filter({has:page.getByRole("heading",{name:"After-hours access",exact:true})}).getByRole("button",{name:"Open job",exact:true}).click();
    await page.locator(".wsd-app").filter({has:page.getByText("Identity desk",{exact:true})}).click();
    await page.getByRole("button",{name:"Authentication logs",exact:true}).waitFor();
+   const journal=await page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
+   assert.deepEqual([journal.version,journal.economyVersion,journal.rulesVersion,journal.mode],[5,4,2,"campaign"]);
+   assert.equal(journal.events.find(e=>e.type==="acceptContract")?.jobId,"nd-014");
    assert.deepEqual(errors,[]);
    await page.close();
    console.log("PASS documented npm.cmd run "+script+" -- --host 127.0.0.1 --port "+port+" --strictPort: browser first-job access");

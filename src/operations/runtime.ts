@@ -1,25 +1,28 @@
 import type { AutomaticReport, Evaluation, SimulationSession } from "../simulations/contract";
-import { applyIdentity, initialIdentity, type IdentityAction } from "../simulations/identity/model";
-import { initialTopologyState, inspectTopology, type TopologyAction } from "../simulations/network/topology";
-import { initialEvidenceState, applyEvidenceAction, type EvidenceAction } from "../simulations/incident-response/evidence";
-import { createSystemState, applyProcessAction, processStatuses, type ProcessAction } from "../simulations/system-admin/model";
-import { scenarios, identityConfig, evidenceFor, topologyFor, automationCatalog } from "./scenarios";
+import { applyIdentity, initialIdentity, type IdentityAction, type IdentityState } from "../simulations/identity/model";
+import { initialTopologyState, inspectTopology, type TopologyAction, type TopologyState } from "../simulations/network/topology";
+import { initialEvidenceState, applyEvidenceAction, type EvidenceAction, type EvidenceState } from "../simulations/incident-response/evidence";
+import { createSystemState, applyProcessAction, processStatuses, type ProcessAction, type SystemState } from "../simulations/system-admin/model";
+import { scenarioFor, identityConfig, evidenceFor, topologyFor, automationCatalog, systemCatalogFor } from "./scenarios";
+
+import {sideJobFor,type ScenarioVersion} from "./side-jobs";
 
 export type ObjectiveVerificationStatus = "unverified" | "verified" | "attention" | "invalidated";
 type ObjectiveSnapshot = { signature:string; passed:boolean; invalidated:boolean };
 type VerificationHistory = { attempt:number; objectives:Record<string,ObjectiveSnapshot> };
-function initialProgress(id:string) {
-  const config=scenarios[id];
+type OperationState={settings:Record<string,string>;identity:IdentityState|null;evidence:EvidenceState;network:TopologyState;system:SystemState;timeline:string[];verified:boolean;verification:VerificationHistory|null;message:string};
+function initialProgress(id:string,version:ScenarioVersion=1):OperationState {
+  const config=scenarioFor(id,version);
   return {
     settings:Object.fromEntries(Object.entries(config.settings).map(([key,s])=>[key,s.initial])),
-    identity:config.tools.includes("Identity desk")?initialIdentity(identityConfig(id)):null,
-    evidence:initialEvidenceState(),network:initialTopologyState(),system:createSystemState(),
+    identity:config.tools.includes("Identity desk")?initialIdentity(identityConfig(id,version)):null,
+    evidence:initialEvidenceState(),network:initialTopologyState(),system:sideJobFor(id,version)?.initialSuspended?{version:1,suspended:[...sideJobFor(id,version)!.initialSuspended!]}:createSystemState(),
     timeline:[] as string[], verified:false, verification:null as VerificationHistory|null, message:"Review the client requirements, then inspect the systems."
   };
 }
-export type Session = SimulationSession<ReturnType<typeof initialProgress>>;
-export function begin(id:string,attempt:number):Session {
-  return {jobId:id,attempt,revision:0,moduleId:"operations",schemaVersion:1,abiVersion:1,state:initialProgress(id)};
+export type Session = SimulationSession<ReturnType<typeof initialProgress>> & {scenarioVersion?:ScenarioVersion};
+export function begin(id:string,attempt:number,version:ScenarioVersion=1):Session {
+  return {jobId:id,attempt,revision:0,moduleId:"operations",schemaVersion:1,abiVersion:1,...(version===2?{scenarioVersion:version}:{}),state:initialProgress(id,version)};
 }
 export type Operation =
   | {tool:"Identity desk";action:IdentityAction}
@@ -31,7 +34,7 @@ export type Operation =
   | {tool:"verify"};
 export function perform(session:Session,op:Operation):Session {
   if (!op || typeof op!=="object")return session;
-  const {jobId:id,state:s}=session,c=scenarios[id];
+  const {jobId:id,state:s}=session,version=session.scenarioVersion??1,c=scenarioFor(id,version);
   let updated=s;
   if(op.tool==="verify"){
     if(s.verified)return session;
@@ -48,22 +51,22 @@ export function perform(session:Session,op:Operation):Session {
     switch(op.tool){
       case "Identity desk":{
         if(!s.identity)return session;
-        const result=applyIdentity(identityConfig(id),s.identity,op.action);
+        const result=applyIdentity(identityConfig(id,version),s.identity,op.action);
         if(!result.accepted)return session;
         updated={...s,identity:result.state,message:result.message};break;
       }
       case "Network map":{
-        const network=inspectTopology(topologyFor(id),s.network,op.action);
+        const network=inspectTopology(topologyFor(id,version),s.network,op.action);
         if(network===s.network)return session;
         updated={...s,network,message:"Topology selection updated."};break;
       }
       case "Evidence vault":{
-        const evidence=applyEvidenceAction(evidenceFor(id),s.evidence,op.action);
+        const evidence=applyEvidenceAction(evidenceFor(id,version),s.evidence,op.action);
         if(evidence===s.evidence)return session;
         updated={...s,evidence,message:"Evidence notebook updated."};break;
       }
       case "Process manager":{
-        const result=applyProcessAction(automationCatalog,s.system,op.action);
+        const result=applyProcessAction(systemCatalogFor(id,version),s.system,op.action);
         if(!result.ok || JSON.stringify(result.state)===JSON.stringify(s.system))return session;
         updated={...s,system:result.state,message:"Service dependencies recalculated."};break;
       }
@@ -89,7 +92,9 @@ export function perform(session:Session,op:Operation):Session {
 // credential version) requires another verification even if still acceptable.
 // Do not include navigation/feedback/inspection unrelated to this objective.
 function objectiveChecks(session:Session) {
-  const {jobId:id,state:s}=session,p=s.settings,owner=s.identity?.accounts[0];
+  const {jobId:id,state:s}=session,version=session.scenarioVersion??1,p=s.settings,owner=s.identity?.accounts[0];
+  const side=sideJobFor(id,version);
+  if(side)return side.checks(s).map(c=>({id:id+"/"+c.key,feedback:c.label,achieved:c.passed,signature:c.signature}));
   const checks:{id:string;feedback:string;achieved:boolean;signature:string}[]=[];
   const check=(feedback:string,achieved:boolean,...values:unknown[])=>{
     checks.push({id:id+"/"+checks.length,feedback,achieved,signature:JSON.stringify(values)});
@@ -115,7 +120,7 @@ function objectiveChecks(session:Session) {
     check("Staff inventory probe delivered",p.staff==="Allow",p.staff);
     check("Visitor web probe delivered",p.web==="Allow",p.web);
   }
-  const required=scenarios[id].timeline;
+  const required=scenarioFor(id,version).timeline;
   if(required.length){
     const preserved=required.map(id=>s.evidence.preserved.find(r=>r.id===id)?.snapshot??null);
     check("Incident evidence preserved",required.every(id=>s.evidence.preserved.some(r=>r.id===id)),preserved);
@@ -167,7 +172,10 @@ export function automaticReport(session:Session):AutomaticReport {
   if(s.evidence.preserved.length)details.push("Preserved: "+s.evidence.preserved.map(r=>r.id).join(", ")+".");
   if(s.identity)details.push("Revoked sessions: "+(s.identity.sessions.filter(r=>!r.active).map(r=>r.id).join(", ")||"none")+".");
   if(s.system.suspended.length)details.push("Suspended processes: "+s.system.suspended.join(", ")+".");
-  for(const [key,field] of Object.entries(scenarios[session.jobId].settings))details.push(field.label+": "+s.settings[key]+".");
+  for(const [key,field] of Object.entries(scenarioFor(session.jobId,session.scenarioVersion).settings))details.push(field.label+": "+s.settings[key]+".");
+  const side=sideJobFor(session.jobId,session.scenarioVersion);
+  if(side&&s.identity)details.push("Account status: "+s.identity.accounts.map(a=>a.id+" "+(a.enabled?"enabled":"disabled")+", recovery "+a.recoveryId).join("; ")+".");
+  if(side?.systemCatalog)details.push("Service status: "+Object.entries(processStatuses(side.systemCatalog,s.system)).map(([k,v])=>k+" "+v).join("; ")+".");
   return {summary:details.join(" "),objectives,strengths:objectives.filter(o=>o.achieved).map(o=>o.feedback),
     improvements:objectives.filter(o=>!o.achieved).map(o=>o.feedback)};
 }

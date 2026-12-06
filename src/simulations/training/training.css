@@ -34,3 +34,15 @@
 .training-workspace .identity-nav button[data-practice-cue]{border-color:#ffdb82}
 .training-workspace .identity-table-wrap{max-width:100%;overflow:auto}
 @media(max-width:680px){.training-steps li small{display:none}.training-steps li{padding:3px}.training-header h1{font-size:1.15rem}.training-workspace .training-guide{padding:9px}}
+
+/* Six reusable ticket steps, one current recommendation, quiet status messages. */
+.training-workspace .training-steps{grid-template-columns:repeat(6,minmax(0,1fr));margin:4px 0}
+.training-workspace .training-guide{padding:10px 12px}
+.training-workspace .training-instruction{font-size:1rem;margin:6px 0 2px}
+.training-workspace .training-why{font-size:.84rem;color:#bdcdd5;margin:0 0 6px}
+.training-message[data-feedback="exploration"]{border-left-color:#9ab9ca;background:#21343f}
+.training-message[data-feedback="rejected"],.training-message[data-feedback="disruption"],.training-message[data-feedback="verification-failed"]{border-left-color:#f2c78b;background:#3a3125}
+.training-message[data-feedback="verified"],.training-message[data-feedback="restored"]{border-left-color:#a6d0b5;background:#263d35}
+.training-message strong{font-size:.85rem}
+.training-workspace .practice-control-tip{font-size:.75rem;max-width:22ch}
+@media(max-width:680px){.training-workspace .training-steps li small{display:block;font-size:.62rem}.training-workspace .training-steps li span{width:21px;height:21px}.training-workspace .training-guide{padding:8px}.training-workspace .training-actions{gap:4px}}

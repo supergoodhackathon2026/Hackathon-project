@@ -1,5 +1,6 @@
 import type {DebriefHistory} from "./model";
 import {reportObjectives,servicesFromReport} from "./model";
+import {sideJobFor} from "../operations/side-jobs";
 import type {Result} from "../game";
 
 type Guide={problem:string;next:string};
@@ -43,7 +44,8 @@ const why:Readonly<Record<string,string>>={
 export const objectiveLesson=(label:string)=>why[label];
 export type ReviewOverview={problem:string;outcome:string;security:string;continuity:string;recovery:string;next:string;};
 export function reviewOverview(jobId:string,result:Result,history?:DebriefHistory):ReviewOverview{
- const guide=guides[jobId], objectives=reportObjectives(result), services=servicesFromReport(jobId,result);
+ const side=result.scenarioVersion===2?sideJobFor(jobId,2):undefined;
+ const guide=side?{problem:side.ticket.briefing,next:side.lessons.join(" ")}:guides[jobId], objectives=reportObjectives(result), services=servicesFromReport(jobId,result);
  const passed=objectives?.filter(o=>o.achieved).length??0, total=objectives?.length??0;
  const disruptions=services.filter(s=>s.status==="unresolved").length;
  const recovered=history?.mistakes.filter(m=>m.status==="recovered").length??0;

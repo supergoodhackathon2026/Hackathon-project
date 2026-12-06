@@ -19,17 +19,20 @@ try{
  assert.ok((await page.goto(origin))?.ok());
  await click("New Game");
  await page.getByRole("heading",{name:"Intern dashboard",exact:true}).waitFor();
- await click("Open job");
+ await page.getByRole("region",{name:"Company contracts"}).locator(".contract-group").filter({has:page.getByRole("heading",{name:"After-hours access",exact:true})}).getByRole("button",{name:"Open job",exact:true}).click();
+ await page.locator(".wsd-app").filter({has:page.getByText("Identity desk",{exact:true})}).waitFor();
+ const active=await saved();assert.equal(active.events.find(e=>e.type==="acceptContract")?.jobId,"nd-014");
  await app("Verify & file");
  await context.setOffline(true);assert.equal(await page.evaluate(()=>navigator.onLine),false);
  await click("Verify configuration");
  await page.locator(".operation-verification [data-verification=verified]").first().waitFor();
- const before=await saved();assert.equal(before.version,3);assert.equal(before.economyVersion,2);
- assert.ok(before.events.some(e=>e.type==="operate"&&e.payload.tool==="verify"));
+ const before=await saved();assert.equal(before.version,5);assert.equal(before.economyVersion,4);assert.equal(before.mode,"campaign");assert.equal(before.scenarioVersion,2);assert.equal(before.rulesVersion,2);
+ assert.ok(before.events.some(e=>e.type==="operate"&&e.jobId==="nd-014"&&e.payload.tool==="verify"));
+ assert.equal(before.events.filter(e=>e.type==="operate"&&e.payload.tool==="verify").length,active.events.filter(e=>e.type==="operate"&&e.payload.tool==="verify").length+1);
  await context.setOffline(false);
  assert.ok((await page.reload())?.ok());await click("Continue Game");
  await page.locator(".wsd-objectives [data-verification=verified]").first().waitFor();
- assert.deepEqual(await saved(),before);
+ const reloaded=await saved();assert.deepEqual(reloaded.events,before.events);assert.equal(reloaded.id,before.id);assert.ok(reloaded.activeTimeMs>=before.activeTimeMs);
  assert.deepEqual(external,[]);assert.deepEqual(errors,[]);
  console.log("PASS production preview on "+process.platform+"; local HTTP, offline verification after load, same-origin save and reload, no external requests or page errors");
 }finally{

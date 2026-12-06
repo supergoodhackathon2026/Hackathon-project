@@ -10,6 +10,7 @@ export type DebriefHistory = Readonly<{
  mistakes:readonly DebriefMistake[];
  services:readonly DebriefService[];
  hintCount:number;hintCharges:readonly {label:string;amount:number}[];
+ harmCharges?:readonly {label:string;amount:number}[];
  patch?:{inspected:number;verified:number;installed:readonly string[];rejected:number};
  legacy?:{findings:number;citations:number};
 }>;
@@ -32,7 +33,8 @@ const serviceLabels:Readonly<Record<string,readonly string[]>>={
  "ai-073":["Approved drafting and indexing available"]
 };
 export function servicesFromReport(jobId:string,result:Result):DebriefService[]{
- const labels=serviceLabels[jobId]??[];
+ const revisedServices:Readonly<Record<string,readonly string[]>>={"side-basic-connectivity":["Label workstation can print","Packing desk can print"],"side-network-outage":["Remote appointment request and reply complete","Central reception remains available"],"side-app-dependency":["Collections lookup remains available","Image index available with read access","Condition report generation restored","Access audit remains available"]};
+ const labels=(result.scenarioVersion===2?revisedServices[jobId]:undefined)??serviceLabels[jobId]??[];
  return (reportObjectives(result)??[]).filter(o=>labels.includes(o.feedback)).map(o=>({
   label:o.feedback,status:o.achieved?"passed":"unresolved",
   detail:o.achieved?"The submitted service check passed.":"The submitted service check was unresolved; availability was not confirmed."
@@ -49,4 +51,4 @@ export function scoreExplanation(result:Result,mode?:DebriefHistory["mode"]):str
 }
 
 /** Bind optional history to the exact filed result, not merely its job ID. */
-export const reportKey=(r:Result):string=>JSON.stringify([r.score,r.tier,r.delta,r.reputation,r.contract??null,r.serviceReport??null]);
+export const reportKey=(r:Result):string=>JSON.stringify([r.score,r.tier,r.delta,r.reputation,r.contract??null,r.serviceReport??null,...(r.attemptMode?[r.attemptMode,r.attemptId]:[]),...(r.scenarioVersion===2?[2]:[])]);

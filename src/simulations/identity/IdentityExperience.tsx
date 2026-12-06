@@ -1,3 +1,4 @@
+import type {ReactNode} from "react";
 import {ToolEducation} from "../../education/Education";
 import { useState } from "react";
 import {IdentityHelp,FeedbackNotice,type ActionFeedback} from "./IdentityHelp";
@@ -10,7 +11,7 @@ export const beginnerSteps= [
   {title:"Read the client ticket",body:"Start on the Desktop. Read the briefing for context, business requirements for the requested outcome, and constraints for services or users that must remain available."},
   {title:"Open an application",body:"Choose a security application in the workstation's application list. Desktop returns to the client ticket. Switching tools or visiting the office does not undo your saved work."},
   {title:"Inspect authentication logs",body:"Open the identity desk. Use the account, device and outcome filters or search. Inspect an event for details. Successful and denied sign-ins tell you what happened, not whether a user authorized it."},
-  {title:"Examine accounts and sessions",body:"Accounts show access, credentials and authentication. Sessions show currently connected devices. Open owner notes and compare them to the event and device records before changing access."},
+  {title:"Examine accounts and sessions",body:"Accounts show access, credentials and authentication. Sessions show currently connected devices. Read the displayed owner notes and compare them to the event and device records before changing access."},
   {title:"Make security changes",body:"Use the controls inside the applications. Read their effects first: a session revocation affects that session, while disabling an account affects all its sessions. Correct mistakes with the corresponding controls."},
   {title:"Verify results",body:"Open Verify & file and run Verify configuration for free. Review the objective statuses. Unchanged confirmed successes stay visible; changed checks can require re-verification."},
   {title:"File your work",body:"After reviewing all required checks, run a current final verification and choose File service report. Filing incomplete work may incur a penalty. Supervisor hints are separate, paid guidance for the actual assignment."},
@@ -18,8 +19,8 @@ export const beginnerSteps= [
 
 // The previous seven-step copy survives as a compact, non-procedural reference.
 // There is only one tutorial progression system: the practice scenario.
-export function FirstJobGuide(){
- return <TrainingEntry reference={<details className="identity-help"><summary>Workstation mechanics reference</summary><dl>{beginnerSteps.map(step=><div key={step.title}><dt>{step.title}</dt><dd>{step.body}</dd></div>)}</dl></details>}/>;
+export function FirstJobGuide({extraAction}:{extraAction?:ReactNode}={}){
+ return <TrainingEntry extraAction={extraAction} reference={<details className="identity-help"><summary>Workstation mechanics reference</summary><dl>{beginnerSteps.map(step=><div key={step.title}><dt>{step.title}</dt><dd>{step.body}</dd></div>)}</dl></details>}/>;
 }
 
 export type AccessField={label:string;options:readonly string[];description:string};

@@ -48,3 +48,7 @@
 .identity-guide{background:#243843;border-color:#516873;padding:10px;margin-bottom:10px}
 .identity-guide progress{accent-color:#a6d0b5}
 @container(max-width:380px){.identity-desk .identity-filters{grid-template-columns:minmax(0,1fr)}.identity-desk .identity-nav button{flex:1 1 43%}.identity-desk .identity-panel{padding:8px}.identity-desk .identity-table-wrap{max-width:100%;overflow:auto}.identity-desk .identity-session-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* RD8: use full available tool-panel width for prose. */
+.identity-desk .identity-panel .identity-explanation,.identity-desk .identity-panel>p,.identity-desk .identity-event>p,.identity-desk .identity-session>p,.identity-desk .identity-help dd{display:block;inline-size:100%;max-inline-size:none;max-width:none;min-width:0;box-sizing:border-box;white-space:normal;overflow-wrap:break-word}
+.identity-session-summary{min-width:0;margin:10px 0;padding:8px;border:1px solid #516873;border-radius:4px}.identity-session-summary .identity-facts{margin:6px 0}.identity-session-summary p{margin:6px 0 0}

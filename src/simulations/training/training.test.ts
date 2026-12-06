@@ -4,7 +4,9 @@ import {renderToStaticMarkup} from "react-dom/server";
 import {trainingIdentity,trainingTicket} from "./scenario";
 import {newTraining,transitionTraining,trainingObjectives,canSubmit,restorePractice,type TrainingAction,type TrainingState} from "./model";
 import {TrainingWorkspace} from "./TrainingWorkspace";
-import {practiceGuide} from "./guidance";
+import {practiceGuide,practiceFeedback,ticketStep} from "./guidance";
+import {ticketWorkflow} from "../beginner/workflow";
+import {TicketGuidance,ticketDirection} from "../beginner/TicketGuidance";
 import {validateIdentityConfig} from "../identity/model";
 import {readGuidePreference,TrainingEntry,TrainingEntryContext} from "./TrainingRoute";
 
@@ -124,5 +126,40 @@ describe("isolated interactive training",()=>{
   expect(report).toContain("Practice report accepted");expect(report).toContain("No payment");expect(report).toContain("Skills you practiced");
   const withNavigation=renderToStaticMarkup(createElement(TrainingWorkspace,{...props,state:through(path.length),onBeginCareer:()=>{},onReturnToMenu:()=>{}}));
   expect(withNavigation).toContain("Begin career");expect(withNavigation).toContain("Return to menu");expect(withNavigation).not.toContain("Return to game");
+ });
+});
+
+describe("beginner ticket workflow",()=>{
+ it("maps accepted training events to six steps and distinguishes actual outcomes",()=>{
+  expect(ticketWorkflow.map(x=>x.short)).toEqual(["Read","Investigate","Interpret","Apply","Verify","Submit"]);
+  let s=newTraining();expect(ticketStep(s)).toBe(1);
+  s=step(s,open);expect(ticketStep(s)).toBe(2);
+  const other:TrainingAction={type:"inspectEvent",id:"G-101"};
+  expect(practiceFeedback(s,other,transitionTraining(s,other)).kind).toBe("exploration");
+  s=step(s,denied);s=step(s,allowed);expect(ticketStep(s)).toBe(3);
+  s=step(s,session);expect(ticketStep(s)).toBe(4);
+  const disable:TrainingAction={type:"identity",action:{type:"revokeSession",sessionId:"gallery-12"}};
+  const lost=transitionTraining(s,disable);expect(practiceFeedback(s,disable,lost).kind).toBe("disruption");s=lost.state;
+  s=step(s,revoke);expect(ticketStep(s)).toBe(5);
+  const r=transitionTraining(s,verify);expect(practiceFeedback(s,verify,r).kind).toBe("verification-failed");s=r.state;
+  expect(ticketStep(s)).toBe(4);
+  const a:TrainingAction={type:"identity",action:{type:"restoreSession",sessionId:"gallery-12"}};
+  const restore=transitionTraining(s,a);expect(practiceFeedback(s,a,restore).kind).toBe("restored");s=restore.state;
+  expect(ticketStep(s)).toBe(5);
+  s=step(s,verify);s=step(s,fault);expect(ticketStep(s)).toBe(4);
+  s=step(s,enable);s=step(s,{type:"identity",action:{type:"restoreSession",sessionId:"booking-03"}});expect(ticketStep(s)).toBe(5);
+  s=step(s,verify);expect(ticketStep(s)).toBe(6);s=step(s,submit);expect(ticketStep(s)).toBe(6);
+ });
+ it("offers optional case-neutral guidance based only on supplied context and check counts",()=>{
+  const counts={verified:2,total:3,current:true};
+  expect(ticketDirection({context:"submit",checks:counts}).step).toBe(5);
+  expect(ticketDirection({context:"submit",checks:{verified:3,total:3,current:false}}).step).toBe(5);
+  expect(ticketDirection({context:"submit",checks:{verified:3,total:3,current:true}}).step).toBe(6);
+  for(const context of ["record","investigate","interpret","apply","verify","submit"] as const){
+   const html=renderToStaticMarkup(createElement(TicketGuidance,{context,enabled:false,checks:counts}));
+   expect(html).toContain("How to work a ticket");expect(html).not.toMatch(/<details[^>]* open=/);
+   for(const name of ["G-104","loaner-07","Northline","DocSort","Tablet browser"])expect(html).not.toContain(name);
+  }
+  expect(renderToStaticMarkup(createElement(TicketGuidance,{context:"record",enabled:true}))).toContain("open=");
  });
 });

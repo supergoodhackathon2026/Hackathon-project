@@ -1,76 +1,45 @@
-# Night Shift — local demonstration and player guide
+# Help Desk — player and local demonstration guide
 
-A local React/TypeScript/Vite cybersecurity career simulation. All cases, services, identities and records are fictional; no real targets, scanning, credential access or AI service. Event times use UTC.
-
-## Quick start (Windows PowerShell)
-
-Use a supported Node.js 22 release at least 22.12 (the repository engine requires >=22.12; CI uses Node 22). Install dependencies from the repository root while online. Obtain the approved exact commit from the cumulative total-testing review PR; see [TEAMMATE_PROMPT.md](TEAMMATE_PROMPT.md) for clone/update instructions.
+Use the exact frozen candidate SHA in the cumulative review PR, not a moving branch. See [TEAMMATE_PROMPT.md](TEAMMATE_PROMPT.md) for first install and safe update. Node 22.12+ in the Node 22 series, Git, and a modern browser. Windows PowerShell:
 
 ```powershell
 node --version
-npm.cmd --version
-npm.cmd ci
-npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
-```
-
-Open the printed local URL, normally http://127.0.0.1:5173. If your existing save is on http://localhost:5173, continue using that exact hostname and port instead. Do not open the HTML file directly. Stop the running server with Ctrl+C.
-
-## Production demonstration (recommended for rehearsal)
-
-```powershell
 npm.cmd ci
 npm.cmd test
 npm.cmd run build
 npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort
 ```
 
-Open http://127.0.0.1:4173. The server uses the locally built dist/ directory. For a previously saved demonstration on port 5173, stop the dev server and use --port 5173 instead, preserving the exact original hostname. A port conflict is an error; stop the existing server, do not silently switch ports. On macOS/Linux the equivalent command is npm without .cmd. No public deployment is required. Installing dependencies requires internet; serving an already built application and playing after loading do not require internet. Keep the local server running; the game is not a service-worker-installed offline app. Offline cold boot/reload with loopback unavailable is not promised.
+Open http://127.0.0.1:4173. Development: `npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort` (stop preview first). On Linux use npm. Install dependencies while online; after loading the game runs locally. Keep the server running, use the exact original hostname and port for existing saves, and never clear a valuable save. Ctrl+C stops a server. No keys, live network security operations or runtime AI.
 
-## Save preservation
+## Starting a fresh career
 
-Continue Game restores the journal in the same browser profile and origin (scheme, hostname and port). localhost and 127.0.0.1 are different origins, as are ports 5173 and 4173. Use a separate browser profile for a fresh demonstration rather than clearing a valuable save. New Game/Restart requires confirmation when a save exists and replaces it. Do not use private browsing for a campaign you want to preserve. Older builds cannot read new v3 journals; use a separate profile to test older commits. No server-side save. If the game reports storage unavailable, keep the tab open; progress may only survive in memory.
+Use a separate browser profile for fresh testing. Select **New Game** or complete optional interactive training and select **Begin career**. Confirm replacement only if intended. New games and confirmed restarts use v5 Help Desk rules (economyVersion 4, rulesVersion 2, scenarioVersion 2). Continue Game and imported v1–v5 saves preserve their original economics and scenarios, including v5 scenarioVersion 1. The three revised alternatives concern wired connectivity, bidirectional failover and multiple service prerequisites. You do not need an imported development preview. Starting balance $200. Training pause/replay does not write paid campaign events.
 
-## Hands-on campaign
+Open the career map or eligible contract board. Each rank has required groups, not thirteen mandatory assignments. The original direct contract is available for eligible jobs; competing offers quote terms and do not pay upfront. Read Client records directly below Desktop. Documentation at the top explains concepts; relevance stars do not solve the assignment. Work through the six-step ticket workflow and use current final verification before filing. Unaffected checks stay confirmed until an affecting change invalidates them.
 
-Start as an Intern with $1,000. Read the client ticket, inspect records in the relevant applications, make targeted changes and preserve legitimate services. Use the separate interactive Training scenario from the menu or dashboard before Job 1 if desired. Verify & file runs free checks, retains successful checks until affected by a change, and requires a current final verification before filing. The displayed settlement preview is derived from the actual reducer. Paid hints are optional and progressively specific. A failed mandatory check in operations-mode produces a failed report (score capped at 59); the base penalty is 30% of the original reward, capped by remaining funds. Correct mistakes before filing; failed reports can be retried while funds remain. The patching job has its own deployment and scoring mechanics. Historical questionnaire campaigns retain their original report mechanics.
+## Implemented provisional economy
 
-| Job | Career | New campaign base maximum |
-|---|---|---:|
-| After-hours access | Intern | $300 |
-| Guest network exposure | Intern | $420 |
-| Private account security review | Junior | $600 |
-| Customer data breach | Junior | $800 |
-| Security update rollout | Junior | $950 |
-| Campus network incident | Senior Analyst | $1,250 |
-| Rogue automation incident | Senior Analyst | $1,600 |
+| Rank | Main (direct maximum) | Equivalent side (direct maximum) |
+|---|---|---|
+| Intern | After-hours access — $300 | Account access recovery — $260 |
+| Intern | Guest network exposure — $420 | Basic connectivity troubleshooting — $320 |
+| Junior | Private account security review — $600 | Shared-folder permissions — $460 |
+| Junior | Customer data breach — $800 | None |
+| Junior | Security update rollout — $950 | Service configuration troubleshooting — $700 |
+| Senior Analyst | Campus network incident — $1,250 | Complex network outage — $1,000 |
+| Senior Analyst | Rogue automation incident — $1,600 | Application dependency failure — $1,250 |
 
-Two Intern jobs promote to Junior, three Junior jobs promote to Senior Analyst, and completing both advanced jobs wins the campaign. One plaque per completed career tier. The original assignment is always available when eligible; optional competing contract terms lock on acceptance, do not pay upfront, and remain subject to authoritative report settlement. Reputation affects offers, not promotion. Bankruptcy at zero funds ends the campaign; confirmed restart replaces it.
+Two Intern credits promote to Junior, three Junior credits promote to Senior Analyst, and two Senior credits complete the career. Each group grants at most one credit; unattempted alternatives can be optional before terminal victory. Failed paid report deductions are provisionally 10% of base reward (rounded, capped by balance). Harmful accepted changes charge $15 / $25 / $40 by rank; harmless inspection and verification are free. Repair does not refund a fee. Failed paid attempts are exhausted; if all alternatives fail in a group, use unpaid recovery. Corporate breach is a singleton and its paid failure alone exhausts the group. Recovery hints, harm and settlement are zero; a failed recovery can be repeated; a successful recovery grants the missing credit once. Bankruptcy at zero ends the campaign. Kit costs $1,000 and Dev $2,000, with one actual scoped task per assistant per attempt and no passive income. Open Request Assistance, choose an assistant and eligible task, Assign, then Complete; changed conditions can require reassignment. The starting balance and assistant prices are owner-approved. Penalty and hint calibration remains provisional until human playtesting. See [HELP-DESK-ECONOMY.md](HELP-DESK-ECONOMY.md) for example paths.
 
-## Office and assistants
+## Office, reports and saves
 
-Use Office management to visit the wider office, Return to workstation to sit down, and Expand computer for a larger live workspace. Office also opens the dedicated studio. Buy/equip cosmetic items and place/move/remove earned plaques using pointer or arrow keys. Cosmetics never affect job rules. The shared ledger tracks purchases and reports.
+Visit Office management, Return to workstation, Expand computer and the dedicated studio. Buy/equip cosmetics and place plaques; cosmetic purchases use the same ledger. Career history is read-only, including original failed paid attempts and separate recovery reports; there is no completed-job replay in normal v4/v5. Achievements and advancement come from validated campaign state. Older campaigns preserve their practice, retries, assistant work and original economy (v1/2 Kit $250 / Dev $600, 10%; v3 Kit $500 / Dev $850, 11%). Do not downgrade newer saves.
 
-New campaigns hire Kit for $500 (65 base active seconds) or Dev for $850 (45 base active seconds). Assistants rotate completed lower-rank jobs, with a base payout fraction of 11% and existing difficulty/career duration factors; they do not complete player assignments. Visible campaign play advances the clock; menu, training, practice, settings, reference library, historical report review, hidden tab and closed browser earn nothing. Existing v1/v2 saves retain historical prices and payout rules (Kit $250, Dev $600, historical 10%). See ECONOMY-BALANCING.md for exact policy and analytical assumptions.
+Open Settings & saves, Export Save, and store the JSON safely. Import Save validates the complete journal and previews before confirmed replacement. Cancel/rejection preserves the existing journal. Preferences are separate. Local storage is tied to browser profile, scheme, hostname and port. A missing local server or offline cold reload is not supported. No cloud save.
 
-## Demonstration checklist
+Run the spoiler-free checklist in [TEAMMATE_PROMPT.md](TEAMMATE_PROMPT.md). Actual human timing and difficulty remain owner testing tasks. See the cumulative review PR for exact-head workflows, screenshots and known limitations. All gameplay is fictional and deterministic.
 
-Rehearse clean startup and same-origin Continue Game. Show a client ticket, inspect an actual tool, make and correct a mistake, run free verification, file a report, compare the ledger, switch office views, and reload. Complete all seven jobs for a full rehearsal, including promotions, plaques, victory and completed-save reload. Test bankruptcy/restart separately. Human 20–40 minute target requires a timed owner run; automated browser scripts use known answers and an accelerated clock. See the cumulative total-testing review PR for exact-head results, screenshot evidence and limitations. See RELEASE-AUDIT.md for educational scope, provenance and unresolved event requirements.
- 
-## Developer contracts
+## Developer Mode and active campaign time
 
-See SIMULATION-CONTRACT.md and REFINED-INTEGRATION.md for stable controlled interfaces and journal semantics. game.ts is the authoritative reducer/ledger, save.ts preserves versioned journal replay, economy/policy.ts selects the historical or revised policy, and operations/runtime.ts owns current verification. Do not mutate prices or historical event semantics without explicit versioning. The old storage key night-shift.campaign.v1 is intentional; new campaigns use envelope v3/economyVersion 2, historical v1/v2 use policy 1. Historical work-time boundaries preserve earlier assistant behavior. No second wallet, save or progression system.
-
-## Local save backups and preferences
-Open **Settings & saves** from the header. This pauses assistant work time without discarding the current assignment. Export Save downloads the campaign journal as JSON (format night-shift.save, wrapper version 1); no unrelated browser storage is included. Import Save accepts the wrapper and raw historical schema 1/2/3 journals, up to 2 MiB and 10,000 events. The preview shows career, balance, job progress and economy. Confirm only if you want to overwrite the current campaign; cancel, rejected files, or failed storage writes leave it untouched. Historical events replay under their original policy. Local validation is not anti-cheat or tamper-proof. Save backups are separate from preferences.
-
-Master mute/volume, sound effects, ambient audio, reduced motion, default monitor view, tutorial offer and contextual guidance preferences are stored in a single local versioned record; restore defaults does not reset progress. Browser audio still needs a real gesture. Contextual guidance and training preferences are active. System reduced-motion preferences remain honored. Review exact-head evidence in the cumulative testing PR; automated verification is not owner acceptance.
-
-## Player experience
-
-- Interactive Training is a separate seven-stage fictional incident. Actual accepted actions advance the guide; incorrect choices give repair instructions. Pause, resume, skip, restart or replay, then explicitly begin or continue your career. Completing training does not create or settle a paid job.
-- Workplace inbox includes locally authored fictional client and supervisor communications. Messages are derived from actual campaign state and recorded report outcomes, not live messages or runtime AI. Read/unread flags are session-only and reset on reload or frame remount. The reference library and predefined general guidance are free; paid campaign hints remain separate.
-- Educational debriefs show filed scores, actual financial outcomes, successful and unresolved checks, service availability and recorded actions where available. Review the latest filed report for an assignment from the dashboard or career history; older attempts retain recorded details where replay supports them. Viewing reports never settles a job again.
-- Practice & statistics groups completed jobs by career. Practice is isolated, memory-only and discarded on exit/reload; it does not affect campaign finances, progression, hints, achievements or assistant work. Career history supports assignment, career and result filters; promotions and statistics derive from the authoritative journal. No fabricated human play time.
-- Thirteen campaign-derived achievements and recognition notifications, original local sound effects, and persistent settings remain available. Sound honors mute/volume and requires a browser gesture; no external audio service.
-
-No API keys, external subscriptions, runtime AI providers or paid services are needed. All content and behavior are locally authored and deterministic. Assistant work is paused in training, practice, settings, the knowledge library and historical report review. Export a backup before switching builds or origins; preferences are separate from campaign backups.
+Developer Mode is a separate local sandbox from the main menu. It unlocks all 13 assignments, knowledge and career features; hires, hints and cosmetic purchases cost $0. Real changes still affect simulated systems and produce hypothetical penalty receipts. Use Restart assignment to reset an attempt or Reset sandbox to clear sandbox progression. Exit Developer Mode returns to the normal menu. Sandbox saves use a separate slot and cross-mode imports are rejected. Neither mode modifies the other. Foreground normal-campaign time is tracked in five-second checkpoints, excludes training, Developer Mode, hidden/unfocused tabs and 60+ seconds without interaction, and discards sleep gaps. Older saves begin prospective timing only. Tracking requires Web Locks; up to one uncommitted checkpoint can be lost on abrupt exit.

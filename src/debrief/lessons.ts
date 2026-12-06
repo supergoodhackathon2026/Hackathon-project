@@ -9,4 +9,5 @@ export const lessonsByJob:Readonly<Record<string,readonly Lesson[]>>={
  "university-061":[{title:"Scope and preservation",explanation:"Correlate identity, endpoint and network evidence. Distinguish confirmed activity from blocked attempts or approved backups."},{title:"Dependency-aware containment",explanation:"Restrict affected access without stopping essential services. Validate backup availability and restore legitimate services only as authorized."}],
  "ai-073":[{title:"Process dependencies",explanation:"Suspend the unsafe activity rather than its entire shared runtime; legitimate dependent processes may otherwise stop."},{title:"Least privilege and human approval",explanation:"Restrict sensitive delivery permissions, quarantine unapproved work and require human review before external delivery."}]
 };
-export const lessonsFor=(id:string):readonly Lesson[]=>lessonsByJob[id]??[];
+import {sideJobFor} from "../operations/side-jobs";
+export const lessonsFor=(id:string,version:1|2=1):readonly Lesson[]=>version===2&&sideJobFor(id,version)?sideJobFor(id,version)!.lessons.map((explanation,i)=>({title:"Operational lesson "+(i+1),explanation})):lessonsByJob[id]??[];

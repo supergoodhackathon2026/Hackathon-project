@@ -49,7 +49,7 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
         <p className="ns-note">Select equipment to inspect it. Use Device list on smaller monitors to access every device without scrolling sideways.</p>
         {view==="diagram"?<div className="ns-map-scroll" tabIndex={0} aria-label="Scrollable graphical network topology">
           <div className="ns-map" data-campus={topology.id==="campus"}>
-            <div className="ns-segment ns-segment-left"><span>{zoneFor("guest")} · physical area</span></div><div className="ns-segment ns-segment-right"><span>{zoneFor("business")} · physical area</span></div>
+            {topology.id.endsWith("-v2")?null:<><div className="ns-segment ns-segment-left"><span>{zoneFor("guest")} · physical area</span></div><div className="ns-segment ns-segment-right"><span>{zoneFor("business")} · physical area</span></div></>}
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="ns-lines" aria-hidden="true">
               {topology.links.map(l=>{const from=devices.get(l.from)!,to=devices.get(l.to)!;
                 return <line key={l.id} x1={from.x} y1={from.y} x2={to.x} y2={to.y} className={"ns-line"+(activeLink(l.id,l.from,l.to)?" ns-line-active":"")+(probe?.path?.links.includes(l.id)?probe.outcome==="permitted"?" ns-line-permitted":probe.outcome==="policy-denied"?" ns-line-blocked":" ns-line-unavailable":"")+(isolatedDevices.includes(l.from)||isolatedDevices.includes(l.to)?" ns-line-isolated":"")}/>;

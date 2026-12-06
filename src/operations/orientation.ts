@@ -1,7 +1,9 @@
+import {advancementProgress} from "../puzzle/rules";
 import {careers,careerRank,jobs} from "../jobs";
 import {transition,type State} from "../game";
 /** Presentation selector; uses the actual existing career thresholds. */
-export function promotionProgress(state:Pick<State,"career"|"completed">){
+export function promotionProgress(state:Pick<State,"career"|"completed"|"puzzle">){
+ if(state.puzzle)return advancementProgress(state.puzzle);
  const rank=careerRank(state.career);
  const levelJobs=jobs.filter(j=>j.career===state.career);
  return {completed:levelJobs.filter(j=>state.completed.includes(j.id)).length,

@@ -48,9 +48,9 @@ export function transitionOffice(s: State, a: OfficeAction, transact: (s: State,
     if (!owned || office.equipped[cosmetic.item] === cosmetic.id) return s;
     return { ...s, office: { ...office, equipped: { ...office.equipped, [cosmetic.item]: cosmetic.id } } };
   }
-  const price=policyFor(s.economyVersion??1).cosmetics[cosmetic.id];
+  const price=s.mode==="developer"?0:policyFor(s.economyVersion??1).cosmetics[cosmetic.id];
   if (a.type !== "buyCosmetic" || owned || !Number.isSafeInteger(price) ||
-      price <= 0 || price > s.balance) return s;
+      price < 0 || (s.mode!=="developer"&&price===0) || price > s.balance) return s;
   const next = transact(s, {
     id: "cosmetic/" + cosmetic.id, label: "Office · " + cosmetic.name, amount: -price,
   });

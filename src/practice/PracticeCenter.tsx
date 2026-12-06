@@ -7,6 +7,7 @@ import { Patching } from '../simulations/patching/Patching';
 import { eligiblePracticeJobs, startPractice, practiceOperation, practicePatch, practiceDeskState, type PracticeSession } from './model';
 import { CampaignStatisticsView } from './CampaignStatisticsView';
 import { campaignStatistics } from './statistics';
+import { activeTimeStatistics, type ActiveTimeProjection } from './active-time';
 import { practiceGroups, practiceDescription, practiceReferences, practiceFeedback } from './refinement';
 import { EducationProvider, KnowledgeLibrary, useEducation } from '../education/Education';
 import { introductions } from '../education/content';
@@ -14,15 +15,16 @@ import { changeEducation } from '../education/preferences';
 import './practice.css';
 
 export interface PracticeCenterProps {
+  activeTime?:ActiveTimeProjection|null;
   state:State;
   campaign:Campaign;
   onExit:()=>void;
-  onReviewReport?:(jobId:string)=>void;
+  onReviewReport?:(jobId:string,attempt?:number)=>void;
   initialTab?:'practice'|'statistics';
 }
 /** Mount under a campaign-ID key; RD3 pauses authoritative clock and navigation outside this component. */
-export function PracticeCenter({state,campaign,onExit,onReviewReport,initialTab='practice'}:PracticeCenterProps) {
-  const [tab,setTab]=useState(initialTab);
+export function PracticeCenter({state,campaign,onExit,onReviewReport,activeTime,initialTab='practice'}:PracticeCenterProps) {
+  const [tab,setTab]=useState(state.puzzle?'statistics':initialTab);
   const [selected,setSelected]=useState('');
   const [session,setSession]=useState<PracticeSession|null>(null);
   const current=useRef<PracticeSession|null>(null);
@@ -62,15 +64,15 @@ export function PracticeCenter({state,campaign,onExit,onReviewReport,initialTab=
     return p?{campaignId:'practice:'+campaign.id+':'+p.attempt,state:practiceDeskState(p)}:null;
   }
   return <EducationProvider preferences={preferences} onAction={a=>setPreferences(p=>changeEducation(p,a))}><section className="ns-practice-center" aria-label="Practice and campaign statistics">
-    <header className="ns-practice-header"><div><p className="ns-practice-kicker">Career workstation / read-only campaign</p><h1>{active?'Practice Mode':'Practice and statistics'}</h1>{active&&<span className="ns-practice-mode-label">TRAINING · NO CAMPAIGN SETTLEMENT</span>}</div>
-      <button type="button" onClick={()=>{closeSession();onExit();}}>Exit practice</button>
+    <header className="ns-practice-header"><div><p className="ns-practice-kicker">Career workstation / read-only campaign</p><h1>{state.puzzle?'Career history':active?'Practice Mode':'Practice and statistics'}</h1>{active&&<span className="ns-practice-mode-label">TRAINING · NO CAMPAIGN SETTLEMENT</span>}</div>
+      <button type="button" onClick={()=>{closeSession();onExit();}}>{state.puzzle?"Exit history":"Exit practice"}</button>
     </header>
-    <p className="ns-practice-notice">Practice is separate from your campaign. No money, hints, reputation, promotions, plaques, assistant work or career records are changed. Practice progress is discarded on exit or reload.</p>
+    <p className="ns-practice-notice">{state.puzzle?"Read-only career records. Completed-job replay is disabled in puzzle campaigns.":"Practice is separate from your campaign. No money, hints, reputation, promotions, plaques, assistant work or career records are changed. Practice progress is discarded on exit or reload."}</p>
     {!active&&<nav className="ns-practice-tabs" aria-label="Practice and statistics navigation">
-      <button type="button" aria-pressed={tab==='practice'} onClick={()=>setTab('practice')}>Completed-job practice</button>
+      {!state.puzzle&&<button type="button" aria-pressed={tab==='practice'} onClick={()=>setTab('practice')}>Completed-job practice</button>}
       <button type="button" aria-pressed={tab==='statistics'} onClick={()=>setTab('statistics')}>Campaign statistics</button>
     </nav>}
-    {!active&&tab==='statistics'&&<CampaignStatisticsView statistics={statistics} eligibleIds={eligible.map(j=>j.id)} onPractice={launch} onReviewReport={onReviewReport}/>}
+    {!active&&tab==='statistics'&&<CampaignStatisticsView statistics={activeTime===undefined?statistics:{...statistics,...activeTimeStatistics(activeTime)}} eligibleIds={eligible.map(j=>j.id)} onPractice={launch} onReviewReport={onReviewReport}/>}
     {!active&&tab==='practice'&&<section className="ns-practice-panel">
       <h2>Completed assignments</h2>
       {eligible.length?<><label className="ns-practice-select">Choose a completed job <select value={selection} onChange={e=>setSelected(e.target.value)}>{groups.map(g=><optgroup key={g.career} label={g.career}>{g.jobs.map(j=><option value={j.id} key={j.id}>{j.title}</option>)}</optgroup>)}</select></label>

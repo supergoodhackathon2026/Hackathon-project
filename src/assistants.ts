@@ -21,7 +21,7 @@ export function hire(state: State, id: string, rankCap = Infinity): State {
   const employee = employeeById(id);
   if (!employee || state.assistants.some(worker => worker.id === id)) return state;
   const next = applyTransaction(state, {
-    id: "assistant/hire/" + id, label: "Hire · " + employee.name, amount: -policyFor(state.economyVersion??1).employees[employee.id].cost,
+    id: "assistant/hire/" + id, label: "Hire · " + employee.name, amount: state.mode==="developer"?0:-policyFor(state.economyVersion??1).employees[employee.id].cost,
   });
   return next === state ? state : assignIdle({
     ...next, assistants: [...next.assistants, { id, completedTasks: 0, task: null }],
@@ -43,13 +43,13 @@ function assign(state: State, worker: Assistant, at: number, rankCap: number): A
 }
 
 export function assignIdle(state: State, rankCap = Infinity): State {
-  if (state.balance <= 0 || !state.assistants.some(worker => !worker.task)) return state;
+  if (state.rulesVersion===2 || state.balance <= 0 || !state.assistants.some(worker => !worker.task)) return state;
   return { ...state, assistants: state.assistants.map(worker =>
     worker.task ? worker : assign(state, worker, state.workTime, rankCap)) };
 }
 
 export function advance(state: State, action: WorkTime, rankCap = Infinity): State {
-  if (state.balance <= 0 || action.from !== state.workTime || !Number.isSafeInteger(action.to) ||
+  if (state.rulesVersion===2 || state.balance <= 0 || action.from !== state.workTime || !Number.isSafeInteger(action.to) ||
       action.to <= action.from || action.to - action.from > maxClockStep ||
       !state.assistants.some(worker => worker.task)) return state;
   let next = state;

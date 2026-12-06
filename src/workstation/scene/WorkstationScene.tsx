@@ -6,7 +6,8 @@ export type WorkstationLighting = 'neutral' | 'warm' | 'cool';
 export interface WorkstationPlaque {
   id: string;
   label: string;
-  /** Normalized coordinates within the visible wall rail; not saved by the scene. */
+  level?: number;
+  /** Normalized saved wall top-left coordinates; not saved by the scene. */
   x: number;
   y: number;
 }
@@ -39,16 +40,11 @@ function Keyboard() {
   </div>;
 }
 
-function PlaqueRail({ plaques, right }: { plaques: readonly WorkstationPlaque[]; right: boolean }) {
-  const rail=plaques.filter(p => (clamp(p.x)>=0.5)===right);
-  return <div className={'ws-wall-rail ws-wall-rail-'+(right?'right':'left')}>
-    {rail.map(p=><div className="ws-plaque" key={p.id} style={{
-      '--plaque-y':clamp(p.y),'--plaque-x':clamp(clamp(p.x)*2-(right?1:0)),
-      '--plaque-height':Math.min(16,76/Math.max(1,rail.length-1))
-    } as CSSProperties} title={p.label}><span>{p.label}</span></div>)}
-  </div>;
+function WallPlaques({plaques}:{plaques:readonly WorkstationPlaque[]}){
+ return <div className="ws-wall-placements">
+  {plaques.map(p=><div className="ws-plaque" key={p.id} data-plaque-id={p.id} data-level={p.level} style={{'--plaque-x':clamp(p.x),'--plaque-y':clamp(p.y)} as CSSProperties} title={p.label}><span>{p.label}</span></div>)}
+ </div>;
 }
-
 /** Presentational, offline-first seated camera. Mount functional React applications as children. */
 export function WorkstationScene({ children, appearance = {}, expanded = false, onExpandedChange }: WorkstationSceneProps) {
   const { desk = 'laminate', lighting = 'neutral', monitor = 'standard', computer = 'classic', chair = 'mesh', wall = 'slate', decoration, plant = true, plaques = [] } = appearance;
@@ -58,8 +54,7 @@ export function WorkstationScene({ children, appearance = {}, expanded = false, 
     <div className="ws-wall" aria-hidden="true">
       <div className="ws-wall-panel" />
       <div className="ws-shelf"><i /><i /><i /><i /></div>
-      <PlaqueRail plaques={plaques} right={false}/>
-      <PlaqueRail plaques={plaques} right={true}/>
+      <WallPlaques plaques={plaques}/>
     </div>
     <div className="ws-desk" aria-hidden="true" />
     <div className="ws-monitor-stand" aria-hidden="true"><i /></div>
@@ -71,7 +66,7 @@ export function WorkstationScene({ children, appearance = {}, expanded = false, 
       <div className="ws-screen" role="region" aria-label="Computer display" tabIndex={0}>
         {children}
       </div>
-      <div className="ws-monitor-chin" aria-hidden="true"><span>NIGHT SHIFT</span><i /></div>
+      <div className="ws-monitor-chin" aria-hidden="true"><span>HELP DESK</span><i /></div>
     </div>
     <div className="ws-chair-edge" aria-hidden="true" />
     <div className="ws-desk-pad" aria-hidden="true" />

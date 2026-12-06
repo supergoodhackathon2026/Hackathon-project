@@ -17,7 +17,7 @@ const ITEM_LABELS: Record<OfficeItem, string> = {
 };
 const ITEM_ORDER: OfficeItem[] = ["desk", "computer", "monitor", "chair", "wall", "decoration"];
 
-export function Office({ balance, office, act, economyVersion=1 }: { balance: number; office: OfficeState; act: (action: OfficeAction) => void; economyVersion?:EconomyVersion }) {
+export function Office({ balance, office, act, economyVersion=1,developer=false }: { balance: number; office: OfficeState; act: (action: OfficeAction) => void; economyVersion?:EconomyVersion;developer?:boolean }) {
   const [tab, setTab] = useState<"room" | "catalogue" | "plaques">("room");
   const [item, setItem] = useState<OfficeItem>("desk");
   const { ownedCosmeticIds: owned, equipped, plaques } = office;
@@ -27,7 +27,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
   const wallRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<{ id: string; pointerId: number; offsetX: number; offsetY: number } | null>(null);
   const selected = plaques.find((plaque) => plaque.id === selectedPlaque);
-  const catalogue=useMemo(()=>cosmeticCatalogue(policyFor(economyVersion)),[economyVersion]);
+  const catalogue=useMemo(()=>cosmeticCatalogue(policyFor(economyVersion)).map(c=>developer?{...c,price:0}:c),[economyVersion,developer]);
   const cosmetics = useMemo(() => catalogue.filter((cosmetic) => cosmetic.item === item), [item,catalogue]);
   const style = Object.fromEntries(ITEM_ORDER.map((key) => [key, getCosmetic(key, equipped[key]).swatch])) as Record<OfficeItem, string>;
 
@@ -114,7 +114,7 @@ export function Office({ balance, office, act, economyVersion=1 }: { balance: nu
             <div className="office-wall" ref={wallRef} style={{ backgroundColor: style.wall }}>
               <div className="office-wall-light" />
               {plaques.filter((plaque) => plaque.placed).map((plaque) => (
-                <button key={plaque.id} className={"office-plaque" + (selectedPlaque === plaque.id ? " is-selected" : "")}
+                <button key={plaque.id} className={"office-plaque" + (selectedPlaque === plaque.id ? " is-selected" : "")} data-plaque-id={plaque.id} data-level={plaque.level}
                   style={{ left: (preview?.id === plaque.id ? preview.position.x : plaque.x) + "%", top: (preview?.id === plaque.id ? preview.position.y : plaque.y) + "%" }} onClick={() => setSelectedPlaque(plaque.id)}
                   onKeyDown={event => {
                     const directions: Record<string, WallPosition> = { ArrowLeft: {x:-2,y:0}, ArrowRight:{x:2,y:0}, ArrowUp:{x:0,y:-2}, ArrowDown:{x:0,y:2} };

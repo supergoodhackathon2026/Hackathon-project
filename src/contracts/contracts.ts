@@ -1,11 +1,13 @@
+import {canStartPaid,type PuzzleProgress} from "../puzzle/rules";
 import { careerRank, jobs, type Career, type JobDefinition } from "../jobs";
 
 // Use only shared campaign fields; never hold another wallet or job completion list.
 export type ContractJob = Pick<JobDefinition, "id" | "title" | "company" | "briefing" | "career" | "prerequisites" | "maxReward" | "partialRate" | "failureRate" | "tiers">;
 export type ContractContext = {
+  mode?:"campaign"|"developer";
   career: Career; reputation: number; balance: number; completed: readonly string[];
   status: "available" | "active" | "result"; result: { tier: string } | null;
-  activeJobId: string | null; attempt: number;
+  activeJobId: string | null; attempt: number; puzzle?:PuzzleProgress;
 };
 export type Company = {
   id: string; name: string; description: string; minimumCareer: Career;
@@ -56,6 +58,7 @@ export function validateCompanies(config: readonly Company[]): readonly Company[
 validateCompanies(companies);
 
 export function canSelectJob(context: ContractContext, jobId: string, catalog: readonly ContractJob[] = jobs): boolean {
+  if(context.puzzle){const job=catalog.find(j=>j.id===jobId);return !!job&&validRep(context.reputation)&&validAmount(job.maxReward)&&Number.isSafeInteger(context.attempt)&&context.attempt>=0&&canStartPaid({...context,puzzle:context.puzzle},jobId);}
   if (!validRep(context.reputation) || !Number.isSafeInteger(context.balance) || context.balance <= 0 ||
     !Number.isSafeInteger(context.attempt) || context.attempt < 0 || rank(context.career) < 0 ||
     context.status === "active" || (context.status === "result" && (!context.result || context.result.tier === "Failed")) ||
@@ -127,7 +130,7 @@ export function transitionContracts(state: ContractState, context: ContractConte
 // The caller MUST atomically start the selected job using the existing reducer.
 // The accepted snapshot is bound to that job across failed attempts and retries.
 export function isBound(accepted: AcceptedContract, context: ContractContext): boolean {
-  return accepted.jobId === context.activeJobId && !context.completed.includes(accepted.jobId) &&
+  return accepted.jobId === context.activeJobId && (context.mode==="developer"||!context.completed.includes(accepted.jobId)) &&
     Number.isSafeInteger(context.attempt) && context.attempt >= accepted.initialAttempt &&
     (context.status === "active" || (context.status === "result" && context.result?.tier === "Failed"));
 }
@@ -154,7 +157,7 @@ export function calculateReward(job: ContractJob, accepted: AcceptedContract | n
 export function settlementForReport(state: ContractState, context: ContractContext, job: ContractJob,
     attempt: number, score: number, tier: string, policy?: SettlementPolicy): number | null {
   if (context.balance <= 0 || context.status !== "active" || context.activeJobId !== job.id ||
-      context.attempt !== attempt || context.completed.includes(job.id) ||
+      context.attempt !== attempt || (context.mode!=="developer"&&context.completed.includes(job.id)) ||
       (state.accepted && !isBound(state.accepted, context))) return null;
   return calculateReward(job, state.accepted, score, tier, policy);
 }

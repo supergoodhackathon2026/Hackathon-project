@@ -1,3 +1,6 @@
+import {sideJobFor} from "./side-jobs";
+import {SideJobTool} from "./side-jobs/SideJobTool";
+import {findCampaignJob} from "../jobs";
 import {useState,useRef,useEffect} from "react";
 import type {State,Action} from "../game";
 import {money,findJob} from "../game";
@@ -10,17 +13,25 @@ import {isNetworkJob,effectiveZone,isolated,statusFor,probesFor} from "../simula
 import {SystemAdminWorkspace} from "../simulations/system-admin/SystemAdminWorkspace";
 import {AutomationPolicyConsole} from "../simulations/system-admin/AutomationPolicyConsole";
 import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
-import {ClientCommunications} from "../workstation/presentation/Presentation";
-import {automationCatalog,evidenceFor,identityConfig,scenarios,topologyFor} from "./scenarios";
+import {TicketDocumentation} from "../education/TicketDocumentation";
+import {DesktopInformation} from "../education/DesktopInformation";
+import {originalRecordsFor,ownerNotesFor} from "../education/desktop-records";
+import {KnowledgeProvider,useKnowledge} from "../education/Education";
+import {knowledgeFor} from "../education/progression";
+import {automationCatalog,evidenceFor,identityConfig,scenarioFor,topologyFor} from "./scenarios";
 import {inspect,objectiveVerification,type Operation} from "./runtime";
-import {clientBriefings,applicationDescriptions} from "./clientBriefings";
+import {applicationDescriptions} from "./clientBriefings";
 import {policyFor,priceOfHint} from "../economy/policy";
 import {filingPreview} from "./orientation";
 
 export function OperationsDesk({state,act,readCurrent,activeApplicationId,onApplicationChange,practice=false,interactiveTutorial=true}:{interactiveTutorial?:boolean;practice?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
-  const session=state.operations!, id=session.jobId, c=scenarios[id], job=findJob(id)!;
-  const app=activeApplicationId,open=onApplicationChange;
+  const session=state.operations!, id=session.jobId, version=session.scenarioVersion??1,c=scenarioFor(id,version), job=findCampaignJob(id,state.rulesVersion)!,side=sideJobFor(id,version);
+  const app=activeApplicationId==="Client records"?null:activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
+  const focusRecords=useRef(false);
+  function readClientRecords(){focusRecords.current=true;if(app!==null)open(null);else focusDesktopRecord();}
+  function focusDesktopRecord(){const section=document.getElementById("client-records");if(section){section.focus({preventScroll:true});section.scrollIntoView({block:"start"});focusRecords.current=false;}}
+  useEffect(()=>{if(app===null&&focusRecords.current)focusDesktopRecord();},[app]);
   const [pending,setPending]=useState(false);
   const operationLock=useRef(false),routeEpoch=useRef(0);
   useEffect(()=>{return ()=>{routeEpoch.current++;};},[app,id,state.attempt]);
@@ -63,25 +74,28 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
     }catch{fail();}finally{operationLock.current=false;setPending(false);}
   }
   const incident=id==="breach-047"||id==="university-061";
-  const records=evidenceFor(id);
+  const records=evidenceFor(id,version);
+  const identity=s.identity?identityConfig(id,version):undefined;
+  const information=<DesktopInformation jobId={id} title={job.title} scenarioVersion={version} scope={id+"/"+state.attempt+"/"+version} records={originalRecordsFor(records,identity)} ownerNotes={ownerNotesFor(id,identity)}/>;
+  const inheritedKnowledge=useKnowledge();
   const networkId=isNetworkJob(id)?id:null;
-  const topology=networkId?topologyFor(networkId):null;
+  const topology=networkId?topologyFor(networkId,version):null;
   const map=topology?.id==="campus"?{...topology,devices:topology.devices.map(d=>d.id==="backup"?{...d,x:85,y:29,description:"Approved internal archive destination. Preserve the research backup path."}:d.id==="business-switch"?{...d,x:72,y:54,description:"Research network distribution switch."}:d.id==="staff-pc"?{...d,x:53,y:79,description:"Lab management endpoint associated with disputed session C-77.",services:["Lab administration"]}:d.id==="inventory"?{...d,x:85,y:79,description:"Restricted research share. External delivery and institutional backups have distinct policies.",services:["Research files","Archive transfer"]}:d.id==="guest-laptop"?{...d,description:"Exam application on the teaching network; restart the service without disturbing backups.",services:["Exams"]}:d)}:topology;
   const changeSetting=(key:string,value:string)=>void edit({tool:"settings",key,value});
   const statusText={unverified:"Not yet verified",verified:"Verified successfully",attention:"Needs attention",invalidated:"Previously verified — recheck required"} as const;
   const checkList=<ul className="operation-verification" aria-label="Objective verification results">{verification.map(o=><li key={o.id} data-verification={o.status}>{statusText[o.status]} · {o.title}</li>)}</ul>;
   const policy=policyFor(state.economyVersion??1),preview=practice?null:filingPreview(state);
   const practiceAssessment=practice&&s.verified?inspect(session):null;
-  const hints=c.hints,price=state.hints<hints.length?priceOfHint(policy,id,state.hints,true):0;
-  const context=clientBriefings[id];
-  const apps=[...c.tools,"Client records","Verify & file",...(practice?[]:["Supervisor hints"])].map(title=>({id:title,title,available:true,description:title==="Verify & file"?(practice?"Check the configuration and file a practice report without campaign settlement.":"Verify for free. Unchanged successes stay visible; filing requires a current final check."):applicationDescriptions[title]}));
-  const ticket={id,organization:job.company,contact:"Client liaison",title:job.title,summary:context.briefing,priority:"elevated" as const,requirements:context.requirements,constraints:context.constraints,objectives:context.objectives};
-  return <WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
+  const hints=c.hints,price=state.mode==="developer"||state.puzzle?.mode==="recovery"?0:state.hints<hints.length?priceOfHint(policy,id,state.hints,true):0;
+  const apps=[...c.tools,"Verify & file",...(practice?[]:["Supervisor hints"])].map(title=>({id:title,title,available:true,description:title==="Verify & file"?(practice?"Check the configuration and file a practice report without campaign settlement.":"Verify for free. Unchanged successes stay visible; filing requires a current final check."):applicationDescriptions[title]}));
+  return <KnowledgeProvider view={knowledgeFor(state.puzzle,id,inheritedKnowledge.developer?"developer":"campaign",version)}><WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:verification.map(o=>({id:o.id,title:o.title,achieved:o.status==="verified",verificationStatus:o.status}))}}
-    documentation={<details><summary>How to work a ticket</summary><p>Read the client request and inspect the records. Use the applications on the left to change the affected systems. Verify for free as you work. Unchanged successful checks stay visible. Recheck affected objectives and run a final verification before filing. {practice?"Practice uses general tool documentation only; no campaign hints or payments.":"Supervisor hints show their price before purchase."}</p></details>}
-    homeContent={<>{id==="nd-014"&&!practice&&interactiveTutorial&&<FirstJobGuide/>}<ClientCommunications tickets={[ticket]} selectedId={id} onSelect={()=>{}} onOpen={()=>open(c.tools[0])} openLabel="Launch tools"/></>}>
+    documentation={<TicketDocumentation application={app} jobId={id} scenarioVersion={version} onClientRecords={readClientRecords} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>}
+    homeContent={<><div className="hd-desktop-actions">{id==="nd-014"&&!practice&&interactiveTutorial&&state.mode!=="developer"?<FirstJobGuide extraAction={<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}/>:<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}</div>{information}</>}>
     <fieldset className="operation-controls" disabled={pending}>
-    {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id)} state={s.identity} feedback={s.message} onAction={action=>edit({tool:"Identity desk",action})}/>}
+    {side&&app&&side.tools.includes(app)&&<SideJobTool session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
+    {!side&&<>
+    {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id,version)} state={s.identity} feedback={s.message} onAction={action=>edit({tool:"Identity desk",action})}/>}
     {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
     {app==="Network map"&&networkId&&map&&<NetworkTopologyView topology={map} state={s.network}
       traffic={probesFor(networkId,map,s.settings)}
@@ -101,17 +115,17 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
         {s.evidence.preserved.filter(r=>!s.timeline.includes(r.id)).map(r=><button key={r.id} onClick={()=>void edit({tool:"timeline",record:r.id,add:true})}>Append {r.id}</button>)}
         <ol>{s.timeline.map(r=><li key={r}>{r} · {records.find(x=>x.id===r)?.title} <button onClick={()=>void edit({tool:"timeline",record:r,add:false})}>Remove {r}</button></li>)}</ol></section>}
       <p role="status">{s.message}</p></section>}
-    {app==="Client records"&&records.map(r=><details key={r.id}><summary>{r.time} · {r.title}</summary><p>{r.detail}</p></details>)}
+    </>}
     {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
       {checkList}
       {incident&&<IncidentSummary records={records} evidence={s.evidence} timeline={s.timeline} fields={c.settings} settings={s.settings} verification={verification} finalVerified={s.verified}/>}
-      {practiceAssessment?<><p>{practiceAssessment.objectives.every(o=>o.achieved)?practiceAssessment.score:Math.min(59,practiceAssessment.score)}/100 practice report score. No campaign payment or penalty.</p><button onClick={()=>void commitAction({type:"submit",...scope},"Practice report not filed. Verify again.")}>File practice report</button></>:preview?<><p>{preview.score}/100 report score · {preview.tier}. {preview.delta<0?"Filing now deducts "+money(-preview.delta)+".":"Filing now pays "+money(preview.delta)+"."} {preview.endsCampaign?"This would end your campaign.":preview.delta<0?"Correct the unresolved checks before filing if possible.":"All required checks passed."}</p>
-      <button onClick={()=>void commitAction({type:"submit",...scope},"Report not filed. Review the current assignment and run verification again.")}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
+      {practiceAssessment?<><p>{practiceAssessment.objectives.every(o=>o.achieved)?practiceAssessment.score:Math.min(59,practiceAssessment.score)}/100 practice report score. No campaign payment or penalty.</p><button onClick={()=>void commitAction({type:"submit",jobId:id,attempt:state.attempt,revision:session.revision},"Practice report not filed. Verify again.")}>File practice report</button></>:preview?<><p>{preview.score}/100 report score · {preview.tier}. {state.mode==="developer"||state.puzzle?.mode==="recovery"?state.mode==="developer"?"Developer Mode: no actual settlement.":"Unpaid recovery: no additional settlement.":preview.delta<0?"Filing now deducts "+money(-preview.delta)+".":"Filing now pays "+money(preview.delta)+"."} {preview.endsCampaign?"This would end your campaign.":preview.tier==="Failed"?"Correct the unresolved checks before filing if possible.":"All required checks passed."}</p>
+      <button onClick={()=>void commitAction({type:"submit",jobId:id,attempt:state.attempt,revision:session.revision},"Report not filed. Review the current assignment and run verification again.")}>File service report</button></>:<p role="status">Run a current final verification before filing. Retained successes are not a submission authorization.</p>}</>}
     {!practice&&app==="Supervisor hints"&&<>{hints.slice(0,state.hints).map((h,i)=><p key={h}>Hint {i+1} · {h}</p>)}
       {state.hints>=hints.length&&<p>All guidance for this assignment has been purchased.</p>}
       {state.hints<hints.length&&state.balance<price&&<p>Not enough funds for the next hint ({money(price)}).</p>}
-      {state.hints<hints.length&&<button disabled={state.balance<price} onClick={()=>{if(window.confirm("Purchase the next hint for "+money(price)+"?"+(price===state.balance?" This ends your campaign.":"")))void commitAction({type:"hint",index:state.hints,...scope},"Hint not purchased. Review your balance and the available hint.")}}>Buy hint · {money(price)}</button>}</>}
+      {state.hints<hints.length&&<button disabled={state.balance<price} onClick={()=>{if(window.confirm("Purchase the next hint for "+money(price)+"?"+(price===state.balance?" This ends your campaign.":"")))void commitAction({type:"hint",index:state.hints,jobId:id,revision:session.revision},"Hint not purchased. Review your balance and the available hint.")}}>Buy hint · {money(price)}</button>}</>}
     {notice&&<p role="status">{notice}</p>}
     </fieldset>
-  </WorkstationDesktop>;
+  </WorkstationDesktop></KnowledgeProvider>;
 }
