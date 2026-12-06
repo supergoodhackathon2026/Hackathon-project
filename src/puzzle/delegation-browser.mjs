@@ -78,6 +78,11 @@ try{
  await kit().getByRole("button",{name:"Complete: "+networkTask,exact:true}).click();
  await show(kit().getByText("in the simulated network inventory.",{exact:false}));
  assert.ok((await state()).operations.state.network.inspectedDevices.includes("guest-ap"));await noIncome(netBefore);await shot("05-network-inspection",kit());
+ await dev().getByRole("button",{name:"Assign: Correct inspected wireless segment",exact:true}).click();
+ await show(dev().getByRole("button",{name:"Complete: Correct inspected wireless segment",exact:true}));
+ await dev().getByRole("button",{name:"Complete: Correct inspected wireless segment",exact:true}).click();
+ await show(dev().getByText("Guest VLAN. Check the remaining requirements",{exact:false}));
+ const changed=await state();assert.equal(changed.operations.state.settings.vlan,"Guest VLAN");assert.equal(changed.operations.state.settings.guest,"Allow");assert.equal(changed.operations.state.verified,false);await noIncome(netBefore);await shot("05b-network-correction",dev());
  await seed("advanced");await openStaff(2);
  await show(kit().getByText("Kit supports introductory assignments only.",{exact:true}));
  const advancedBefore=await state();
@@ -90,6 +95,12 @@ try{
  await page.setViewportSize({width:390,height:844});await shot("07-mobile-delegation",dev());
  assert.ok(await dev().locator(".ns-delegate").evaluate(e=>e.scrollWidth<=e.clientWidth+1),"Delegation panel overflow");
  await page.setViewportSize({width:1366,height:900});
+ await seed("advanced");await openStaff(2);const containmentBefore=await state();
+ await dev().getByRole("button",{name:"Assign: Quarantine pending outbound items",exact:true}).click();
+ await show(dev().getByRole("button",{name:"Complete: Quarantine pending outbound items",exact:true}));
+ await dev().getByRole("button",{name:"Complete: Quarantine pending outbound items",exact:true}).click();
+ await show(dev().getByText("Quarantined. Check the remaining requirements",{exact:false}));
+ const contained=await state();assert.equal(contained.operations.state.settings.queue,"Quarantined");assert.equal(contained.operations.state.verified,false);assert.equal(contained.operations.state.system.suspended.length,0);await noIncome(containmentBefore);await shot("07b-containment",dev());
  await seed("legacy");await openStaff(1);await show(kit().getByText("on completion",{exact:false}));
  assert.equal(await kit().locator(".ns-delegate").count(),0);await shot("08-historical-assistant",kit());
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
