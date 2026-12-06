@@ -72,19 +72,33 @@ export function WorkstationDesktop({
 }: WorkstationDesktopProps) {
   const lockPrefix=useId();
   const workspace=useRef<HTMLElement>(null);
-  const positions=useRef(new Map<string,{top:number;left:number;page:number}>());
+  type ScrollPosition={element:HTMLElement;top:number;left:number};
+  const positions=useRef(new Map<string,ScrollPosition[]>());
   const lastScope=useRef(readingScope);
   const scrollKey=activeApplicationId??"Desktop";
+  // The actual scroll surface may be the monitor, workspace, or document.
+  // Only ancestors of the workspace are tracked, never another application's internal state.
+  const scrollSurfaces=()=>{
+    const elements:HTMLElement[]=[];
+    for(let el:HTMLElement|null=workspace.current;el;el=el.parentElement){
+      if(el===document.scrollingElement||el===workspace.current||/(auto|scroll)/.test(getComputedStyle(el).overflowY))elements.push(el);
+    }
+    return elements;
+  };
+  const remember=()=>{
+    if(readingScope)positions.current.set(scrollKey,scrollSurfaces().map(element=>({element,top:element.scrollTop,left:element.scrollLeft})));
+  };
   useLayoutEffect(()=>{
     const el=workspace.current;if(!el)return;
     if(lastScope.current!==readingScope){positions.current.clear();lastScope.current=readingScope;}
     const previous=readingScope?positions.current.get(scrollKey):undefined;
-    el.scrollTop=previous?.top??0;el.scrollLeft=previous?.left??0;
-    if(previous&&el.scrollHeight<=el.clientHeight+1)window.scrollTo(0,previous.page);
-    const remember=()=>{if(readingScope)positions.current.set(scrollKey,{top:el.scrollTop,left:el.scrollLeft,page:window.scrollY});};
-    el.addEventListener("scroll",remember,{passive:true});
+    el.scrollTop=0;el.scrollLeft=0;
+    const surfaces=scrollSurfaces();
+    if(previous)for(const pos of previous)if(surfaces.includes(pos.element)){pos.element.scrollTop=pos.top;pos.element.scrollLeft=pos.left;}
+    // Capture the real containing monitor/document scroll, including narrow-screen layouts.
+    for(const surface of surfaces)surface.addEventListener("scroll",remember,{passive:true});
     window.addEventListener("scroll",remember,{passive:true});
-    return ()=>{el.removeEventListener("scroll",remember);window.removeEventListener("scroll",remember);};
+    return ()=>{for(const surface of surfaces)surface.removeEventListener("scroll",remember);window.removeEventListener("scroll",remember);};
   },[activeApplicationId,readingScope]);
   const active = availableApplication(applications, activeApplicationId);
   const achieved = job?.objectives.filter(objective => objective.verificationStatus ? objective.verificationStatus === 'verified' : objective.achieved).length ?? 0;
@@ -94,7 +108,7 @@ export function WorkstationDesktop({
   const concernCount=job?.objectives.filter(o=>o.verificationStatus==="attention"||o.verificationStatus==="invalidated").length??0;
   const direction=!active||records.includes(active)?"Read the ticket and client records before changing anything.":finalTools.includes(active)&&active.title==="Verify & file"?"Check the current configuration and review the results before filing.":"Inspect the available evidence; preserve legitimate services and verify your changes.";
   const choose = (id: string | null) => {
-    if(readingScope&&workspace.current)positions.current.set(scrollKey,{top:workspace.current.scrollTop,left:workspace.current.scrollLeft,page:window.scrollY});
+    remember();
     return requestDesktopApplication(applications,id,onApplicationChange);
   };
   return <div className="ws-desktop">
