@@ -139,7 +139,6 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
           <dl className="identity-facts"><div><dt>Account access</dt><dd>{account.enabled?"Enabled":"Disabled"}</dd></div>
             <div><dt>Credential status</dt><dd>{account.credentialExposed?"Exposure reported":"No unresolved exposure"}</dd></div>
             <div><dt>Credential revision</dt><dd>{account.credentialVersion}</dd></div>
-            <div><dt>Active sessions</dt><dd>{accountSessions.active} / {accountSessions.total}</dd></div>
             <div><dt>Authentication</dt><dd>{authentication}</dd></div></dl>
           <SessionSummary summary={accountSessions} scope={definition.label}/>
           <p className="identity-advice">{account.enabled?identityImpact(state,{type:"setAccountEnabled",accountId:account.id,enabled:false}):"Enabling the account does not automatically reconnect its devices."}</p>

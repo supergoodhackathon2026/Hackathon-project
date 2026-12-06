@@ -19,7 +19,7 @@ export function SessionSummary({summary:s,scope}:{summary:SessionCounts;scope:st
   <h4>Current sessions · {scope}</h4>
   <dl className="identity-facts">
    <div><dt>Total sessions</dt><dd>{s.total}</dd></div>
-   <div><dt>Active sessions</dt><dd>{s.active}</dd></div>
+   <div><dt>Active sessions</dt><dd>{s.active} / {s.total}</dd></div>
    <div><dt>Recognized active</dt><dd>{s.recognizedActive}</dd></div>
    <div><dt>Suspicious active</dt><dd>{s.suspiciousActive}</dd></div>
    <div><dt>Inactive / revoked</dt><dd>{s.inactive}</dd></div>
