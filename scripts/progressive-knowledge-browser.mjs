@@ -310,6 +310,7 @@ try{
  await page.reload();await click("Continue Game");await click("Browse relevant documentation");
  const progressive=page.getByRole("region",{name:"Cybersecurity knowledge library"});
  await visible(progressive.getByText("25 of 44 concepts unlocked",{exact:false}));
+ await progressive.getByRole("checkbox",{name:"Relevant reading only"}).uncheck();
  await progressive.getByRole("searchbox",{name:"Search concepts"}).fill("approval gates");
  await visible(progressive.getByText(/No matching concepts/));
  await progressive.getByText("Locked material (19)",{exact:true}).click();
@@ -318,5 +319,29 @@ try{
  await progressive.getByRole("button",{name:"Return to tool",exact:true}).click();
  assert.deepEqual(await saved(),v4);
  console.log("PASS real v4 active assignment, authoritative level gating, locked search and journal unchanged");
+ // Replay actual accepted main-job action journals collected from the full live campaign above.
+ // Remove historical economy/work/contract actions; preserve exact operation revisions and attempts.
+ const paidIds=["nd-014","network-021","personal-033","breach-047","patching-052"];
+ const prefix=completedJournal.events.filter(e=>paidIds.includes(e.jobId)&&["start","operate","simulation","submit"].includes(e.type));
+ // V4 uses the same operations-v1 event semantics for main jobs, but rules-v2 credit progression.
+ for(const [name,jobId,cut,unlockedCount] of [["junior","personal-033","personal-033",39],["senior","university-061","university-061",44]]){
+   let events=prefix;
+   if(name==="junior"){const start=prefix.findIndex(e=>e.type==="start"&&e.jobId===cut);assert.ok(start>=0);events=prefix.slice(0,start);}
+   events=[...events,{type:"start",jobId,experience:"operations-v1"}];
+   const journal={...v4,id:"knowledge-v4-"+name,events};
+   await page.evaluate(value=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify(value)),journal);
+   await page.reload();await click("Continue Game");await click("Browse relevant documentation");
+   const rankLibrary=page.getByRole("region",{name:"Cybersecurity knowledge library"});
+   await visible(rankLibrary.getByText(unlockedCount+" of 44 concepts unlocked",{exact:false}));
+   await rankLibrary.getByRole("checkbox",{name:"Relevant reading only"}).uncheck();
+   await rankLibrary.getByRole("searchbox",{name:"Search concepts"}).fill("authentication");
+   await visible(rankLibrary.getByRole("button",{name:/^Authentication/}).first());
+   await rankLibrary.getByRole("button",{name:"Clear filters",exact:true}).click();
+   await shot("knowledge-v4-"+name,".edu-library");
+   await rankLibrary.getByRole("button",{name:"Return to tool",exact:true}).click();
+   assert.deepEqual(await saved(),journal);
+ }
+ console.log("PASS rules-v2 Junior and Senior replay, earlier knowledge retained and journal unchanged");
+
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
 }catch(error){console.error((await page?.locator("body").innerText())?.slice(-3400));throw error;}finally{await browser?.close();server.kill();}
