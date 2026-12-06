@@ -20,7 +20,7 @@ export function validateSideDefinitions(){
   for(const [key,f] of Object.entries(j.settings))if(!f.options.includes(f.initial)||new Set(f.options).size!==f.options.length)throw Error("Invalid setting "+key);
   if(new Set(j.assistantTasks.map(t=>t.id)).size!==j.assistantTasks.length)throw Error("Duplicate assistant task");
   if(j.career!=="Intern"&&j.assistantTasks.some(t=>t.employeeIds.includes("kit")))throw Error("Kit supports Intern assignments only");
-  for(const t of j.assistantTasks){const op=t.action;if(op.tool==="Evidence vault"&&op.action.type==="collect"&&j.records.some(r=>r.id===op.action.id))continue;if(op.tool==="Network map"&&op.action.type==="inspect-device"&&j.topology?.devices.some(d=>d.id===op.action.id))continue;if(op.tool==="Network map"&&op.action.type==="inspect-link"&&j.topology?.links.some(l=>l.id===op.action.id))continue;throw Error("Invalid supporting operation "+t.id);}
+  for(const t of j.assistantTasks){const op=t.action;if(op.tool==="Evidence vault"&&op.action.type==="collect"){const id=op.action.id;if(j.records.some(r=>r.id===id))continue;}if(op.tool==="Network map"&&op.action.type==="inspect-device"){const id=op.action.id;if(j.topology?.devices.some(d=>d.id===id))continue;}if(op.tool==="Network map"&&op.action.type==="inspect-link"){const id=op.action.id;if(j.topology?.links.some(l=>l.id===id))continue;}throw Error("Invalid supporting operation "+t.id);}
  }
 }
 /** Accepted transitions only. RD7 applies at most one authoritative charge, never this module. */
