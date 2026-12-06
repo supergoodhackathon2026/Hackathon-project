@@ -10,7 +10,7 @@ function required<T>(values:Readonly<Record<string,T>>,id:string):T {
 }
 // Keep gameplay content, objectives, tiers and identifiers intact. The historical
 // four-hint catalogue is distinct from the three-hint live operations workflow.
-export function jobCatalogue(policy:EconomyPolicy,source:readonly CampaignJobDefinition[]=policy.version===3?puzzleJobs:jobs):CampaignJobDefinition[] {
+export function jobCatalogue(policy:EconomyPolicy,source:readonly CampaignJobDefinition[]=policy.version>=3?puzzleJobs:jobs):CampaignJobDefinition[] {
  return source.map(j=>{
   const p=pricesFor(policy,j.id);
   const hintPrices=j.kind==="operations"?p.operationsHints!:p.hints;

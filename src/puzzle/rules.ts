@@ -24,7 +24,7 @@ export type PuzzleProgress=Readonly<{
  mode:AttemptMode|null;
  tasks:Readonly<Partial<Record<string,DelegationReceipt>>>;
 }>;
-export type PuzzleContext={balance:number;status:"available"|"active"|"result";activeJobId:string|null;puzzle:PuzzleProgress};
+export type PuzzleContext={mode?:"campaign"|"developer";balance:number;status:"available"|"active"|"result";activeJobId:string|null;puzzle:PuzzleProgress};
 export type JobAvailability="locked"|"available"|"in-progress"|"completed"|"failed"|"recovery-available"|"recovered";
 const accepted=(r:Result)=>["Exceptional","Successful","Partial"].includes(r.tier);
 export const emptyPuzzle=():PuzzleProgress=>({paid:{},recoveries:{},credits:{},mode:null,tasks:{}});
@@ -47,10 +47,10 @@ export const exhausted=(p:PuzzleProgress,id:string):boolean=>{
 };
 const open=(c:PuzzleContext)=>c.balance>0&&!puzzleComplete(c.puzzle)&&c.status!=="active";
 export function canStartPaid(c:PuzzleContext,id:string):boolean{
- return open(c)&&unlocked(c.puzzle,id)&&!c.puzzle.paid[id];
+ return c.mode==="developer"?!!requirementFor(id)&&c.status!=="active":open(c)&&unlocked(c.puzzle,id)&&!c.puzzle.paid[id];
 }
 export function canStartRecovery(c:PuzzleContext,id:string):boolean{
- return open(c)&&unlocked(c.puzzle,id)&&exhausted(c.puzzle,id);
+ return c.mode!=="developer"&&open(c)&&unlocked(c.puzzle,id)&&exhausted(c.puzzle,id);
 }
 /** Called only by the authoritative reducer after validating actual puzzle submission. */
 export function filePuzzleResult(p:PuzzleProgress,entry:FiledAttempt):PuzzleProgress{
@@ -71,7 +71,7 @@ export function careerMap(c:PuzzleContext,registeredIds:readonly string[]){
   const active=c.status==="active"&&c.activeJobId===id;
   const recovery=canStartRecovery(c,id);
   const available=canStartPaid(c,id);
-  const status:JobAvailability=active?"in-progress":recovered?"recovered":paid?.result.tier!=="Failed"&&paid?"completed":
+  const status:JobAvailability=active?"in-progress":c.mode==="developer"?"available":recovered?"recovered":paid?.result.tier!=="Failed"&&paid?"completed":
    recovery?"recovery-available":paid?"failed":unlocked(c.puzzle,id)&&c.balance>0&&!puzzleComplete(c.puzzle)?"available":"locked";
   return {id,requirementId:g.id,career:g.career,kind:id===g.main?"main" as const:"side" as const,status,registered,
    equivalents:members(g).filter(other=>other!==id),requires:requirements.slice(0,requirements.indexOf(g)).map(x=>x.id),

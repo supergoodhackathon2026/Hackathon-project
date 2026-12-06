@@ -21,7 +21,7 @@ export function hire(state: State, id: string, rankCap = Infinity): State {
   const employee = employeeById(id);
   if (!employee || state.assistants.some(worker => worker.id === id)) return state;
   const next = applyTransaction(state, {
-    id: "assistant/hire/" + id, label: "Hire · " + employee.name, amount: -policyFor(state.economyVersion??1).employees[employee.id].cost,
+    id: "assistant/hire/" + id, label: "Hire · " + employee.name, amount: state.mode==="developer"?0:-policyFor(state.economyVersion??1).employees[employee.id].cost,
   });
   return next === state ? state : assignIdle({
     ...next, assistants: [...next.assistants, { id, completedTasks: 0, task: null }],

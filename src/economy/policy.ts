@@ -2,7 +2,8 @@ import type {SideJobId} from "../puzzle/rules";
 // Values are selected once per campaign, never globally switched during replay.
 export const jobIds = ["nd-014","network-021","personal-033","breach-047","patching-052","university-061","ai-073"] as const;
 export type JobId = typeof jobIds[number];
-export type EconomyVersion = 1 | 2 | 3;
+export type EconomyVersion = 1 | 2 | 3 | 4;
+export type CampaignMode = "campaign" | "developer";
 export type JobPrices = Readonly<{reward:number; hints:readonly [number,number,number,number]; operationsHints?:readonly [number,number,number]; partialRate:number; failureRate:number; patchPenalty?:number}>;
 export type EmployeePrices = Readonly<{cost:number;seconds:number}>;
 export type CompanyPrices = Readonly<{baseBps:number;bonusBpsPerReputation:number}>;
@@ -65,17 +66,27 @@ export const puzzlePolicy:EconomyPolicy=freeze({
  employees:{kit:{cost:180,seconds:65},dev:{cost:350,seconds:45}},
  assistantRewardFraction:0
 });
+// Owner-approved prices; all previous policy objects stay immutable.
+const helpDeskPrice=(p:JobPrices,intern=false):JobPrices=>({...p,failureRate:.10,...(intern?{hints:[10,20,35,55] as const,operationsHints:[10,25,55] as const}:{})});
+export const helpDeskPolicy:EconomyPolicy=freeze({
+ ...puzzlePolicy,version:4,startingBalance:200,
+ jobs:Object.fromEntries(Object.entries(puzzlePolicy.jobs).map(([id,p])=>[id,helpDeskPrice(p!,["nd-014","network-021","side-account-recovery","side-basic-connectivity"].includes(id))])) as EconomyPolicy["jobs"],
+ employees:{kit:{cost:1000,seconds:65},dev:{cost:2000,seconds:45}}
+});
 export function policyFor(version:unknown):EconomyPolicy {
  if(version===1)return historicalPolicy;
  if(version===2)return revisedPolicy;
  if(version===3)return puzzlePolicy;
+ if(version===4)return helpDeskPolicy;
  throw Error("Unsupported economy policy");
 }
 // RD3: keep legacy envelopes v1/v2; use v3 with mandatory economyVersion:2
 // for new campaigns. Older builds reject v3 rather than silently misprice it.
 export function policyForEnvelope(value:unknown):EconomyPolicy {
  if(!value||typeof value!=="object")throw Error("Invalid economy envelope");
- const e=value as {version?:unknown;economyVersion?:unknown;rulesVersion?:unknown};
+ const e=value as {version?:unknown;economyVersion?:unknown;rulesVersion?:unknown;scenarioVersion?:unknown;mode?:unknown};
+ if(e.version===5&&e.economyVersion===4&&e.rulesVersion===2&&e.scenarioVersion===1&&(e.mode==="campaign"||e.mode==="developer"))return helpDeskPolicy;
+ if(e.mode!==undefined||e.scenarioVersion!==undefined)throw Error("Unsupported campaign mode/scenario envelope");
  if(e.version===4&&e.economyVersion===3&&e.rulesVersion===2)return puzzlePolicy;
  if(e.rulesVersion!==undefined)throw Error("Unsupported campaign rules envelope");
  if((e.version===1||e.version===2)&&(e.economyVersion===undefined||e.economyVersion===1))return historicalPolicy;

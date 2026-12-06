@@ -1,4 +1,5 @@
-import {migrate,restore,type Campaign} from "./save";
+import type {CampaignMode} from "./economy/policy";
+import {campaignMode,migrate,restore,type Campaign} from "./save";
 import {type Action,type State} from "./game";
 export const MAX_SAVE_BYTES=2*1024*1024;
 export const MAX_SAVE_EVENTS=10000;
@@ -47,16 +48,16 @@ function validAction(v:unknown):v is Action{
  operate:{attempt:int,revision:int,moduleId:eq("operations"),schemaVersion:eq(1),payload:operation},
  work:{from:int,to:int},acceptContract:{jobId:str,offerId:str,quotedMaxReward:int},declineContract:{jobId:str,offerId:str},
  buyCosmetic:{cosmeticId:str},equipCosmetic:{cosmeticId:str},placePlaque:{plaqueId:str,x:num,y:num},removePlaque:{plaqueId:str},
- hire:{employeeId:str},start:{},retry:{},startRecovery:{},answer:{id:str,value:str},pin:{id:str,pinned:bool},hint:{index:int},submit:{attempt:int},
+ hire:{employeeId:str},start:{},retry:{},startRecovery:{},restartAssignment:{attempt:int},answer:{id:str,value:str},pin:{id:str,pinned:bool},hint:{index:int},submit:{attempt:int},
  simulation:{attempt:int,step:int,action:patch}
  },{jobId:str,experience:eq("operations-v1"),revision:int});
 }
-export type ValidatedSave={campaign:Campaign;state:State;sourceVersion:1|2|3|4};
+export type ValidatedSave={campaign:Campaign;state:State;sourceVersion:1|2|3|4|5};
 function validate(value:unknown):ValidatedSave{
- if(!object(value)||![1,2,3,4].includes(value.version as number))throw Error("Unsupported campaign save version.");
- const version=value.version as 1|2|3|4;
+ if(!object(value)||![1,2,3,4,5].includes(value.version as number))throw Error("Unsupported campaign save version.");
+ const version=value.version as 1|2|3|4|5;
  const required={version:eq(version),id:str,events:(v:unknown)=>Array.isArray(v)&&v.length<=MAX_SAVE_EVENTS};
- const optional:Record<string,Check>=version===1?{}:version===4?{experience:eq("operations-v1"),legacyWorkThrough:eq(0),economyVersion:eq(3),rulesVersion:eq(2)}:{experience:eq("operations-v1"),legacyWorkThrough:int,economyVersion:eq(version===3?2:1)};
+ const optional:Record<string,Check>=version===1?{}:version===5?{experience:eq("operations-v1"),legacyWorkThrough:eq(0),economyVersion:eq(4),rulesVersion:eq(2),scenarioVersion:eq(1),mode:v=>v==="campaign"||v==="developer"}:version===4?{experience:eq("operations-v1"),legacyWorkThrough:eq(0),economyVersion:eq(3),rulesVersion:eq(2)}:{experience:eq("operations-v1"),legacyWorkThrough:int,economyVersion:eq(version===3?2:1)};
  if(!fields(value,required,optional))throw Error("Invalid campaign fields or too many events (limit "+MAX_SAVE_EVENTS+").");
  const events=value.events as unknown[];
  for(let i=0;i<events.length;i++){
@@ -67,7 +68,7 @@ function validate(value:unknown):ValidatedSave{
  try{const campaign=migrate(value);const state=restore(campaign);return {campaign,state,sourceVersion:version};}
  catch{throw Error("Campaign history contains an invalid or unsupported action. No progress was replaced.");}
 }
-export function parseBackup(raw:string):ValidatedSave{
+export function parseBackup(raw:string,destination?:CampaignMode):ValidatedSave{
  if(new TextEncoder().encode(raw).byteLength>MAX_SAVE_BYTES)throw Error("Save exceeds the 2 MiB limit.");
  let data:unknown;
  try{data=JSON.parse(raw);}catch{throw Error("Invalid JSON save file.");}
@@ -75,7 +76,9 @@ export function parseBackup(raw:string):ValidatedSave{
   if(!fields(data,{format:eq(SAVE_FORMAT),version:eq(1),campaign:object}))throw Error("Unsupported save file format or version.");
   data=data.campaign;
  }
- return validate(data);
+ const parsed=validate(data);
+ if(destination!==undefined&&campaignMode(parsed.campaign)!==destination)throw Error("Save belongs to a different mode. No progress was replaced.");
+ return parsed;
 }
 export function serializeBackup(campaign:Campaign):string{
  const text=JSON.stringify({format:SAVE_FORMAT,version:1,campaign});
