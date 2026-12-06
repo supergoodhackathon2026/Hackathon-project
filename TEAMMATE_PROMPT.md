@@ -1,7 +1,7 @@
 # Night Shift — teammate setup and total testing guide
 
 Repository: https://github.com/supergoodhackathon2026/Hackathon-project
-Testing branch: integration/total-testing-2. Use the exact commit approved in the cumulative review PR (see README). This replaces the obsolete recurring-development instructions copied from coordination/teammate-prompt. **Testing only; do not create scheduled tasks, modify or merge this branch, or edit Description.md.** The original coordination document remains untouched.
+Development preview branch: integration/puzzle-campaign-testing. Pin an explicitly verified commit; no final testing release is approved (see README). This replaces the obsolete recurring-development instructions copied from coordination/teammate-prompt. **Testing only; do not create scheduled tasks, modify or merge this branch, or edit Description.md.** The original coordination document remains untouched.
 
 ## 1. Project overview
 Night Shift is a local browser-based fictional cybersecurity career game. Complete seven assignments, progress from Intern to Junior to Senior Analyst, inspect simulated systems, make targeted changes and verify your work. Earn rewards, hire deterministic local assistants, personalize your office and earn plaques. No real cybersecurity operations, external AI, accounts or paid services are required during gameplay.
@@ -18,7 +18,7 @@ The repository is private. Sign in to GitHub with your authorized account and ac
 ## 4. First-time Windows setup
 Open PowerShell in the folder where you want the repository. Copy these commands:
 ```powershell
-git clone --branch integration/total-testing-2 --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
+git clone --branch integration/puzzle-campaign-testing --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
 Set-Location Hackathon-project
 git rev-parse HEAD
 node --version
@@ -32,7 +32,7 @@ Compare the reported SHA with the owner-approved review PR; if instructed to pin
 Stop any running Vite server using Ctrl+C. In the existing repository:
 ```powershell
 git status
-git fetch origin integration/total-testing-2
+git fetch origin integration/puzzle-campaign-testing
 git switch --detach FETCH_HEAD
 git rev-parse HEAD
 npm.cmd ci
@@ -127,3 +127,13 @@ Master mute/volume, sound effects, ambient audio, reduced motion, default monito
 - Thirteen campaign-derived achievements and recognition notifications, original local sound effects, and persistent settings remain available. Sound honors mute/volume and requires a browser gesture; no external audio service.
 
 No API keys, external subscriptions, runtime AI providers or paid services are needed. All content and behavior are locally authored and deterministic. Assistant work is paused in training, practice, settings, the knowledge library and historical report review. Export a backup before switching builds or origins; preferences are separate from campaign backups.
+
+## Puzzle campaign redesign — integration preview, not a release
+
+Branch: `integration/puzzle-campaign-testing`. See [shared contracts](PUZZLE-CAMPAIGN-CONTRACT.md) and [proposed economy](PUZZLE-ECONOMY.md). This branch is for development verification, not a frozen teammate playtest. The ordinary New Game button still creates the established v3 save until all six real side puzzles and cross-developer UI/education changes are integrated and verified. Do not treat the preview as a complete thirteen-job game.
+
+- New rules use envelope v4 / rulesVersion 2 / economyVersion 3. Historical v1–v3 journals retain original prices, retries and assistant income. No forced migration. Back up existing saves and use a separate browser profile or origin for fresh verification. Foundation tests create an explicit v4 campaign; imported v4 development fixtures may reach an unavailable side-job dependency.
+- Begin with documentation, inspect the fictional environment, preserve legitimate services, remediate and verify before filing. One paid attempt per assignment. Seven requirement groups each grant at most one advancement credit; six groups have a proposed equivalent side assignment. An unsuccessful paid report cannot be retried for payment. Once all alternatives fail, repeatable unpaid recovery can close the missing credit; successful recovery cannot be farmed. Completed-job replay is disabled for v4; read-only career history remains.
+- Proposed economy: $1,000 opening balance, 15% failed paid report fee, $15/$25/$40 per accepted harmful transition by rank. Reading, inspection and verification do not incur harm fees; correction does not refund prior harm. Recovery settlement, hints and harm fees are zero. Bankruptcy remains terminal. Prices require combined playtesting.
+- Hired assistants in v4 perform scoped deterministic tasks, one completion per employee per attempt, without passive income. Assignment/completion are journal validated and stale requests cannot mutate current work. Current preview supports existing main-job task types; final RD5 and side-job adapters remain outstanding.
+- Run `npm.cmd ci`, `npm.cmd test` and `npm.cmd run build` on Windows; follow the existing local browser startup/preview commands above. On Linux use npm. No external service, key or terminal gameplay. Full thirteen-job browser acceptance, screenshot evidence, progressive knowledge and final dedicated career/achievement pages are pending. Do not distribute this branch as an accepted release.
