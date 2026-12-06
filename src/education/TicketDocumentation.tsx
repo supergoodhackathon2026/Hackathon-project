@@ -20,12 +20,12 @@ export function ClientRecordPanel({jobId,title,record,children}:{jobId:string;ti
  {children&&<details className="edu-ticket-evidence"><summary>Original records and evidence</summary>{children}</details>}
  </section>
 }
-export function TicketDocumentation({application,onClientRecords,showLibrary=true,context="investigate",checks}:{application?:string|null;onClientRecords?:()=>void;showLibrary?:boolean;context?:TicketGuidanceProps["context"];checks?:TicketGuidanceProps["checks"]}){
+export function TicketDocumentation({application,onClientRecords,showLibrary=true,context="investigate",checks,jobId,feedback}:{application?:string|null;onClientRecords?:()=>void;showLibrary?:boolean;context?:TicketGuidanceProps["context"];checks?:TicketGuidanceProps["checks"];jobId?:string;feedback?:TicketGuidanceProps["feedback"]}){
  const [library,setLibrary]=useState(false);
  const {preferences}=useEducation();
  const tools=application?toolMap[application]??[]:[];
  return <section className="edu-ticket-doc" aria-label="Ticket documentation">
- <TicketGuidance context={context} enabled={preferences.enabled} checks={checks}/>{onClientRecords&&<button type="button" onClick={onClientRecords}>Read client record</button>}
+ <TicketGuidance context={context} enabled={preferences.enabled} checks={checks} jobId={jobId} feedback={feedback}/>{onClientRecords&&<button type="button" onClick={onClientRecords}>Read client record</button>}
  {tools.length>0&&<details><summary>Documentation for this tool</summary>{tools.map(id=>{const t=introductions[id];return <section key={id}><h3>{t.title}</h3><p>{t.purpose} {t.information}</p><p><strong>Controls:</strong> {t.controls}</p><p><strong>Consequences:</strong> {t.consequences}</p></section>})}</details>}
  {showLibrary&&<><button type="button" aria-expanded={library} onClick={()=>setLibrary(v=>!v)}>{library?"Close reference":"Browse relevant documentation"}</button>{library&&<KnowledgeLibrary onClose={()=>setLibrary(false)}/>}</>}
  </section>
