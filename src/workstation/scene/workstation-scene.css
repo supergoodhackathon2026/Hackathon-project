@@ -315,3 +315,9 @@
 .ws-scene .ws-shelf::after{content:"";position:absolute;top:100%;left:12%;right:12%;height:7px;background:linear-gradient(90deg,#4c3c2c 0 6%,transparent 6% 94%,#4c3c2c 94%)}
 .ws-scene[data-expanded="true"] :is(.ws-computer,.ws-plant,.ws-lamp,.ws-reference-stack){display:none}
 @media(max-width:540px){.ws-scene{--hd-desk-back:90%;--hd-desk-contact:94%}}
+
+/* Wall projection uses the desk contact as its camera reference, rather
+   than treating the entire background down to the desk as a plaque rail. */
+.ws-scene{--hd-wall-visible-fraction:.85;--hd-wall-camera-top:calc((var(--hd-desk-contact) - var(--hd-wide-desk-fraction)*100%*var(--hd-seated-zoom))/var(--hd-wall-visible-fraction));--hd-wall-camera-height:calc(var(--hd-wide-wall-fraction)*100%*var(--hd-seated-zoom)/var(--hd-wall-visible-fraction))}
+.ws-scene .ws-wall-placements{left:calc((1 - var(--hd-seated-zoom))*50%);right:auto;top:var(--hd-wall-camera-top);bottom:auto;width:calc(var(--hd-seated-zoom)*100%);height:var(--hd-wall-camera-height)}
+.ws-scene .ws-shelf{top:calc(var(--hd-wall-camera-top) + var(--hd-wall-camera-height)*(1 - .07));bottom:auto}

@@ -21,3 +21,6 @@
 .ns-patch-actions{display:flex;flex-wrap:wrap;gap:.5rem}
 .ns-patch-console button:focus-visible{outline:2px solid #b8f4d8;outline-offset:2px}
 @media(max-width:680px){.ns-patch-layout{grid-template-columns:1fr}}
+
+/* Live monitor width is supplied by its host; standalone preview retains cap. */
+.live-monitor .ns-patch-console{width:100%;max-width:none;box-sizing:border-box}

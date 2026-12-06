@@ -218,3 +218,13 @@
 .ws-desktop .wsd-workspace .ir-vault{container-type:inline-size}
 @container(max-width:640px){.ws-desktop .wsd-workspace .ir-split{grid-template-columns:minmax(0,1fr)}.ws-desktop .wsd-workspace .ir-records{max-height:15rem}}
 @container(max-width:540px){.ws-desktop .wsd-layout{display:flex;flex-direction:column}.ws-desktop .wsd-context{padding:6px}.ws-desktop .wsd-checks .wsd-objectives{grid-template-columns:1fr}.ws-desktop .wsd-nav>.wsd-app{grid-column:1/-1}}
+
+/* Keep the launcher reachable while long records scroll in the live screen.
+   The mobile launcher stays in normal flow, never covers the content. */
+.live-monitor .wsd-nav{align-self:start;position:sticky;top:0;max-height:min(50vh,390px);overflow:auto;overscroll-behavior:contain}
+.ws-desktop .wsd-objective-jump{margin:0;min-width:0;white-space:normal;text-align:left;padding:5px 8px;line-height:1.3}
+.ws-desktop .wsd-objective-jump small{display:inline;color:#b6d9c5;font-size:inherit;font-weight:650}
+.ws-desktop :is(.wsd-workspace,.wsd-checks):focus-visible{outline:2px solid #94dcff;outline-offset:-2px}
+.ws-desktop .wsd-checks .wsd-back-to-tool{margin:0 0 6px;padding:5px 8px;font-size:.78rem}
+.ws-desktop .wsd-checks{scroll-margin-top:6px}
+@container(max-width:540px){.live-monitor .wsd-nav{position:static;max-height:none;align-self:stretch;overflow:visible}.ws-desktop .wsd-objective-jump{max-width:100%;font-size:.72rem}.ws-desktop .wsd-ticket-top{flex-wrap:wrap}}

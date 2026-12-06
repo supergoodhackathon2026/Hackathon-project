@@ -79,13 +79,14 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
       </div>
       {record && <article className="ir-detail" aria-label="Record details">
         <div className="ir-detail-heading"><span>Selected original record · {record.id}</span><strong role="status">{recordStatus(records,state,record.id)}</strong></div>
-        <RecordInspector record={record}/>
-        <p className="ir-integrity">Integrity: {integrity}. {integrity==="not preserved"?"Collect and preserve to retain a snapshot.":"Snapshot comparison; preserved records cannot be removed."}</p>
-        <div className="ir-controls">
+        <div className="ir-controls hd-evidence-actions">
           <button type="button" disabled={disabled||collected} onClick={()=>onAction({type:"collect",id:record.id})}>Collect evidence</button>
           <button type="button" disabled={disabled||!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"preserve",id:record.id})}>Preserve snapshot</button>
           <button type="button" disabled={disabled||!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"remove",id:record.id})}>Remove from collection</button>
         </div>
+        <RecordInspector record={record}/>
+        <p className="ir-integrity">Integrity: {integrity}. {integrity==="not preserved"?"Collect and preserve to retain a snapshot.":"Snapshot comparison; preserved records cannot be removed."}</p>
+
       </article>}
     </div>
   </section>;

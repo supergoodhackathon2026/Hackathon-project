@@ -19,6 +19,7 @@ export function Patching({config=job,initial=initialState(),onProgress,onComplet
    <ToolEducation tool="patching"/>
    <div className="ns-patch-summary" aria-label="Rollout progress"><span>Verified: <strong>{result.secured}/{result.total}</strong></span><span>Score: <strong>{result.score}</strong></span><span>{practice?"Rejected deployments: ":"Penalties: "}<strong>{s.mistakes}</strong></span></div>
    <fieldset disabled={s.submitted}><legend>Device management</legend>
+     <div className="ns-patch-actions">{!practice&&<button type="button" disabled={s.hints>=config.hints.length} onClick={()=>dispatch({type:'hint'})}>Hint ({config.hints[s.hints]?.cost??0} credits)</button>}<button type="button" onClick={()=>dispatch({type:'submit'})}>{practice?"File practice report":"Submit job"}</button></div>
      <div className="ns-patch-layout">
        <section className="ns-patch-fleet" aria-label="Device inventory">
          <h2>Device inventory</h2>
@@ -39,7 +40,7 @@ export function Patching({config=job,initial=initialState(),onProgress,onComplet
        </section>}
      </div>
      <section className="ns-patch-feedback" aria-label="Latest maintenance feedback"><h3>Latest operation</h3><p role="status">{practice?s.feedback.replace("Penalty recorded.","Practice score affected."):s.feedback}</p></section>
-     <div className="ns-patch-actions">{!practice&&<button type="button" disabled={s.hints>=config.hints.length} onClick={()=>dispatch({type:'hint'})}>Hint ({config.hints[s.hints]?.cost??0} credits)</button>}<button type="button" onClick={()=>dispatch({type:'submit'})}>{practice?"File practice report":"Submit job"}</button></div>
+
    </fieldset>
    {!practice&&config.hints.slice(0,s.hints).map((h,i)=><p key={i}>Hint {i+1}: {h.text}</p>)}
    {!practice&&<><p>Hint charges: {result.hintCost} credits</p>{s.submitted&&<p>Completed — reward {result.reward} credits before hint charges.</p>}</>}{practice&&s.submitted&&<p>Practice completed — no campaign payment.</p>}

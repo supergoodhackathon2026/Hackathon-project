@@ -70,7 +70,10 @@ export function WorkstationDesktop({
 }: WorkstationDesktopProps) {
   const lockPrefix=useId();
   const workspace=useRef<HTMLElement>(null);
-  useEffect(()=>{if(workspace.current){workspace.current.scrollTop=0;workspace.current.scrollLeft=0;}},[activeApplicationId]);
+  const objectivePanel=useRef<HTMLElement>(null);
+  const fromLauncher=useRef(false);
+  function reveal(target:HTMLElement|null){if(!target)return;target.focus({preventScroll:true});target.scrollIntoView({block:"start",inline:"nearest"});}
+  useEffect(()=>{if(workspace.current){workspace.current.scrollTop=0;workspace.current.scrollLeft=0;if(fromLauncher.current&&activeApplicationId!==null)reveal(workspace.current);}fromLauncher.current=false;},[activeApplicationId]);
   const active = availableApplication(applications, activeApplicationId);
   const achieved = job?.objectives.filter(objective => objective.verificationStatus ? objective.verificationStatus === 'verified' : objective.achieved).length ?? 0;
   const records = applications.filter(app=>app.title.toLowerCase()==="client records");
@@ -78,7 +81,7 @@ export function WorkstationDesktop({
   const finalTools = applications.filter(app=>!records.includes(app)&&!tools.includes(app));
   const concernCount=job?.objectives.filter(o=>o.verificationStatus==="attention"||o.verificationStatus==="invalidated").length??0;
   const direction=!active||records.includes(active)?"Read the ticket and client records before changing anything.":finalTools.includes(active)&&active.title==="Verify & file"?"Check the current configuration and review the results before filing.":"Inspect the available evidence; preserve legitimate services and verify your changes.";
-  const choose = (id: string | null) => requestDesktopApplication(applications, id, onApplicationChange);
+  const choose = (id: string | null) => {fromLauncher.current=id!==activeApplicationId;return requestDesktopApplication(applications, id, onApplicationChange);};
   return <div className="ws-desktop">
     <header className="wsd-header">
       <div><small>SECURITY OPERATIONS</small><strong>{active?.title ?? 'Workstation home'}</strong></div>
@@ -86,7 +89,7 @@ export function WorkstationDesktop({
         {job && <span className="wsd-job-status">{job.status === 'active' ? 'Job active' : job.status === 'result' ? 'Report ready' : 'Assignments available'}</span>}
       </div>
     </header>
-    {job&&<div className="wsd-ticket-top"><div><small>Current assignment</small><strong>{job.title}</strong></div><p className="wsd-count">{achieved} / {job.objectives.length} objectives verified{concernCount>0&&<span className="wsd-concern"> · {concernCount} need attention</span>}</p></div>}
+    {job&&<div className="wsd-ticket-top"><div><small>Current assignment</small><strong>{job.title}</strong></div><button type="button" className="wsd-count wsd-objective-jump" onClick={()=>reveal(objectivePanel.current)}>{achieved} / {job.objectives.length} objectives verified{concernCount>0&&<span className="wsd-concern"> · {concernCount} need attention</span>}<small> View checks</small></button></div>}
     {documentation&&<section className="wsd-documentation" aria-label="Documentation">{showGeneralDirection&&<p className="wsd-direction"><strong>Next step:</strong> {direction}</p>}{documentation}</section>}
     <div className="wsd-layout">
       <nav className="wsd-nav" aria-label="Workstation applications">
@@ -124,13 +127,13 @@ export function WorkstationDesktop({
           {!app.available && <small id={lockPrefix + '-lock-' + applications.indexOf(app)} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
         </div>)}</div>}
       </nav>
-      <section ref={workspace} className="wsd-workspace" aria-label="Active application">
+      <section ref={workspace} tabIndex={-1} className="wsd-workspace" aria-label="Active application">
         {active ? <><div className="wsd-app-heading"><h2>{active.title}</h2><p>{active.description}</p></div>{children}</>
           : <>{activeApplicationId !== null && <p role="status">The requested application is unavailable.</p>}{homeContent ?? <p>Select an available security application to begin.</p>}</>}
         {job?.status === 'result' && completion && <section className="wsd-panel" aria-label="Completion summary">{completion}</section>}
       </section>
       <aside className="wsd-context" aria-label="Job context">
-        {job && <section className="wsd-panel wsd-checks" aria-label="Objective checks"><h2>Objective checks ({achieved}/{job.objectives.length}){concernCount>0&&<span className="wsd-concern"> · attention required</span>}</h2>
+        {job && <section ref={objectivePanel} tabIndex={-1} className="wsd-panel wsd-checks" aria-label="Objective checks"><h2>Objective checks ({achieved}/{job.objectives.length}){concernCount>0&&<span className="wsd-concern"> · attention required</span>}</h2><button type="button" className="wsd-back-to-tool" onClick={()=>reveal(workspace.current)}>Back to active tool</button>
           {job.objectives.length > 0 && <progress aria-label="Verified objectives" value={achieved} max={job.objectives.length} />}
           <ul className="wsd-objectives">{job.objectives.map(objective => {
             const status=objective.verificationStatus;
