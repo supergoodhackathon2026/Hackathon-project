@@ -32,3 +32,45 @@ RD1 guidance: read client report and source records, inspect systems, compare ap
 
 ## Verification scope
 side-jobs.test.ts exercises the same runtime begin/perform/inspect/report methods used by the campaign. Isolated browser fixture mounts actual tool components and replays accepted operation journal; no paid campaign or progression integration claimed. Branch-only workflow uses temporary pinned Playwright 1.56.1 installation. RD7 must independently verify new-rules selection, equivalence credit, paid failure, recovery, penalties, assistant receipts, report navigation, reload, and seven legacy main jobs after integration. Do not integrate until exact-head verification passes.
+
+## Completion refinement — RD1, RD2, RD5 and RD7 coordination
+
+Browser failure 47600606299: actual account recovery selector was present, but nested label accessible text includes select options; exact label lookup timed out. Browser now selects the unique combobox by accessible name prefix, checks actual selected value, keeps real score/harm/recovery assertions, captures each failing case and proceeds to other cases before failing the suite. Earlier corrected exact checkpoint 3df1348e947623b098ab19ac000f291ac227e7e7 passed 259 tests, production build and all six actual tool browser paths (run 47601190491, artifact 15966758060). Later capability and report changes require their own exact-head evidence.
+
+### Knowledge mappings (RD2 PR #123)
+Reuse RD2's published article IDs, not a second unlock system:
+| Job | Article IDs (available by rank) |
+|---|---|
+| side-account-recovery | accounts, authentication, credentials, sessions, recovery, mfa, evidence |
+| side-basic-connectivity | ip, routing, segments, availability, verification, troubleshooting, evidence |
+| side-folder-permissions | authorization, permissions, least-privilege, service-identities, evidence, verification |
+| side-service-configuration | troubleshooting, compatibility, availability, processes, dependencies, evidence, verification |
+| side-network-outage | routing, network-dependencies, isolation, availability, recovery-planning |
+| side-app-dependency | processes, dependencies, service-identities, availability, verification |
+
+Use RD1's six transferable ticket steps (#121) and RD2's records, article stars and documentation (#123) in the final shell. SideJobTool's local general reference is an isolated fallback; don't show two competing documentation surfaces. Client records now explicitly name available tools and investigation sequence without selecting answers. No automatic configuration edits. All six IDs and evidence IDs are unchanged.
+
+### Exact assistant mapping (RD5 PR #125)
+Kit remains Intern-only; junior/senior descriptors now Dev-only. No capability policy expansion.
+| Job | Task ID | Capability | Accepted operation |
+|---|---|---|---|
+| side-account-recovery | collect-authorization | kit/dev | Evidence vault collect OR2 |
+| side-basic-connectivity | inspect-reception | kit/dev | Network map inspect-device reception |
+| side-basic-connectivity | collect-port-inventory | kit/dev | Evidence vault collect MP2 |
+| side-folder-permissions | collect-role-request | dev | Evidence vault collect BA1 |
+| side-folder-permissions | collect-review-agreement | dev | Evidence vault collect BA2 |
+| side-service-configuration | collect-maintenance | dev | Evidence vault collect JW1 |
+| side-network-outage | inspect-diagnostics | dev | Network map inspect-device diagnostics |
+| side-network-outage | collect-closeout | dev | Evidence vault collect RC2 |
+| side-app-dependency | collect-grants | dev | Evidence vault collect LM2 |
+| side-app-dependency | collect-retirement | dev | Evidence vault collect LM3 |
+
+RD7 supplies the authored opportunities to RD5's adaptRegisteredSupportingTasks(state, employeeId, opportunities) after registered-job and scope/capability checks. Require record/device not already collected/inspected; no player-supplied operation. Retain receipt and reservation validation. The tests exercise real operation acceptance, not the final RD7 receipt integration.
+
+### Reports and recovery
+SideJobReport additionally accepts optional history: {jobId, attempt, operations: readonly Operation[]}. Supply only the exact filed attempt's validated accepted operations in chronological order (including accepted assistant operations once, and final verify); never use live or another attempt's history. sideReportReview in report-history.ts compares original scenario checks to authoritative report objectives and replays history to corroborate recovered harmful transitions against the exact report. Missing, rejected or mismatched history produces an unavailable notice. Identical final reports can occur in distinct attempts, so caller must bind history to the exact paid/recovery receipt, not infer attempt from result equality. No financial computation. Use authoritative score, tier, settlement and hint history outside this component.
+
+Recovery uses ordinary begin(jobId, globally unique attempt) and fresh revision 0, starting configuration, empty evidence/inspection and no current verification. Six tests solve a fresh high-numbered attempt with ordinary accepted actions after prior verified and harmful transitions. Isolated browser tests also check a separate attempt starts with original score and no harm/verification. RD7 alone grants eligibility, credit, zero charges and receipt persistence. Do not reuse prior paid attempt's journal or report as recovery progress. Earlier initial-state network probe incorrectly denied reception traffic even if visitor access was broadly allowed; the physical/managed policy result now reflects that insecure route, while objective additionally requires the intended Office segment. No new job, shared UI, save, or economy implementation.
+
+### Acceptance boundary
+Exact-head CI is reported in PR #124, not assumed from earlier green checkpoints. Keep the 7 main jobs unchanged. RD7 must resolve the versioned registry and integration of runtime/scenarios/clientBriefings deltas against the newer foundation, mount the tools and verify the actual campaign (including recovery and assistant receipts) before owner acceptance.
