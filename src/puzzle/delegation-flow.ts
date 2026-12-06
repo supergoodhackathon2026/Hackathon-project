@@ -32,3 +32,22 @@ export async function executeDelegatedTask(action:DelegationAction,read:ReadDele
  if(!final||final.campaignId!==start.campaignId||!receiptMatches(assistantReceipt(final.state,action.employeeId),action,"completed"))return "changed";
  return "completed";
 }
+
+/** Static task labels describe recorded work, never infer a successful outcome from current state. */
+export const mainReceiptTitles:Readonly<Record<string,string>>={
+ "review-auth-inventory":"Review authentication inventory",
+ "rotate-exposed-credential":"Rotate exposed planner credential",
+ "review-network-boundary":"Review network boundary configuration",
+ "review-mail-grants":"Review mailbox and app scopes",
+ "review-evidence-index":"Review evidence inventory",
+ "review-transfer-receipts":"Review transfer-related evidence",
+ "review-service-policy":"Review configured service controls",
+ "review-patch-inventory":"Compare fleet versions",
+ "review-process-inventory":"Review process inventory",
+ "review-dependency-health":"Review effective dependency status",
+ "review-delivery-policy":"Review outbound configuration",
+ "correct-guest-segment":"Correct inspected wireless segment",
+ "revoke-retired-app":"Remove retired application grant",
+ "restore-exam-service":"Restore examination service",
+ "quarantine-outbound-items":"Quarantine pending outbound items",
+};
