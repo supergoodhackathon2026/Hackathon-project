@@ -38,7 +38,7 @@ try{
  await page.clock.runFor(6500);
  await page.waitForFunction(first=>Array.from(document.querySelectorAll(".ns-practice-metrics>div")).some(e=>e.querySelector("span")?.textContent==="Active campaign time"&&e.querySelector("strong")?.textContent!==first),first);
  await capture("02-active-time");
- await click("Exit practice");await click("Settings & saves");
+ await click("Exit history");await click("Settings & saves");
  const download=page.waitForEvent("download");await click("Export Save");const file=await download,backup=await readFile(await file.path(),"utf8");
  assert.ok(JSON.parse(backup).campaign.activeTimeMs>0);
  await click("Return to previous screen");await menu();await heading("Help Desk.");
