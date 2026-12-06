@@ -28,6 +28,10 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   const session=state.operations!, id=session.jobId, c=scenarios[id], job=findCampaignJob(id,state.rulesVersion)!,side=sideJobFor(id);
   const app=activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
+  const focusRecords=useRef(false);
+  function readClientRecords(){focusRecords.current=true;if(app!==null)open(null);else focusDesktopRecord();}
+  function focusDesktopRecord(){const section=document.getElementById("client-records");if(section){section.focus({preventScroll:true});section.scrollIntoView({block:"start"});focusRecords.current=false;}}
+  useEffect(()=>{if(app===null&&focusRecords.current)focusDesktopRecord();},[app]);
   const [pending,setPending]=useState(false);
   const operationLock=useRef(false),routeEpoch=useRef(0);
   useEffect(()=>{return ()=>{routeEpoch.current++;};},[app,id,state.attempt]);
@@ -86,7 +90,7 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   const apps=[...c.tools,"Client records","Verify & file",...(practice?[]:["Supervisor hints"])].map(title=>({id:title,title,available:true,description:title==="Verify & file"?(practice?"Check the configuration and file a practice report without campaign settlement.":"Verify for free. Unchanged successes stay visible; filing requires a current final check."):applicationDescriptions[title]}));
   return <KnowledgeProvider view={knowledgeFor(state.puzzle,id,inheritedKnowledge.developer?"developer":"campaign")}><WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:verification.map(o=>({id:o.id,title:o.title,achieved:o.status==="verified",verificationStatus:o.status}))}}
-    documentation={<TicketDocumentation application={app} jobId={id} onClientRecords={()=>{open(null);}} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>}
+    documentation={<TicketDocumentation application={app} jobId={id} onClientRecords={readClientRecords} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>}
     homeContent={<>{id==="nd-014"&&!practice&&interactiveTutorial&&<FirstJobGuide/>}{information}<button type="button" onClick={()=>open(c.tools[0])}>Launch tools</button></>}>
     <fieldset className="operation-controls" disabled={pending}>
     {side&&app&&side.tools.includes(app)&&<SideJobTool session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
