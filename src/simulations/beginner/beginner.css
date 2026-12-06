@@ -1,0 +1,9 @@
+.beginner-ticket-guide{min-width:0;overflow-wrap:anywhere;border:1px solid #536d7c;border-radius:5px;padding:8px 10px;background:#243843;color:#edf2f5;font-size:.86rem}
+.beginner-ticket-guide summary{cursor:pointer;font-weight:650}
+.beginner-ticket-guide summary:focus-visible{outline:2px solid #94dcff;outline-offset:3px}
+.beginner-ticket-guide p{margin:6px 0;line-height:1.4}
+.beginner-ticket-guide ol{padding-left:1.35em;margin:8px 0;font-size:.8rem;color:#c6d6de}
+.beginner-ticket-guide li{padding:2px 0}
+.beginner-ticket-guide li[aria-current="step"]{color:#f2d28b;font-weight:650}
+.beginner-guide-note,.beginner-check-count{font-size:.78rem;color:#bdcdd5}
+.beginner-receipt[data-feedback="disruption"],.beginner-receipt[data-feedback="rejected"],.beginner-receipt[data-feedback="verification-failed"]{color:#f7d19e}
