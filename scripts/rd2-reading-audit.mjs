@@ -33,44 +33,69 @@ try {
   const before=await saved(),id=(await state()).activeJobId;
   const desk=page.locator(".hd-client-information");await desk.waitFor();
   const observations=[];
-  const measure=()=>page.evaluate(()=>{const w=document.querySelector(".wsd-workspace"),d=document.querySelector(".hd-client-information");return {workspace:w?.clientWidth,record:d?.clientWidth,scroll:w?.scrollTop??0,pageScroll:scrollY,overflow:d.scrollWidth-d.clientWidth}});
+  const measure=()=>page.evaluate(()=>{const w=document.querySelector(".wsd-workspace"),d=document.querySelector(".hd-client-information"),surfaces=[];for(let el=d;el;el=el.parentElement)if(el.scrollHeight>el.clientHeight+1&&/(auto|scroll)/.test(getComputedStyle(el).overflowY))surfaces.push({name:el.className,top:Math.round(el.scrollTop),range:Math.round(el.scrollHeight-el.clientHeight)});return {workspace:w?.clientWidth,record:d?.clientWidth,surfaces,pageScroll:Math.round(scrollY),overflow:d.scrollWidth-d.clientWidth}});
+  assert.equal(await desk.locator(".hd-original-body:visible").count(),0,"new assignment starts collapsed");
+  if(["nd-014","personal-033","side-account-recovery"].includes(id))assert.equal(await desk.locator(".hd-owner-note:visible").count(),2);
+  if(id!=="patching-052")assert.equal(await page.getByRole("region",{name:"Objective checks",exact:true}).count(),1);
+  const rows=desk.locator(".hd-original h3 button"),count=await rows.count();
   for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
    await page.setViewportSize({width,height});await desk.getByRole("heading",{name:"Client Records",exact:true}).waitFor();await desk.getByRole("heading",{name:"Summary",exact:true}).waitFor();
-   await desk.getByRole("button",{name:"Expand All",exact:true}).click();
-   const rows=desk.locator(".hd-original h3 button"),n=await rows.count();assert.equal(await desk.locator(".hd-original-body:visible").count(),n);
-   await rows.last().scrollIntoViewIfNeeded();observations.push({width,height,expanded:n,...await measure()});
-   await page.screenshot({path:dir+"/reading-before-"+id+"-"+width+".png",animations:"disabled"});
+   await desk.getByRole("navigation",{name:"Jump to client information"}).getByRole("button",{name:"Original Records and Evidence",exact:true}).focus();await page.keyboard.press("Enter");
+   assert.equal(await page.locator("#original-records").evaluate(el=>el===document.activeElement),true);
+   await desk.getByRole("button",{name:"Expand All",exact:true}).click();assert.equal(await desk.locator(".hd-original-body:visible").count(),count);
+   await rows.last().scrollIntoViewIfNeeded();await rows.last().focus();const m=await measure();assert.equal(m.overflow,0);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));observations.push({width,height,expanded:count,...m});
+   await page.screenshot({path:dir+"/reading-after-"+id+"-"+width+".png",animations:"disabled"});
    await desk.getByRole("button",{name:"Collapse All",exact:true}).click();
   }
   await page.setViewportSize({width:1366,height:768});
   if(id!=="patching-052"){
-   await desk.getByRole("button",{name:"Expand All",exact:true}).click();await desk.locator(".hd-original h3 button").last().scrollIntoViewIfNeeded();
-   const beforeSwitch=await measure();
-   const other=await page.locator(".wsd-nav-group").first().locator(".wsd-app strong").first().innerText();
+   await desk.getByRole("button",{name:"Expand All",exact:true}).click();await rows.last().scrollIntoViewIfNeeded();await rows.last().focus();
+   const beforeSwitch=await measure(),other=await page.locator(".wsd-nav-group").first().locator(".wsd-app strong").first().innerText();
    await app(other);await app("Desktop");await desk.waitFor();
-   observations.push({sequence:"Expand All → last record → "+other+" → Desktop",beforeSwitch,afterSwitch:await measure(),expandedAfter:await desk.locator(".hd-original-body:visible").count()});
+   assert.equal(await desk.locator(".hd-original-body:visible").count(),count);
+   observations.push({sequence:"Expand All → last record → "+other+" → Desktop",beforeSwitch,afterSwitch:await measure(),expandedAfter:count});
+   await desk.getByRole("button",{name:"Return to "+other,exact:true}).click();await page.locator(".wsd-app-heading h2").filter({hasText:other}).waitFor();
+   await app("Desktop");await desk.waitFor();assert.equal(await desk.locator(".hd-original-body:visible").count(),count);
+   await desk.getByRole("button",{name:"Collapse All",exact:true}).click();
+  }else{
+   await click("Go to device management");assert.equal(await page.locator("#patch-device-management").evaluate(el=>el===document.activeElement),true);
   }
   await click("Browse relevant documentation");
   const lib=page.getByRole("region",{name:"Cybersecurity knowledge library"});
-  const query=lib.getByRole("searchbox",{name:"Search concepts"});await lib.getByRole("checkbox",{name:"Relevant reading only"}).uncheck();await query.fill("authentication");await lib.locator(".edu-concept-group button").first().click();
+  const query=lib.getByRole("searchbox",{name:"Search concepts"});assert.equal(await query.inputValue(),"");
+  assert.ok(await lib.locator(".edu-star").count()>=3);
+  await lib.getByRole("checkbox",{name:"Relevant reading only"}).uncheck();await query.fill("authentication");await lib.locator(".edu-concept-group button").first().click();
   await lib.getByRole("button",{name:"Return to tool",exact:true}).click();await click("Browse relevant documentation");
-  observations.push({sequence:"Search authentication → select concept → Return to tool → reopen",queryAfter:await query.inputValue(),selectedAfter:await lib.locator(".edu-concept-group button[aria-pressed=true]").count()});
+  assert.equal(await query.inputValue(),"authentication");assert.equal(await lib.locator(".edu-concept-group button[aria-pressed=true]").count(),1);
+  observations.push({sequence:"Search authentication → select concept → Return to tool → reopen",queryAfter:await query.inputValue(),selectedAfter:1});
   await lib.getByRole("button",{name:"Return to tool",exact:true}).click();
+  const inbox=page.locator(".wc-shell");if(await inbox.count()===1){await inbox.locator(":scope > summary").click();const list=inbox.locator(".wc-list button");if(await list.count()){await list.first().click();await inbox.getByRole("region",{name:"Selected message"}).or(inbox.locator(".wc-message")).first().waitFor();}await inbox.locator(":scope > summary").click();observations.push({sequence:"Open Workplace inbox → read message → close",messages:await list.count()});}
   assert.deepEqual(progress(await saved()),progress(before));
-  console.log("READING BASELINE "+id+" "+JSON.stringify(observations));
+  console.log("READING AFTER "+id+" "+JSON.stringify(observations));
  }
- async function incident(id){const campus=id==="university-061";if(campus){await app("Network map");await click("Inspect Lab administration console")}const ids=campus?["U03","U06","U08"]:["I3","D2"];for(const evidence of ids)await record(evidence);await app("Response console");for(const evidence of ids)await click("Append "+evidence);const region=page.getByRole("region",{name:"Incident containment"});const endpoint=campus?"Lab administration console":"Remote export workstation";if(!campus)await region.locator(".ir-records button").filter({hasText:endpoint}).click();await change(endpoint,"Isolated");const session=campus?"Session C-77":"Session HV-29";await region.locator(".ir-records button").filter({hasText:session}).click();await change(session,"Revoked");if(campus){await change("Research share → external transfer","Deny");await change("Exam platform service","Running")}}
+ async function networkContext(id,deviceName){
+  await app("Network map");await click("Device list");await click("Inspect "+deviceName);
+  const map=page.locator(".ns-topology"),first=map.locator(".ns-traffic-buttons button").first();
+  const journal=progress(await saved());await first.click();const selected=await first.innerText();
+  await app("Desktop");await app("Network map");
+  assert.equal(await map.getByRole("button",{name:"Device list",exact:true}).getAttribute("aria-pressed"),"true");
+  assert.equal(await map.getByRole("button",{name:"Inspect "+deviceName,exact:true}).getAttribute("aria-pressed"),"true");
+  assert.equal(await map.locator(".ns-traffic-buttons button[aria-pressed=true]").innerText(),selected);
+  assert.deepEqual(progress(await saved()),journal);
+  console.log("NETWORK CONTEXT "+id+" retained inventory, selected device and diagnostic route after two navigation transitions");
+ }
+ async function incident(id){const campus=id==="university-061";if(campus){await networkContext(id,"Lab administration console")}const ids=campus?["U03","U06","U08"]:["I3","D2"];for(const evidence of ids)await record(evidence);await app("Response console");for(const evidence of ids)await click("Append "+evidence);const region=page.getByRole("region",{name:"Incident containment"});const endpoint=campus?"Lab administration console":"Remote export workstation";if(!campus)await region.locator(".ir-records button").filter({hasText:endpoint}).click();await change(endpoint,"Isolated");const session=campus?"Session C-77":"Session HV-29";await region.locator(".ir-records button").filter({hasText:session}).click();await change(session,"Revoked");if(campus){await change("Research share → external transfer","Deny");await change("Exam platform service","Running")}}
  async function solveSide(id){
   if(id==="side-account-recovery"){
    await record("OR2");await app("Identity desk");await click("Inspect event OA1");await click("Inspect linked account");await click("Enable account");await click("Recovery");await change("Recovery channel","verified");await click("Sessions");await page.locator('[data-session-id="clerk-terminal"]').getByRole("button",{name:/Restore/}).click();
   }else if(id==="side-basic-connectivity"){
-   if(version===1){await device("Reception workstation","R7");await record("MP2");await configure("Reception access port","Office");}else{await device("Label workstation","L4 access link");await record("MV22");await configure("L4 administrative link","Enabled");}
+   await networkContext(id,version===1?"Reception workstation":"Label workstation");if(version===1){await device("Reception workstation","R7");await record("MP2");await configure("Reception access port","Office");}else{await device("Label workstation","L4 access link");await record("MV22");await configure("L4 administrative link","Enabled");}
   }else if(id==="side-folder-permissions"){
    await record("BA1");await record("BA2");await configure("Designers · project drawings","Edit");await change("External reviewer · project drawings","Read");
   }else if(id==="side-service-configuration"){
    await record("JW1");await process("Order database","Restore");await configure("Order intake queue","Accepting");
   }else if(id==="side-network-outage"){
-   if(version===1){await device("Diagnostics console","Diagnostics uplink");await record("RC2");await record("RC3");await configure("Diagnostics → archive","Allow");await change("Archive service","Running");}else{await app("Network map");await click("Device list");await click("Inspect Primary circuit router");await click("Inspect Reserve circuit router");await page.getByLabel("Network inspector").getByRole("button",{name:/^Reserve circuit ·/}).click();await record("RV21");await record("RV23");await configure("Remote outbound route","Reserve");await change("Gateway return route","Reserve");}
+   await networkContext(id,version===1?"Diagnostics console":"Primary circuit router");if(version===1){await device("Diagnostics console","Diagnostics uplink");await record("RC2");await record("RC3");await configure("Diagnostics → archive","Allow");await change("Archive service","Running");}else{await app("Network map");await click("Device list");await click("Inspect Primary circuit router");await click("Inspect Reserve circuit router");await page.getByLabel("Network inspector").getByRole("button",{name:/^Reserve circuit ·/}).click();await record("RV21");await record("RV23");await configure("Remote outbound route","Reserve");await change("Gateway return route","Reserve");}
   }else{
    if(version===1){await record("LM2");await record("LM3");await process("Retired public export","Suspend");await configure("Retired export permission","Denied");await change("Catalogue service identity","Catalogue read");await change("Archive synchronization identity","Archive write");await process("Credential broker","Restore");}else{await record("LV22");await process("Image index","Restore");await configure("Condition report identity","Reports write");}
   }
@@ -78,7 +103,7 @@ try {
  }
  async function solveMain(id){
    if(id==="nd-014"){await app("Identity desk");await click("Accounts");await click("Reset credentials");await click("Recovery");await change("Recovery channel","backup");await click("Sessions");await click("Revoke · Tablet browser");await capture("identity");}
-   else if(id==="network-021"){await app("Network map");await click("Inspect Guest access point");await app("Firewall console");await change("Guest access port","Guest VLAN");await change("Guest → inventory","Deny")}
+   else if(id==="network-021"){await networkContext(id,"Guest access point");await app("Firewall console");await page.locator(".nwa-table button").first().click();await click("Inspect diagnostic route");const selected=page.locator(".nwa-probe[aria-pressed=true]");await selected.waitFor();await change("Guest access port","Guest VLAN");await change("Guest → inventory","Deny");assert.equal(await selected.count(),1);await app("Network map");await app("Firewall console");assert.equal(await selected.count(),1);await page.getByRole("region",{name:"Connectivity test result"}).or(page.getByRole("article",{name:"Connectivity test result"})).first().waitFor();console.log("NETWORK CONTEXT "+id+" retained firewall rule and recomputed diagnostic after accepted edits and navigation");}
    else if(id==="personal-033"){await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await change("Recovery channel","backup");await app("Application grants");await change("Mailbox authentication","Passkey");await change("DocSort Demo","Revoked")}
    else if(id==="breach-047"||id==="university-061")await incident(id);
    else if(id==="patching-052"){await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security")}
