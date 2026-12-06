@@ -1,6 +1,6 @@
 import {useId,useState,type ReactNode} from "react";
 import {clientRecordFor,type ClientRecord} from "./clientRecords";
-import {changeExpansion,expandedFor,type RecordExpansion,type ExpansionAction,type OriginalRecord,type OwnerNote} from "./desktopInformation";
+import {changeExpansion,expandedFor,type RecordExpansion,type ExpansionAction,type OriginalRecord,type OwnerNote} from "./desktop-records";
 import "./desktop-information.css";
 export type DesktopInformationProps={
  jobId:string;title?:string;record?:ClientRecord;scenarioVersion?:1|2;records:readonly OriginalRecord[];ownerNotes?:readonly OwnerNote[];
