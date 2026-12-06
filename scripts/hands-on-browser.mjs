@@ -215,7 +215,11 @@ try{
    for(const id of ids){const title=data.records.find(r=>r.id===id).title;await page.locator(".ir-records button").filter({hasText:title}).click();await click("Collect evidence");await click("Preserve snapshot");}
    await app("Response console");
    const chronology=".ir-chronology > li",order=()=>page.locator(chronology).evaluateAll(rows=>rows.map(row=>row.getAttribute("data-record-id")));
-   const waitOrder=expected=>page.waitForFunction(expected=>JSON.stringify(Array.from(document.querySelectorAll(".ir-chronology > li")).map(row=>row.getAttribute("data-record-id")))===JSON.stringify(expected),expected);
+   const waitOrder=expected=>page.waitForFunction(expected=>{
+     const controls=document.querySelector(".operation-controls");
+     const timeline=controls?.querySelector(".ir-chronology");
+     return !!timeline&&!controls.matches(":disabled")&&JSON.stringify(Array.from(timeline.children).map(row=>row.getAttribute("data-record-id")))===JSON.stringify(expected);
+   },expected);
    const reversed=[...ids].reverse(),appended=[];
    for(const id of reversed){await click("Append "+id);appended.push(id);await waitOrder([...appended]);}
    assert.deepEqual(await order(),reversed);
@@ -225,8 +229,15 @@ try{
      let rows=await order(),index=rows.indexOf(ids[target]);assert.ok(index>=target);
      while(index>target){
        const next=[...rows];[next[index-1],next[index]]=[next[index],next[index-1]];
-       const move=btn("Move "+ids[target]+" earlier");
-       await move.focus();await page.keyboard.press("Enter");
+       // Each reorder can commit several operations and temporarily remove/reappend rows.
+       // Wait for the actual current row and an unlocked controller, not a transient DOM order.
+       await waitOrder(rows);
+       const row=page.locator(chronology).filter({has:page.getByRole("button",{name:"Move "+ids[target]+" earlier",exact:true,includeHidden:true})});
+       await row.scrollIntoViewIfNeeded();
+       const move=row.getByRole("button",{name:"Move "+ids[target]+" earlier",exact:true});
+       await visible(move);assert.equal(await move.isEnabled(),true);
+       await move.focus();assert.equal(await move.evaluate(el=>document.activeElement===el),true);
+       await page.keyboard.press("Enter");
        await waitOrder(next);await visible(page.getByText("Timeline reordered. Run current verification before filing.",{exact:true}));
        rows=next;index--;
      }
