@@ -73,7 +73,7 @@ export function GuidedTesting({enabled,onEnabled,app,started,tasks}:Props){
   observer.observe(root,{childList:true,subtree:true,attributes:true,attributeFilter:["aria-pressed","aria-expanded","aria-current","disabled","hidden","open","aria-label"]});
   root.addEventListener("click",click);root.addEventListener("change",queue);
   return()=>{observer.disconnect();root.removeEventListener("click",click);root.removeEventListener("change",queue);cancelAnimationFrame(frame);clear();};
- },[enabled,app,reading,task?.kind,task?.key,task?.value,task?.action,task?.account,task?.view]);
+ },[enabled,app,reading,task?.app,task?.kind,task?.key,task?.value,task?.action,task?.account,task?.view,task?.label]);
  return <section ref={panel} className="rd8-guided" aria-label="Guided Testing">
   <label><input type="checkbox" checked={enabled} onChange={e=>onEnabled(e.target.checked)}/> Guided Testing (Developer Mode only)</label>
   {enabled&&<><p role="status" aria-live="polite" data-next-task={reading?"read-record":task?.key??""} data-next-control={targetKey} data-next-value={task?.value??""} data-next-account={task?.account??""}><strong>Next useful action:</strong> {description}{!hasTarget?" Open the relevant tool or clear filters to locate the control.":""}</p>

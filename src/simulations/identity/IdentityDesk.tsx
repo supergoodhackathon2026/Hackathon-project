@@ -13,7 +13,7 @@ export type IdentityDeskProps = {
   onAction: (action: IdentityAction) => void | Promise<boolean>;
   /** Optional current mailbox authentication from the authoritative operations setting. */
   authenticationLabel?: string;
-  feedback?: string; disabled?: boolean;
+  feedback?: string; disabled?: boolean; interactionMemory?:IdentityInteractionMemory;
   /** Optional practice-only observation and guidance. No operation is dispatched by inspection. */
   onInspection?: (event:IdentityInspection)=>void;
   cues?: readonly IdentityCue[];
@@ -22,18 +22,27 @@ export type IdentityDeskProps = {
 };
 const views = ["Authentication logs","Accounts","Sessions","Recovery","Security settings"] as const;
 type View = typeof views[number];
+/** Ephemeral presentation context scoped by the parent to job/attempt/scenario. */
+export type IdentityInteraction={view:View;filters:LogFilters;account:string;event:string|null;session:string|null;notes:Record<string,boolean>;contextOpen:boolean;scroll:number};
+export type IdentityInteractionMemory={current:IdentityInteraction|null};
 const method=(m:string)=>m==="off"?"Password only":m==="passkey"?"Passkey":"Authenticator";
 
-export function IdentityDesk({config,state,onAction,feedback,disabled=false,authenticationLabel,onInspection,cues,practice=false}:IdentityDeskProps) {
-  const [view,setView]=useState<View>("Authentication logs");
-  const [filters,setFilters]=useState<LogFilters>(defaultLogFilters);
-  const [selected,setSelected]=useState(config.accounts[0]?.id ?? "");
-  const [eventId,setEventId]=useState<string|null>(null);
-  const [sessionId,setSessionId]=useState<string|null>(null);
+export function IdentityDesk({config,state,onAction,feedback,disabled=false,authenticationLabel,onInspection,cues,practice=false,interactionMemory}:IdentityDeskProps) {
+  const remembered=interactionMemory?.current;
+  const [view,setView]=useState<View>(remembered?.view??"Authentication logs");
+  const [filters,setFilters]=useState<LogFilters>(remembered?.filters??defaultLogFilters);
+  const [selected,setSelected]=useState(config.accounts.some(a=>a.id===remembered?.account)?remembered!.account:config.accounts[0]?.id??"");
+  const [eventId,setEventId]=useState<string|null>(config.logs.some(l=>l.id===remembered?.event)?remembered!.event:null);
+  const [sessionId,setSessionId]=useState<string|null>(config.sessions.some(s=>s.id===remembered?.session&&s.accountId===remembered?.account)?remembered!.session:null);
+  const [notes,setNotes]=useState<Record<string,boolean>>(remembered?.notes??{});
+  const [contextOpen,setContextOpen]=useState(remembered?.contextOpen??false);
+  const scroll=useRef(remembered?.scroll??0);
   const [receipt,setReceipt]=useState<ReturnType<typeof prepareIdentityAction>|null>(null);
   const [focusTarget,setFocusTarget]=useState<"event"|"session"|"account"|null>(null);
   const root=useRef<HTMLElement>(null);
   const eventRef=useRef<HTMLElement>(null),sessionRef=useRef<HTMLElement>(null),accountRef=useRef<HTMLElement>(null);
+  useEffect(()=>{if(interactionMemory)interactionMemory.current={view,filters,account:selected,event:eventId,session:sessionId,notes,contextOpen,scroll:scroll.current};},[interactionMemory,view,filters,selected,eventId,sessionId,notes,contextOpen]);
+  useEffect(()=>{if(!interactionMemory)return;const workspace=root.current?.closest<HTMLElement>(".wsd-workspace");if(!workspace)return;const initial=scroll.current;const frame=requestAnimationFrame(()=>{workspace.scrollTop=Math.min(initial,Math.max(0,workspace.scrollHeight-workspace.clientHeight));});const remember=()=>{scroll.current=workspace.scrollTop;if(interactionMemory.current)interactionMemory.current.scroll=scroll.current;};workspace.addEventListener("scroll",remember,{passive:true});return()=>{cancelAnimationFrame(frame);workspace.removeEventListener("scroll",remember);};},[interactionMemory]);
   useEffect(()=>{if(focusTarget){const ref=focusTarget==="event"?eventRef:focusTarget==="session"?sessionRef:accountRef;ref.current?.focus();setFocusTarget(null);}},[focusTarget,view,eventId,sessionId,selected]);
   const account=state.accounts.find(a=>a.id===selected) ?? state.accounts[0];
   const definition=config.accounts.find(a=>a.id===account?.id);
@@ -66,11 +75,11 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
   function guide(target:string){const cue=activeCues?.find(c=>c.target===target);return cue?{"data-practice-cue":target,title:cue.text}:{};}
   function tip(target:string){const cue=activeCues?.find(c=>c.target===target);return cue?<small className="practice-control-tip">{cue.text}</small>:null;}
   const deviceOptions=[...new Set(config.logs.map(l=>l.device))].sort();
-  function choose(id:string,target:View,session:string|null=null) {setSelected(id);setSessionId(session);setView(target);setReceipt(null);setFocusTarget(target==="Sessions"?"session":"account");if(session&&target==="Sessions")onInspection?.({type:"inspectSession",id:session});}
+  function choose(id:string,target:View,session:string|null=null) {setSelected(id);setSessionId(old=>session??(id===selected?old:null));setView(target);setReceipt(null);setFocusTarget(target==="Sessions"?"session":"account");if(session&&target==="Sessions")onInspection?.({type:"inspectSession",id:session});}
   const accountSessions=sessionSummary(config,state,account?.id);
   const logSessions=sessionSummary(config,state,filters.account==="all"?undefined:filters.account);
   const authentication=config.id==="personal-033"&&account?.id==="owner"?(authenticationLabel??"See Application grants"):method(account?.mfa??"off");
-  function changeFilter<K extends keyof LogFilters>(key:K,value:LogFilters[K]) {setFilters(old=>({...old,[key]:value}));setEventId(null);}
+  function changeFilter<K extends keyof LogFilters>(key:K,value:LogFilters[K]) {const next={...filters,[key]:value};setFilters(next);if(eventId&&!filterAuthenticationLogs(config,next).some(l=>l.id===eventId))setEventId(null);}
   function dispatch(action:IdentityAction) {
     if(disabled)return;
     const next=prepareIdentityAction(config,state,action);
@@ -81,7 +90,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
   }
   return <section ref={root} className="identity-desk" aria-label="Identity administration">
     <header><p className="identity-kicker">Identity administration · simulation</p><h2>{config.title}</h2>
-      <details><summary>Assignment context</summary><p>{config.briefing}</p></details></header>
+      <details open={contextOpen} onToggle={e=>setContextOpen(e.currentTarget.open)}><summary>Assignment context</summary><p>{config.briefing}</p></details></header>
     <nav aria-label="Identity tools" className="identity-nav">
       {views.map(item=><button key={item} type="button" data-guide-key={"identity-view:"+item} {...guide("view:"+item)} aria-pressed={view===item} onClick={()=>{setView(item);setReceipt(null);}}>{item}</button>)}
     </nav>
@@ -134,7 +143,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
       </select></label>{tip("account-select")}</div>
       {account&&definition&&<section ref={accountRef} tabIndex={-1} className="identity-panel" aria-label={"Selected account "+definition.label}>
         <h3>{definition.label}</h3><p className="identity-muted">{definition.role} · Account {account.id}</p>
-        <details open><summary>Account owner notes</summary><p className="identity-explanation">{definition.notes}</p></details>
+        <details open={notes[account.id]??true} onToggle={e=>{const expanded=e.currentTarget.open;setNotes(old=>old[account.id]===expanded?old:{...old,[account.id]:expanded});}}><summary>Account owner notes</summary><p className="identity-explanation">{definition.notes}</p></details>
         {view==="Accounts"&&<>
           <dl className="identity-facts"><div><dt>Account access</dt><dd>{account.enabled?"Enabled":"Disabled"}</dd></div>
             <div><dt>Credential status</dt><dd>{account.credentialExposed?"Exposure reported":"No unresolved exposure"}</dd></div>
@@ -145,7 +154,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
           <div className="identity-controls">
             <button type="button" data-guide-key={"identity:toggle:"+account.id} {...guide("account-toggle:"+account.id)} disabled={disabled} onClick={()=>dispatch({type:"setAccountEnabled",accountId:account.id,enabled:!account.enabled})}>{account.enabled?"Disable account":"Enable account"}</button>{tip("account-toggle:"+account.id)}
             <button type="button" data-guide-key={"identity:reset:"+account.id} {...guide("credential-reset:"+account.id)} disabled={disabled} onClick={()=>dispatch({type:"resetCredentials",accountId:account.id})}>Reset credentials</button>{tip("credential-reset:"+account.id)}
-            <button type="button" onClick={()=>setView("Sessions")}>Manage sessions</button>
+            <button type="button" onClick={()=>setView("Sessions")}>Manage sessions</button><button type="button" onClick={()=>setView("Recovery")}>Review recovery</button>
           </div>
           <IdentityHelp topics={["rotation","revocation"]}/>
         </>}

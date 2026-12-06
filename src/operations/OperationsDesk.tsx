@@ -4,7 +4,7 @@ import {findCampaignJob} from "../jobs";
 import {useState,useRef,useEffect} from "react";
 import type {State,Action} from "../game";
 import {money,findJob} from "../game";
-import {IdentityDesk} from "../simulations/identity/IdentityDesk";
+import {IdentityDesk,type IdentityInteraction} from "../simulations/identity/IdentityDesk";
 import {FirstJobGuide,ApplicationAccessPanel} from "../simulations/identity/IdentityExperience";
 import {EvidenceWorkstation,IncidentTimeline,IncidentContainment,IncidentSummary,planTimelineReorder} from "../simulations/incident-response";
 import {NetworkTopologyView} from "../simulations/network/NetworkTopologyView";
@@ -31,6 +31,7 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   const app=activeApplicationId==="Client records"?null:activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
   const [localGuided,setLocalGuided]=useState(true);
+  const identityInteraction=useRef<IdentityInteraction|null>(null);
   const focusRecords=useRef(false);
   function readClientRecords(){focusRecords.current=true;if(app!==null)open(null);else focusDesktopRecord();}
   function focusDesktopRecord(){const section=document.getElementById("client-records");if(section){section.focus({preventScroll:true});section.scrollIntoView({block:"start"});focusRecords.current=false;}}
@@ -96,9 +97,9 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
     documentation={<><TicketDocumentation application={app} jobId={id} scenarioVersion={version} onClientRecords={readClientRecords} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>{state.mode==="developer"&&!practice&&<GuidedTesting enabled={onGuidedTestingChange?guidedTesting:localGuided} onEnabled={onGuidedTestingChange??setLocalGuided} app={app} started={session.revision>0} tasks={visited=>operationTasks(state.mode,session,visited)}/>}</>}
     homeContent={<><div className="hd-desktop-actions">{id==="nd-014"&&!practice&&interactiveTutorial&&state.mode!=="developer"?<FirstJobGuide extraAction={<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}/>:<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}</div>{information}</>}>
     <fieldset className="operation-controls" disabled={pending}>
-    {side&&app&&side.tools.includes(app)&&<SideJobTool session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
+    {side&&app&&side.tools.includes(app)&&<SideJobTool identityInteraction={identityInteraction} session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
     {!side&&<>
-    {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id,version)} state={s.identity} feedback={s.message} onAction={action=>edit({tool:"Identity desk",action})}/>}
+    {app==="Identity desk"&&s.identity&&<IdentityDesk interactionMemory={identityInteraction} config={identityConfig(id,version)} state={s.identity} feedback={s.message} onAction={action=>edit({tool:"Identity desk",action})}/>}
     {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
     {app==="Network map"&&networkId&&map&&<NetworkTopologyView topology={map} state={s.network}
       traffic={probesFor(networkId,map,s.settings)}
