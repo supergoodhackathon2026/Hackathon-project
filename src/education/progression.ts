@@ -4,9 +4,9 @@ import {articles,searchArticles,articleById,type Category} from "./content";
 export const levels=["Fundamentals","Intermediate IT and cybersecurity","Advanced operations"] as const;
 export type Level=1|2|3;
 const catalogue={
- 1:["working-ticket","client-records","accounts","authentication","authorization","sessions","credentials","recovery","mfa","device-recognition","reading-logs","least-privilege","ip","segments","vlan","firewall","rules","routing","availability","risk","confidentiality","verification"],
- 2:["permissions","evidence","chronology","integrity","exfiltration","containment","isolation","vulnerability","patching","versions","compatibility","incident-recovery","defense-in-depth","troubleshooting"],
- 3:["processes","dependencies","service-identities","approval","queue","human-oversight","network-dependencies","recovery-planning"]
+ 1:["working-ticket","client-records","accounts","authentication","authorization","sessions","credentials","recovery","mfa","device-recognition","reading-logs","least-privilege","ip","segments","vlan","firewall","rules","routing","availability","risk","confidentiality","verification","evidence","integrity","troubleshooting"],
+ 2:["permissions","chronology","exfiltration","containment","isolation","vulnerability","patching","versions","compatibility","incident-recovery","defense-in-depth","processes","dependencies","service-identities"],
+ 3:["approval","queue","human-oversight","network-dependencies","recovery-planning"]
 } as const;
 export function articleLevel(id:string):Level|undefined{
  for(const l of [1,2,3] as const)if((catalogue[l] as readonly string[]).includes(id))return l;
@@ -20,10 +20,10 @@ export const relevance:Readonly<Record<string,readonly string[]>>={
  "patching-052":["vulnerability","patching","versions","compatibility","verification"],
  "university-061":["routing","network-dependencies","isolation","firewall","evidence","containment","availability","incident-recovery"],
  "ai-073":["processes","dependencies","service-identities","permissions","approval","queue","human-oversight"],
- "side-account-recovery":["accounts","authentication","credentials","sessions","recovery","mfa"],
- "side-basic-connectivity":["ip","routing","segments","availability","verification"],
- "side-folder-permissions":["authorization","permissions","least-privilege","verification"],
- "side-service-configuration":["troubleshooting","compatibility","availability","verification"],
+ "side-account-recovery":["accounts","authentication","credentials","sessions","recovery","mfa","evidence"],
+ "side-basic-connectivity":["ip","routing","segments","availability","verification","troubleshooting","evidence"],
+ "side-folder-permissions":["authorization","permissions","least-privilege","service-identities","evidence","verification"],
+ "side-service-configuration":["troubleshooting","compatibility","availability","processes","dependencies","evidence","verification"],
  "side-network-outage":["routing","network-dependencies","isolation","availability","recovery-planning"],
  "side-app-dependency":["processes","dependencies","service-identities","availability","verification"]
 };
