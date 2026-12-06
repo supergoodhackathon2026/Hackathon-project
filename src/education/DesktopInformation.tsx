@@ -1,4 +1,5 @@
-import {useId,useState,type ReactNode} from "react";
+import {useId,type ReactNode} from "react";
+import {useReadingState} from "./reading-session";
 import {clientRecordFor,type ClientRecord} from "./clientRecords";
 import {changeExpansion,expandedFor,type RecordExpansion,type ExpansionAction,type OriginalRecord,type OwnerNote} from "./desktop-records";
 import "./desktop-information.css";
@@ -10,16 +11,18 @@ export type DesktopInformationProps={
 /** No operation or dispatch prop: reading cannot collect evidence, verify or award credit. */
 export function DesktopInformation({jobId,title,record,scenarioVersion=1,records,ownerNotes=[],scope,expansion,onExpansionChange,children}:DesktopInformationProps){
  const data=record??clientRecordFor(jobId,{},scenarioVersion);
- const [local,setLocal]=useState<RecordExpansion>({scope,ids:[]});
+ const [local,setLocal]=useReadingState<RecordExpansion>("desktop-expansion/"+scope,{scope,ids:[]});
  const state=expansion??local,openIds=expandedFor(state,scope,records);
  const required=ownerNotes.filter(n=>n.required),optional=ownerNotes.filter(n=>!n.required);
  const listId=useId();
+ function jumpTo(id:string){const target=document.getElementById(id);target?.focus({preventScroll:true});target?.scrollIntoView({block:"start"});}
  const change=(action:ExpansionAction)=>{
   const next=changeExpansion(state,scope,records,action);
   if(expansion===undefined)setLocal(next);
   onExpansionChange?.(next);
  };
  return <div className="hd-client-information" data-job={jobId}>
+  <nav className="hd-reading-nav" aria-label="Jump to client information"><button type="button" onClick={()=>jumpTo("client-records")}>Client Records</button><button type="button" onClick={()=>jumpTo("client-summary")}>Summary</button><button type="button" onClick={()=>jumpTo("original-records")}>Original Records and Evidence</button></nav>
   <section id="client-records" tabIndex={-1} aria-labelledby="client-records-heading">
    <header><small>CLIENT RECORD / {jobId.toUpperCase()}</small><h2 id="client-records-heading">Client Records</h2>{title&&<p>{title}</p>}</header>
    {data?<><h3>Reported problem</h3><p>{data.problem}</p><h3>Client background</h3><p>{data.background}</p>
@@ -27,7 +30,7 @@ export function DesktopInformation({jobId,title,record,scenarioVersion=1,records
    <h3>Relevant observations</h3><ul>{data.observations.map(t=><li key={t}>{t}</li>)}</ul></>:<p>Client record not yet supplied for this assignment. Refer to the authorized briefing.</p>}
    {ownerNotes.length>0&&<section aria-label="Account owner notes"><h3>Account owner notes</h3>{required.map(n=><div key={n.id} className="hd-owner-note"><strong>{n.label}</strong><p>{n.text}</p></div>)}{optional.length>0&&<details><summary>Additional owner notes</summary>{optional.map(n=><div key={n.id}><strong>{n.label}</strong><p>{n.text}</p></div>)}</details>}</section>}
   </section>
-  <section aria-labelledby="client-summary-heading"><h2 id="client-summary-heading">Summary</h2>
+  <section id="client-summary" tabIndex={-1} aria-labelledby="client-summary-heading"><h2 id="client-summary-heading">Summary</h2>
    {data&&<><h3>General assignment goal</h3><p>{data.goal}</p><h3>Business requirements</h3><ul>{data.requirements.map(t=><li key={t}>{t}</li>)}</ul><h3>Services that must remain available</h3><ul>{data.services.map(t=><li key={t}>{t}</li>)}</ul></>}
    {children}
   </section>
