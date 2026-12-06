@@ -1,5 +1,6 @@
 import {ToolEducation} from "../../education/Education";
-import {useState} from "react";
+import {useEffect,useRef} from "react";
+import {useInvestigationView,useInvestigationScroll} from "./InvestigationContext";
 import {RecordInspector,recordStatus} from "./EvidenceWorkstation";
 import type {EvidenceRecord,EvidenceState} from "./evidence";
 import "./evidence.css";
@@ -30,20 +31,28 @@ export type IncidentTimelineProps={
   pending?:boolean;
 };
 export function IncidentTimeline({records,evidence,timeline,onAction,onReorder,pending=false}:IncidentTimelineProps){
-  const [selected,setSelected]=useState("");
+  const [selected,setSelected]=useInvestigationView("timeline-selected","");
+  const [detailExpanded,setDetailExpanded]=useInvestigationView("timeline-detail-open",false);
+  const queueScroll=useInvestigationScroll("timeline-queue");
+  const root=useRef<HTMLElement>(null),pendingFocus=useRef<string|null>(null);
+  const lastOrder=useRef(timeline.join("/"));
+  const [orderFeedback,setOrderFeedback]=useInvestigationView("timeline-feedback","");
+  useEffect(()=>{const order=timeline.join("/");if(order!==lastOrder.current){lastOrder.current=order;setOrderFeedback("Chronology updated. Run current verification before filing.");}if(pending||!pendingFocus.current)return;const id=pendingFocus.current;pendingFocus.current=null;const surface=root.current;if(!surface||document.activeElement!==document.body&&!surface.contains(document.activeElement))return;const target=Array.from(surface.querySelectorAll<HTMLButtonElement>("button[data-inspect-record]")).find(el=>el.dataset.inspectRecord===id);if(target&&document.activeElement!==target){target.focus({preventScroll:true});target.scrollIntoView({block:"nearest"});}},[timeline,pending,setOrderFeedback]);
+  function act(id:string,action:()=>void){setSelected(id);pendingFocus.current=id;action();}
   const available=evidence.preserved.filter(r=>!timeline.includes(r.id));
   const selectedRecord=records.find(r=>r.id===selected&&evidence.preserved.some(p=>p.id===r.id));
   const recordFor=(id:string)=>records.find(r=>r.id===id);
-  return <section className="ir-evidence ir-timeline" aria-label="Incident timeline">
+  return <section ref={root} className="ir-evidence ir-timeline" aria-label="Incident timeline">
     <header><h2>Incident timeline</h2><p>Compare timestamps and identifiers. Append preserved records, then arrange them yourself.</p></header>
     <ToolEducation tool="timeline"/>
+    <p className="ir-action-feedback" role="status">{orderFeedback||"Build the chronology using preserved records."}</p>
     <div className="ir-split">
       <section aria-label="Preserved record queue"><h3>Preserved records <small>({available.length} not placed)</small></h3>
         {!available.length&&<p>{evidence.preserved.length?"All preserved records are on the timeline. Remove an event to return it here.":"Preserve snapshots in the evidence vault to begin."}</p>}
-        <div className="ir-records">{available.map(({id})=>{const r=recordFor(id);return <article key={id} className="ir-event">
-          <button type="button" aria-pressed={selected===id} onClick={()=>setSelected(id)}>{r?.time??"Unknown time"} UTC · {id} · {r?.title??"Missing record"}</button>
+        <div {...queueScroll} className="ir-records">{available.map(({id})=>{const r=recordFor(id);return <article key={id} className="ir-event">
+          <button type="button" data-inspect-record={id} aria-pressed={selected===id} onClick={()=>{setSelected(id);setDetailExpanded(true);}}>{r?.time??"Unknown time"} UTC · {id} · {r?.title??"Missing record"}</button>
           <small>{r?.source??"Unknown source"} · {recordStatus(records,evidence,id)}</small>
-          <button type="button" disabled={pending||!r} onClick={()=>{setSelected(id);onAction({tool:"timeline",record:id,add:true});}}>Append {id}</button>
+          <button type="button" disabled={pending||!r} onClick={()=>act(id,()=>onAction({tool:"timeline",record:id,add:true}))}>Append {id}</button>
         </article>})}</div>
       </section>
       <section aria-label="Reconstructed chronology"><h3>Reconstructed chronology <small>({timeline.length} placed)</small></h3><p className="ir-order-note">Your selected order — not automatically sorted.</p>
@@ -52,14 +61,14 @@ export function IncidentTimeline({records,evidence,timeline,onAction,onReorder,p
           <button type="button" aria-pressed={selected===id} onClick={()=>setSelected(id)}>{r?.time??"Unknown time"} UTC · {id} · {r?.title??"Missing record"}</button>
           <small>{r?.source??"Unknown source"}</small>
           <div className="ir-controls">
-            {onReorder&&<><button type="button" disabled={pending||i===0} onClick={()=>onReorder(moveTimelineEvent(timeline,id,-1))} aria-label={"Move "+id+" earlier"}>↑ Earlier</button>
-            <button type="button" disabled={pending||i===timeline.length-1} onClick={()=>onReorder(moveTimelineEvent(timeline,id,1))} aria-label={"Move "+id+" later"}>↓ Later</button></>}
-            <button type="button" disabled={pending} onClick={()=>onAction({tool:"timeline",record:id,add:false})}>Remove {id}</button>
+            {onReorder&&<><button type="button" disabled={pending||i===0} onClick={()=>act(id,()=>onReorder(moveTimelineEvent(timeline,id,-1)))} aria-label={"Move "+id+" earlier"}>↑ Earlier</button>
+            <button type="button" disabled={pending||i===timeline.length-1} onClick={()=>act(id,()=>onReorder(moveTimelineEvent(timeline,id,1)))} aria-label={"Move "+id+" later"}>↓ Later</button></>}
+            <button type="button" disabled={pending} onClick={()=>act(id,()=>onAction({tool:"timeline",record:id,add:false}))}>Remove {id}</button>
           </div>
         </li>})}</ol>
         {!onReorder&&timeline.length>1&&<p>To correct the order, remove events and append them again in the intended sequence.</p>}
       </section>
     </div>
-    {selectedRecord?<article className="ir-detail" aria-label="Selected timeline record"><RecordInspector record={selectedRecord}/><p>{recordStatus(records,evidence,selectedRecord.id)}</p></article>:<p>Select a preserved record to inspect its details.</p>}
+    {selectedRecord?<article className="ir-detail" aria-label="Selected timeline record"><details open={detailExpanded} onToggle={e=>setDetailExpanded(e.currentTarget.open)}><summary>Inspect {selectedRecord.id} · {selectedRecord.title}</summary><RecordInspector record={selectedRecord}/><p>{recordStatus(records,evidence,selectedRecord.id)}</p></details></article>:<p>{selected?"The selected record is no longer available in preserved evidence.":"Select a preserved record to inspect its details."}</p>}
   </section>;
 }
