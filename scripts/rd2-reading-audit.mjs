@@ -52,6 +52,8 @@ try {
    await desk.getByRole("button",{name:"Expand All",exact:true}).click();await rows.last().scrollIntoViewIfNeeded();await rows.last().focus();
    const beforeSwitch=await measure(),other=await page.locator(".wsd-nav-group").first().locator(".wsd-app strong").first().innerText();
    await app(other);await app("Desktop");await desk.waitFor();
+   await page.waitForFunction(()=>document.activeElement?.matches(".hd-original:last-child h3 button"));
+   const restored=await measure();const originalScroll=beforeSwitch.surfaces.find(s=>s.name==="ws-screen"),restoredScroll=restored.surfaces.find(s=>s.name==="ws-screen");if(originalScroll&&restoredScroll)assert.ok(Math.abs(originalScroll.top-restoredScroll.top)<=4,id+" retained monitor scroll offset "+originalScroll.top+" → "+restoredScroll.top);
    assert.equal(await desk.locator(".hd-original-body:visible").count(),count);
    observations.push({sequence:"Expand All → last record → "+other+" → Desktop",beforeSwitch,afterSwitch:await measure(),expandedAfter:count});
    await desk.getByRole("button",{name:"Return to "+other,exact:true}).click();await page.locator(".wsd-app-heading h2").filter({hasText:other}).waitFor();
@@ -77,6 +79,7 @@ try {
   await app("Network map");await click("Device list");await click("Inspect "+deviceName);
   const map=page.locator(".ns-topology"),first=map.locator(".ns-traffic-buttons button").first();
   await map.getByRole("button",{name:"Inspect "+deviceName,exact:true,pressed:true}).waitFor();
+  await page.waitForFunction(async key=>{const j=JSON.parse(localStorage.getItem(key));return j.events.at(-1)?.payload?.action?.type==="inspect-device"},key);
   const journal=progress(await saved());await first.click();const selected=await first.innerText();
   await app("Desktop");await app("Network map");
   assert.equal(await map.getByRole("button",{name:"Device list",exact:true}).getAttribute("aria-pressed"),"true");
