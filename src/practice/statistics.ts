@@ -2,6 +2,7 @@ import { initial, transition, transitionHistorical, type State, type Result } fr
 import { jobs,puzzleJobs, type Career } from '../jobs';
 import { migrate, type Campaign } from '../save';
 import { policyForEnvelope } from '../economy/policy';
+import { activeTimeStatistics } from './active-time';
 import { promotionProgress } from '../operations/orientation';
 
 export type PromotionEntry = {from:Career;to:Career;jobId:string;attempt:number};
@@ -66,7 +67,7 @@ export function campaignStatistics(state:State,journal?:Campaign|null) {
     spending:-sum(ledger.filter(t=>t.amount<0)),
     cosmeticPurchases:ledger.filter(t=>t.id.startsWith('cosmetic/')).length,
     balance:state.balance,career:state.career,careerProgress:promotionProgress(state),
-    activeCampaignTime:null as number|null,assistantWorkTime:state.workTime,
+    ...activeTimeStatistics(),assistantWorkTime:state.workTime,
     history,replayAvailable,promotions,
   };
 }
