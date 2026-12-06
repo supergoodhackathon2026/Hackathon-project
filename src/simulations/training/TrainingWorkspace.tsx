@@ -52,7 +52,7 @@ export function TrainingWorkspace({state:s,onAction,notice,feedback,onExit,onRes
   </section>:<WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={setApp}
     job={{title:"Gallery practice · not a paid job",status:"active",objectives:trainingObjectives(s)}}
     homeContent={<div className={s.stage===1?"training-ticket-cue":undefined}><ClientCommunications tickets={[trainingTicket]} selectedId={s.stage===1?null:trainingTicket.id} onSelect={id=>onAction({type:"openTicket",id})} onOpen={()=>setApp("identity")} openLabel="Open practice tools"/></div>}
-    documentation={<details><summary>Where to find help</summary><p>Desktop holds the client record. The identity desk has free tool explanations. Verify checks your changes.</p></details>}>
+    documentation={<details><summary>Where to find help</summary><p>Read the client record on Desktop, then review the free tool documentation in the identity desk. Read the account owner notes before changing access. Verify security and service availability before submitting.</p></details>}>
    {app==="identity"&&<IdentityDesk config={trainingIdentity} state={s.identity} onAction={action=>{onAction({type:"identity",action});}} onInspection={event=>{onAction(event);}} disabled={s.stage<4} cues={direction.cues} practice/>}
    {app==="verify"&&<section className="training-verification" aria-label="Practice verification checks">
     <p>Verification is free. Changed checks need a fresh check.</p>
