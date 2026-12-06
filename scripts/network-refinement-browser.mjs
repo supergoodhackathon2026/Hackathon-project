@@ -47,9 +47,8 @@ try{
  await click("Return to workstation");assert.equal(await page.locator(".ws-scene").getAttribute("data-desk"),"carbon");
  await balance(450);
  await open();
- const inbox=page.getByRole("region",{name:"Client inbox"});
- const ticket=inbox.locator(".wsi-ticket");
- const briefing=await ticket.locator(":scope > p").last().innerText();
+ const ticket=page.getByRole("region",{name:/Client record · After-hours access/});
+ const briefing=await ticket.getByRole("heading",{name:"Reported problem",exact:true}).locator("xpath=following-sibling::p[1]").innerText();
  const requirements=await ticket.getByRole("heading",{name:"Business requirements"}).locator("xpath=following-sibling::ul[1]").innerText();
  assert.notEqual(briefing.trim(),requirements.trim());
  await app("Identity desk");

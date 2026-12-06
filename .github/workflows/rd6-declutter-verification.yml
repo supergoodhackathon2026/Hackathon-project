@@ -1,0 +1,53 @@
+name: RD6 declutter and career map verification
+on:
+  push:
+    branches: [development/decluttered-workstation-and-career-map]
+permissions:
+  contents: read
+jobs:
+  integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/check-module-case.mjs
+      - run: npm test
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/rd6-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/rd6-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Capture exact candidate
+        env:
+          OFFICE_PLAYWRIGHT_MODULE: ${{ runner.temp }}/rd6-browser/node_modules/playwright/index.mjs
+        run: node scripts/rd6-declutter-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: declutter-candidate
+          path: declutter-evidence/
+      - uses: actions/checkout@v4
+        if: always()
+        with:
+          ref: a68412ab86d475f80e4a7fbbd0022de2f7600401
+          path: baseline
+      - name: Capture exact unchanged baseline
+        if: always()
+        env:
+          OFFICE_PLAYWRIGHT_MODULE: ${{ runner.temp }}/rd6-browser/node_modules/playwright/index.mjs
+          VISUAL_BASELINE: '1'
+          SCREENSHOT_DIR: baseline-evidence
+        run: |
+          cp scripts/rd6-declutter-browser.mjs baseline/scripts/
+          cd baseline
+          npm ci
+          npm run build
+          node scripts/rd6-declutter-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: declutter-baseline
+          path: baseline/baseline-evidence/

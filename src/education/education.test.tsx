@@ -7,7 +7,7 @@ import {identityGlossary} from "../simulations/identity/IdentityHelp";
 
 describe("contextual education",()=>{
  it("covers all 12 tools and six categories with valid stable article links",()=>{
-  expect(toolIds).toHaveLength(12);expect(articles).toHaveLength(36);
+  expect(toolIds).toHaveLength(12);expect(articles).toHaveLength(44);
   expect(new Set(articles.map(a=>a.id)).size).toBe(articles.length);
   for(const c of categories)expect(articles.filter(a=>a.category===c).length).toBeGreaterThanOrEqual(4);
   for(const a of articles){expect(a.definition.length).toBeGreaterThan(30);expect(a.example).toContain("fictional");for(const id of a.related)expect(articleById(id)).toBeDefined();}

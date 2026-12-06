@@ -4,10 +4,10 @@ import {policyFor} from "./economy/policy";
 import { findJob, money, type State } from "./game";
 import {assistantScope,assistantReceipt,availableAssistantTasks,type DelegationAction} from "./puzzle/delegation";
 
-export function Staff({ state, hire,delegate }: { state: State; hire: (id: string) => void; delegate?:(a:DelegationAction)=>void }) {
+export function Staff({ state, hire,delegate,compact=false }: { state: State; compact?:boolean; hire: (id: string) => void; delegate?:(a:DelegationAction)=>void }) {
   const [pending, setPending] = useState<string | null>(null);
-  return <details className="panel">
-    <summary>Assistants ({state.assistants.length} hired)</summary>
+  return <details className={compact?"nsdc-assistance":"panel"}>
+    <summary>{compact?"Request Assistance":"Assistants"} ({state.assistants.length} hired)</summary>
     <p>{state.puzzle?"Delegate one scoped task to each hired assistant per attempt. No passive income.":"Employees repeat jobs you have completed at a lower career level. Work starts after promotion and continues while your game is visible."}</p>
     {employeeCatalogue(policyFor(state.economyVersion??1)).map(employee => {
       const worker = state.assistants.find(item => item.id === employee.id);
