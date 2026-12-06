@@ -1,7 +1,7 @@
-import { initial, transition, transitionHistorical, type State, type Result } from '../game';
+import { transition, transitionHistorical, type State, type Result } from '../game';
 import { jobs,puzzleJobs, type Career } from '../jobs';
-import { migrate, type Campaign ,campaignMode} from '../save';
-import { policyForEnvelope } from '../economy/policy';
+import { migrate, restore, type Campaign } from '../save';
+import { activeTimeStatistics,activeTimeFromJournal } from './active-time';
 import { promotionProgress } from '../operations/orientation';
 
 export type PromotionEntry = {from:Career;to:Career;jobId:string;attempt:number};
@@ -28,7 +28,7 @@ export function campaignStatistics(state:State,journal?:Campaign|null) {
   let promotions:PromotionEntry[]|null=null;
   if(journal)try{
     const c=migrate(journal);
-    let current=initial(policyForEnvelope(c).version,campaignMode(c));
+    let current=restore({...c,events:[],legacyWorkThrough:0});
     const entries:HistoryEntry[]=[];
     const rankChanges:PromotionEntry[]=[];
     for(let i=0;i<c.events.length;i++){
@@ -66,7 +66,7 @@ export function campaignStatistics(state:State,journal?:Campaign|null) {
     spending:-sum(ledger.filter(t=>t.amount<0)),
     cosmeticPurchases:ledger.filter(t=>t.id.startsWith('cosmetic/')).length,
     balance:state.balance,career:state.career,careerProgress:promotionProgress(state),
-    activeCampaignTime:state.mode==="developer"||journal?.activeTimeMs===undefined?null:Math.floor(journal.activeTimeMs/1000),assistantWorkTime:state.workTime,
+    ...activeTimeStatistics(state.mode==="developer"?null:activeTimeFromJournal(journal)),assistantWorkTime:state.workTime,
     history,replayAvailable,promotions,
   };
 }

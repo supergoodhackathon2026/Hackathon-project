@@ -7,6 +7,7 @@ import { Patching } from '../simulations/patching/Patching';
 import { eligiblePracticeJobs, startPractice, practiceOperation, practicePatch, practiceDeskState, type PracticeSession } from './model';
 import { CampaignStatisticsView } from './CampaignStatisticsView';
 import { campaignStatistics } from './statistics';
+import { activeTimeStatistics, type ActiveTimeProjection } from './active-time';
 import { practiceGroups, practiceDescription, practiceReferences, practiceFeedback } from './refinement';
 import { EducationProvider, KnowledgeLibrary, useEducation } from '../education/Education';
 import { introductions } from '../education/content';
@@ -14,6 +15,7 @@ import { changeEducation } from '../education/preferences';
 import './practice.css';
 
 export interface PracticeCenterProps {
+  activeTime?:ActiveTimeProjection|null;
   state:State;
   campaign:Campaign;
   onExit:()=>void;
@@ -21,7 +23,7 @@ export interface PracticeCenterProps {
   initialTab?:'practice'|'statistics';
 }
 /** Mount under a campaign-ID key; RD3 pauses authoritative clock and navigation outside this component. */
-export function PracticeCenter({state,campaign,onExit,onReviewReport,initialTab='practice'}:PracticeCenterProps) {
+export function PracticeCenter({state,campaign,onExit,onReviewReport,activeTime,initialTab='practice'}:PracticeCenterProps) {
   const [tab,setTab]=useState(state.puzzle?'statistics':initialTab);
   const [selected,setSelected]=useState('');
   const [session,setSession]=useState<PracticeSession|null>(null);
@@ -70,7 +72,7 @@ export function PracticeCenter({state,campaign,onExit,onReviewReport,initialTab=
       {!state.puzzle&&<button type="button" aria-pressed={tab==='practice'} onClick={()=>setTab('practice')}>Completed-job practice</button>}
       <button type="button" aria-pressed={tab==='statistics'} onClick={()=>setTab('statistics')}>Campaign statistics</button>
     </nav>}
-    {!active&&tab==='statistics'&&<CampaignStatisticsView statistics={statistics} eligibleIds={eligible.map(j=>j.id)} onPractice={launch} onReviewReport={onReviewReport}/>}
+    {!active&&tab==='statistics'&&<CampaignStatisticsView statistics={activeTime===undefined?statistics:{...statistics,...activeTimeStatistics(activeTime)}} eligibleIds={eligible.map(j=>j.id)} onPractice={launch} onReviewReport={onReviewReport}/>}
     {!active&&tab==='practice'&&<section className="ns-practice-panel">
       <h2>Completed assignments</h2>
       {eligible.length?<><label className="ns-practice-select">Choose a completed job <select value={selection} onChange={e=>setSelected(e.target.value)}>{groups.map(g=><optgroup key={g.career} label={g.career}>{g.jobs.map(j=><option value={j.id} key={j.id}>{j.title}</option>)}</optgroup>)}</select></label>

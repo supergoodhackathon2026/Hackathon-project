@@ -25,3 +25,26 @@ jobs:
           name: help-desk-mode-evidence
           path: help-desk-mode-evidence/
           if-no-files-found: warn
+  delegation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/help-desk-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/help-desk-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/help-desk-browser/node_modules/playwright/index.mjs" node src/puzzle/help-desk-v5-browser.mjs
+      - run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/help-desk-browser/node_modules/playwright/index.mjs" node src/puzzle/delegation-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integrated-assistant-evidence
+          path: |
+            rd5-v5-evidence/
+            assistant-evidence/
+          if-no-files-found: warn
