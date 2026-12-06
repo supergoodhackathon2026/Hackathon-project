@@ -288,4 +288,18 @@ try{
  await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));await visible(btn("Buy hint · $40"));await app("Verify & file");await visible(page.getByText("Filing now deducts $120.",{exact:false}));assert.deepEqual(await saved(),historical);
  console.log("PASS active historical operations-v1 save, original hint prices and verified failure preview");assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log("PASS bankruptcy, terminal reload and restart; no external runtime requests or page errors");
+ const v4={version:4,rulesVersion:2,economyVersion:3,id:"knowledge-v4",experience:"operations-v1",legacyWorkThrough:0,events:[{type:"start",jobId:"nd-014",experience:"operations-v1"}]};
+ await page.evaluate(value=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify(value)),v4);
+ await page.reload();await click("Continue Game");await click("Browse relevant documentation");
+ const progressive=page.getByRole("region",{name:"Cybersecurity knowledge library"});
+ await visible(progressive.getByText("25 of 44 concepts unlocked",{exact:false}));
+ await progressive.getByRole("searchbox",{name:"Search concepts"}).fill("approval gates");
+ await visible(progressive.getByText(/No matching concepts/));
+ await progressive.getByText("Locked material (19)",{exact:true}).click();
+ await visible(progressive.getByText("Approval gates · Locked",{exact:true}));
+ await shot("knowledge-v4-locked",".edu-library");
+ await progressive.getByRole("button",{name:"Return to tool",exact:true}).click();
+ assert.deepEqual(await saved(),v4);
+ console.log("PASS real v4 active assignment, authoritative level gating, locked search and journal unchanged");
+ assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
 }catch(error){console.error((await page?.locator("body").innerText())?.slice(-3400));throw error;}finally{await browser?.close();server.kill();}
