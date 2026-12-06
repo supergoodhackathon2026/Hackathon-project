@@ -34,13 +34,16 @@ export const assignmentReading:Readonly<Record<string,AssignmentReading>>={
 };
 export const relevance:Readonly<Record<string,readonly string[]>>=Object.fromEntries(Object.entries(assignmentReading).map(([id,entry])=>[id,entry.starred]));
 export const relevantArticleIds=(jobId:string|undefined)=>jobId?relevance[jobId]??[]:[];
-export type KnowledgeView=Readonly<{unlockedLevels:readonly Level[];jobId?:string;legacy?:boolean}>;
+export type KnowledgeView=Readonly<{unlockedLevels:readonly Level[];jobId?:string;legacy?:boolean;developer?:boolean}>;
 export const legacyKnowledge:KnowledgeView={unlockedLevels:[1,2,3],legacy:true};
 /** Convert published authoritative knowledge metadata; never calculate promotion locally. */
 export function knowledgeFromLevels(unlocked:readonly Career[],jobId?:string):KnowledgeView{
  return {unlockedLevels:([["Intern",1],["Junior",2],["Senior Analyst",3]] as const).filter(([rank])=>unlocked.includes(rank)).map(([,l])=>l),jobId};
 }
-export function knowledgeFor(puzzle:PuzzleProgress|undefined,jobId?:string):KnowledgeView{
+/** The mode is supplied by RD7's validated active controller (v5 contract).
+ * No preference, cache, campaign writes or unlock state. Omitted mode is normal/historical. */
+export function knowledgeFor(puzzle:PuzzleProgress|undefined,jobId?:string,mode:"campaign"|"developer"="campaign"):KnowledgeView{
+ if(mode==="developer")return {...knowledgeFromLevels(["Intern","Junior","Senior Analyst"],jobId),developer:true};
  return puzzle?knowledgeFromLevels(knowledgeLevels(puzzle),jobId):{...legacyKnowledge,jobId};
 }
 export const canRead=(view:KnowledgeView,id:string)=>{const level=articleLevel(id);return level!==undefined&&view.unlockedLevels.includes(level)};

@@ -33,6 +33,25 @@ try{
   assert.equal(await page.getByLabel("Active tool filter").inputValue(),"keep "+id);
   console.log("PASS controlled record and reference: "+id);
  }
+ await select.selectOption("nd-014");
+ await page.getByRole("button",{name:"Browse relevant documentation",exact:true}).click();
+ const library=page.getByRole("region",{name:"Cybersecurity knowledge library"});
+ await library.getByRole("checkbox",{name:"Relevant reading only"}).uncheck();
+ await library.getByText("25 of 44 concepts unlocked",{exact:false}).waitFor();
+ const storageBefore=await page.evaluate(()=>JSON.stringify(localStorage));
+ await page.getByLabel("Verification mode").selectOption("developer");
+ await library.getByText("44 of 44 concepts unlocked",{exact:false}).waitFor();
+ await library.getByText("Developer Mode · all knowledge available",{exact:false}).waitFor();
+ await library.getByRole("searchbox",{name:"Search concepts"}).fill("approval gates");
+ await library.getByRole("button",{name:/Approval gates/}).first().click();
+ await library.getByRole("heading",{name:"Approval gates",exact:true}).waitFor();
+ await page.screenshot({path:dir+"/developer-knowledge.png",fullPage:true,animations:"disabled"});
+ await page.getByLabel("Verification mode").selectOption("campaign");
+ await library.getByText("25 of 44 concepts unlocked",{exact:false}).waitFor();
+ await library.getByText("No matching concepts.",{exact:false}).waitFor();
+ assert.equal(await library.getByRole("heading",{name:"Approval gates",exact:true}).count(),0);
+ assert.equal(await page.evaluate(()=>JSON.stringify(localStorage)),storageBefore);
+ console.log("PASS controlled mode projection: Developer Mode all-access, return to normal relocks advanced content, no persisted unlocks");
  assert.deepEqual(errors,[]);
  console.log("PASS 13 actual client record/reference components at narrow viewport (isolated fixture, not integrated side gameplay)");
 }finally{await browser?.close();server.kill()}
