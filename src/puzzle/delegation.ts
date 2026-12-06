@@ -27,7 +27,7 @@ function catalogue(s:State,employeeId:string):Task[]{
  const id=s.activeJobId,session=s.operations,job=findCampaignJob(id,s.rulesVersion);
  if(!job||!["kit","dev"].includes(employeeId)||employeeId==="kit"&&job.career!=="Intern")return [];
  const side=sideJobFor(id);
- if(side)return adaptRegisteredSupportingTasks(s,employeeId,side.assistantTasks);
+ if(side)return adaptRegisteredSupportingTasks(s,employeeId,side.assistantTasks,side.records);
  const tasks:Task[]=[];
  if(session?.state.identity){
   tasks.push({id:"review-auth-inventory",label:"Review authentication inventory",capability:"Identity support",kind:"read",
