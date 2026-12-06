@@ -1,6 +1,8 @@
 import type {CampaignMode} from "./economy/policy";
 import { useEffect, useRef, useState } from "react";
 import { type Action } from "./game";
+import {executeAssistantAssignment} from "./puzzle/execute-assistant";
+import type {DelegationAction} from "./puzzle/delegation";
 import { storageKey, newCampaign, readCampaign, restore, recordAction, sameProgress, type Campaign } from "./save";
 
 import {parseBackup,serializeBackup,type ValidatedSave} from "./saveBackup";
@@ -32,7 +34,7 @@ export function useCampaign(playing: boolean,mode:CampaignMode="campaign",active
     window.addEventListener("storage", sync);
     return () => window.removeEventListener("storage", sync);
   }, []);
-  async function update(action: Action | "reset") {
+  async function update(action: Action | "reset",executeAssignment=false) {
     const expectedId = campaign?.id,expectedGeneration=generation.current;
     function apply(): boolean {
       if(generation.current!==expectedGeneration||(action!=="reset"&&action.type==="work"&&!playingRef.current))return false;
@@ -51,7 +53,8 @@ export function useCampaign(playing: boolean,mode:CampaignMode="campaign",active
         // Two visible windows can propose partially overlapping play time.
         const event = action.type === "work" && action.from < state.workTime
           ? { ...action, from: state.workTime } : action;
-        next = recordAction(previous, state, event);
+        next = executeAssignment && (event.type==="assignAssistantTask"||event.type==="completeAssistantTask")
+          ? executeAssistantAssignment(previous,state,event) : recordAction(previous, state, event);
         if (next === previous) {
           show(previous);
           return false;
@@ -131,6 +134,7 @@ export function useCampaign(playing: boolean,mode:CampaignMode="campaign",active
     campaign,
     state,
     update,
+    executeAssistantTask:(action:DelegationAction)=>update(action,true),
     warning,backupToken,importSave,
     exportSave:()=>{if(!current.current)throw Error("No campaign to export.");return serializeBackup(current.current);},
     readCurrent:()=>current.current?{campaignId:current.current.id,state:restore(current.current)}:null,
