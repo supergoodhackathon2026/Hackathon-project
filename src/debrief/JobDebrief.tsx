@@ -19,15 +19,15 @@ export function JobDebrief({job,result,history:provided}:DebriefProps){
  const partial=result.tier==="Partial";
  const overview=reviewOverview(job.id,result,history);
  return <article className="ns-debrief" aria-label="Job debrief">
-  <header className="ns-db-header"><div><p className="ns-db-kicker">Filed assignment · {job.id.toUpperCase()}</p><h2>{job.title}</h2><p>{job.company}{result.contract&&result.contract.companyName!==job.company?" · Contract partner: "+result.contract.companyName:""}</p></div>
+  <header className="ns-db-header"><div><p className="ns-db-kicker">{result.attemptMode==="recovery"?"Filed unpaid recovery":"Filed assignment"} · {job.id.toUpperCase()}</p><h2>{job.title}</h2><p>{job.company}{result.contract&&result.contract.companyName!==job.company?" · Contract partner: "+result.contract.companyName:""}</p></div>
    <div className="ns-db-score"><span>{result.tier}</span><strong>{result.score}<small>/100</small></strong><span>{failed?"Requirements remain open":partial?"Partially successful":"Assignment accepted"}</span></div>
   </header>
   <section className="ns-db-overview" aria-label="Performance review"><h3>{overview.outcome}</h3><p>{overview.problem}</p><dl><div><dt>Security outcome</dt><dd>{overview.security}</dd></div><div><dt>Business continuity</dt><dd>{overview.continuity}</dd></div><div><dt>Recovery history</dt><dd>{overview.recovery}</dd></div></dl><h4>Improve next time</h4><p>{overview.next}</p></section>
   <p className="ns-db-note">{scoreExplanation(result,history?.mode)}</p>
   <section aria-label="Financial outcome" className="ns-db-finance">
-   <div><h3>{result.delta<0?"Penalty":result.delta>0?"Payment":"Settlement"}</h3><strong>{currency(result.delta)}</strong><p>Filed transaction · {signed(result.reputation)} reputation outcome</p></div>
+   <div><h3>{result.delta<0?"Penalty":result.delta>0?"Payment":"Settlement"}</h3><strong>{currency(result.delta)}</strong><p>{result.attemptMode==="recovery"?"Unpaid recovery · no additional settlement; advancement only if accepted.":`Filed transaction · ${signed(result.reputation)} reputation outcome`}</p></div>
    <div><h3>Contract terms</h3>{result.contract?<><p>Agreed maximum: {currency(result.contract.maxReward)}</p><p>Reputation at acceptance: {result.contract.reputationAtAcceptance}/100</p></>:<p>No accepted contract terms recorded with this report.</p>}</div>
-   <div><h3>Hints</h3>{history?<><p>{history.hintCount} purchased for this assignment (including retained hints across retries).</p>{history.hintCharges.length>0?<p>Recorded hint charges: {history.hintCharges.map(h=>currency(h.amount)).join(", ")}</p>:history.hintCount>0?<p>Charge details unavailable.</p>:<p>No recorded charges.</p>}</>:<p>Purchase history unavailable.</p>}<p>Hint charges are separate from the filed settlement.</p></div>
+   <div><h3>Hints</h3>{history?<><p>{history.hintCount} purchased for this assignment (including retained hints across retries).</p>{history.hintCharges.length>0?<p>Recorded hint charges: {history.hintCharges.map(h=>currency(h.amount)).join(", ")}</p>:history.hintCount>0?<p>Charge details unavailable.</p>:<p>No recorded charges.</p>}</>:<p>Purchase history unavailable.</p>}<p>Hint charges are separate from the filed settlement.</p>{history?.harmCharges?.length?<><h4>Recorded harmful-action receipts</h4><ul>{history.harmCharges.map((h,i)=><li key={i}>{h.label} · {currency(h.amount)}</li>)}</ul></>:null}</div>
   </section>
   <section className="ns-db-section"><h3>Security improvements and verification</h3>
    {objectives?<>

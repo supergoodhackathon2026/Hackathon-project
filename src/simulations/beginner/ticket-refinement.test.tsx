@@ -33,7 +33,7 @@ describe("RD8 contextual assignment guidance",()=>{
  });
  it("uses the existing single documentation mount and forwards only supplied feedback",()=>{
   const html=renderToStaticMarkup(<TicketDocumentation application="Identity desk" jobId="nd-014" context="investigate" feedback={{kind:"rejected",message:"No operation was accepted."}}/>);
-  expect(html).toContain(assignmentCue("nd-014","investigate"));
+  expect(html).toContain(renderToStaticMarkup(<p>{assignmentCue("nd-014","investigate")}</p>));
   expect(html.match(/How to work a ticket/g)).toHaveLength(1);
   expect(html).toContain("No operation was accepted.");
   const empty=renderToStaticMarkup(<TicketDocumentation application="Identity desk" jobId="nd-014"/>);

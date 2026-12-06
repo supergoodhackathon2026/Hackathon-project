@@ -1,3 +1,5 @@
+import {solutions} from "../operations/side-jobs/test-fixtures";
+import {sideJobFor} from "../operations/side-jobs";
 import {availableAssistantTasks,assistantReceipt} from "./delegation";
 import {describe,it,expect} from "vitest";
 import {transition,initial,campaignComplete,type Action,type State} from "../game";
@@ -126,6 +128,41 @@ describe("authoritative puzzle campaign journal",()=>{
   expect(p.state.ledger).toEqual(ledger);expect(p.state.assistants[0].task).toBeNull();
   expect(transition(p.state,{type:"submit",jobId:scope.jobId,attempt:scope.attempt,revision:p.state.operations!.revision})).toBe(p.state);
   p.setting("vlan","Guest VLAN");p.setting("guest","Deny");p.submit();expect(p.state.result?.tier).toBe("Exceptional");
+  expect(parseBackup(serializeBackup(p.campaign)).state).toEqual(p.state);
+ });
+
+ it("registers only v4 side jobs and completes all six through the canonical journal with real assistant actions, harm charges and recovery",()=>{
+  const p=play(),adapter=economyAdapter(puzzlePolicy);
+  expect(adapter.jobs).toHaveLength(13);expect(economyAdapter(revisedPolicy).jobs).toHaveLength(7);
+  expect(transition(initial(2),{type:"start",jobId:"side-account-recovery",experience:"operations-v1"})).toEqual(initial(2));
+  p.step({type:"hire",employeeId:"kit"});
+  p.step({type:"hire",employeeId:"dev"});
+  p.start("nd-014");p.submit();
+  p.start("side-account-recovery");
+  p.submit();
+  expect(p.state.reports["nd-014"].tier).toBe("Failed");
+  expect(p.state.reports["side-account-recovery"].tier).toBe("Failed");
+  expect(canStartRecovery({...p.state,puzzle:p.state.puzzle!},"side-account-recovery")).toBe(true);
+  const recoveryBalance=p.state.balance;
+  p.step({type:"startRecovery",jobId:"side-account-recovery"});
+  p.step({type:"hint",jobId:"side-account-recovery",revision:p.state.operations!.revision,index:0});
+  p.submit();expect(p.state.balance).toBe(recoveryBalance);
+  p.step({type:"startRecovery",jobId:"side-account-recovery"});
+  const completeSide=(id:string)=>{
+   const s=p.state;const task=availableAssistantTasks(s,"dev").find(t=>t.id===sideJobFor(id)!.assistantTasks[0].id);
+   if(task){const scope={jobId:id,attempt:s.attempt,revision:s.operations!.revision,employeeId:"dev",taskId:task.id};
+    p.step({type:"assignAssistantTask",...scope});p.step({type:"completeAssistantTask",...scope});
+   }
+   for(const payload of solutions[id]){const s=p.state;const a:Action={type:"operate",jobId:id,attempt:s.attempt,revision:s.operations!.revision,moduleId:"operations",schemaVersion:1,payload};if(transition(s,a)!==s)p.step(a)}
+   p.submit();expect(p.state.result?.tier).toBe("Exceptional");
+  };
+  completeSide("side-account-recovery");expect(p.state.balance).toBe(recoveryBalance);expect(p.state.reports["side-account-recovery"].tier).toBe("Failed");
+  for(const id of ["side-basic-connectivity","side-folder-permissions"]){p.start(id);completeSide(id);}
+  p.start("breach-047");p.preserve(["I3","D2"]);p.setting("endpoint","Isolated");p.setting("session","Revoked");p.submit();
+  for(const id of ["side-service-configuration","side-network-outage","side-app-dependency"]){p.start(id);completeSide(id);}
+  expect(campaignComplete(p.state)).toBe(true);
+  expect(Object.keys(p.state.puzzle!.credits)).toHaveLength(7);
+  expect(Object.keys(p.state.puzzle!.recoveries)).toHaveLength(2);
   expect(parseBackup(serializeBackup(p.campaign)).state).toEqual(p.state);
  });
 

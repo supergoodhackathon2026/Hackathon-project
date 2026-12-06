@@ -26,10 +26,10 @@ export function ConceptList({ids}:{ids:readonly string[]}){
  const view=useKnowledge();
  return <dl className="edu-concepts">{ids.filter(id=>canRead(view,id)).map(id=>{const a=articleById(id);return a?<div key={id}><dt>{a.title}</dt><dd>{a.definition}</dd></div>:null})}</dl>
 }
-export function KnowledgeLibrary({initialArticleId,onClose,knowledge}:{initialArticleId?:string;onClose?:()=>void;knowledge?:KnowledgeView}){
+export function KnowledgeLibrary({initialArticleId,onClose,knowledge,startRelevant=false}:{initialArticleId?:string;onClose?:()=>void;knowledge?:KnowledgeView;startRelevant?:boolean}){
  const inherited=useKnowledge(),view=knowledge??inherited;
  const [query,setQuery]=useState(""),[category,setCategory]=useState<Category|"All categories">("All categories"),[selected,select]=useState(initialArticleId??"");
- const [level,setLevel]=useState<Level|"all">("all"),[relevantOnly,setRelevant]=useState(false);
+ const [level,setLevel]=useState<Level|"all">("all"),[relevantOnly,setRelevant]=useState(startRelevant&&!!view.jobId);
  const result=libraryResults(view,{query,category,level,relevantOnly}),locked=lockedArticles(view),article=canRead(view,selected)?articleById(selected):undefined;
  const heading=useRef<HTMLHeadingElement>(null),search=useRef<HTMLInputElement>(null);
  const title=useId(),filterId=useId();
@@ -38,7 +38,7 @@ export function KnowledgeLibrary({initialArticleId,onClose,knowledge}:{initialAr
  function reset(){setQuery("");setCategory("All categories");setLevel("all");setRelevant(false);select("");search.current?.focus()}
  return <section className="edu-library" aria-labelledby={title}>
   <header className="edu-library-head"><div><small>SECURITY OPERATIONS / KNOWLEDGE BASE</small><h2 id={title}>Cybersecurity knowledge library</h2></div>{onClose&&<button type="button" onClick={onClose}>Return to tool</button>}</header>
-  <p>Free general reference · {articles.length-locked.length} of {articles.length} concepts unlocked. ★ Relevant reading means useful background for the current assignment, not an answer.</p>
+  <p>Free general reference · {articles.length-locked.length} of {articles.length} concepts unlocked. ★ Relevant reading marks a short list of useful concepts for the current assignment, not answers or required settings. All unlocked concepts remain available.</p>
   {view.legacy&&<p className="edu-meta">Compatibility view · all levels accessible for historical campaigns and independent training.</p>}
   <div className="edu-search"><label>Search concepts<input ref={search} type="search" value={query} onChange={e=>{setQuery(e.target.value);select("")}} placeholder="e.g. MFA, VLAN, recovery"/></label><label htmlFor={filterId}>Category<select id={filterId} aria-label="Category" value={category} onChange={e=>{setCategory(e.target.value as Category|"All categories");select("")}}><option>All categories</option>{categories.map(c=><option key={c}>{c}</option>)}</select></label><button type="button" onClick={reset}>Clear filters</button></div>
   <div className="edu-level-filter"><label>Knowledge level<select aria-label="Knowledge level" value={level} onChange={e=>{setLevel(e.target.value==="all"?"all":Number(e.target.value) as Level);select("")}}><option value="all">All unlocked levels</option>{levels.map((name,i)=><option key={name} value={i+1} disabled={!view.unlockedLevels.includes((i+1) as Level)}>Level {i+1} · {name}{view.unlockedLevels.includes((i+1) as Level)?"":" (locked)"}</option>)}</select></label>{view.jobId&&<label><input type="checkbox" checked={relevantOnly} onChange={e=>{setRelevant(e.target.checked);select("")}}/> Relevant reading only</label>}</div>
