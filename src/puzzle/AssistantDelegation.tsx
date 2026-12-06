@@ -5,6 +5,7 @@ import {assistantProfile} from "./assistant-catalogue";
 import "./assistant-delegation.css";
 import {executeDelegatedTask,type ReadDelegationSnapshot,type ConfirmedDelegate} from "./delegation-flow";
 import {employeeById} from "../assistants";
+import {sideJobFor} from "../operations/side-jobs";
 
 /** Local task selection only; actual assignments/results come from the accepted receipt. */
 export function AssistantDelegation({state,employeeId,delegate,confirmedDelegate,readCurrent}:{state:State;employeeId:string;delegate?:(a:DelegationAction)=>void;confirmedDelegate?:ConfirmedDelegate;readCurrent?:ReadDelegationSnapshot}){
@@ -16,6 +17,7 @@ export function AssistantDelegation({state,employeeId,delegate,confirmedDelegate
  const name=employeeById(employeeId)?.name??"Assistant";
  const view=delegationView(state,employeeId),profile=assistantProfile(employeeId);
  const {receipt,scope}=view;
+ const recordedLabel=receipt?sideJobFor(receipt.jobId,state.scenarioVersion)?.assistantTasks.find(t=>t.id===receipt.taskId)?.label??view.tasks.find(t=>t.id===receipt.taskId)?.label??receipt.taskId.replaceAll("-"," "):"";
  const completed=receipt?.status==="completed";
  const assigned=receipt?.status==="assigned";
  const label=completed?"Completed":view.stale?"Needs reassignment":assigned?"Assigned":view.reason?"Unavailable":enabled?"Available":"Resume assignment";
@@ -41,8 +43,8 @@ export function AssistantDelegation({state,employeeId,delegate,confirmedDelegate
   {profile&&<p>{profile.level} · {profile.skills.join(" · ")}</p>}
   {view.reason&&<p>{view.reason}.</p>}
   {!enabled&&state.status==="active"&&!completed&&<p>Resume the open job, then open Request Assistance to assign a task.</p>}
-  {receipt&&<div className="ns-delegate-receipt" aria-live="polite"><strong>{completed?"Recorded work result":"Assigned task"}:</strong> {receipt.taskId.replaceAll("-"," ")}
-   {completed?<><p><strong>{name} completed the assigned work.</strong> {receipt.finding??"No finding recorded."}</p><p>No assistance opportunities remain for this assistant in this attempt.</p><small>{view.changedAfterCompletion?"The system has changed since this work was completed. Review the current state. ":"Work recorded when the task completed. "}This is not a live check or final verification.</small></>:<p>{view.stale?"The system changed since assignment. Choose the task again before completing.":"Ready to perform the selected work using the current system."}</p>}
+  {receipt&&<div className="ns-delegate-receipt" aria-live="polite"><strong>{completed?"Recorded work result":"Assigned task"}:</strong> {recordedLabel}
+   {completed?<><p><strong>{name} completed the assigned work.</strong></p><p>{receipt.finding??"No finding recorded."}</p><p>No assistance opportunities remain for this assistant in this attempt.</p><small>{view.changedAfterCompletion?"The system has changed since this work was completed. Review the current state. ":"Work recorded when the task completed. "}This is not a live check or final verification.</small></>:<p>{view.stale?"The system changed since assignment. Choose the task again before completing.":"Ready to perform the selected work using the current system."}</p>}
   </div>}
   {!completed&&tasks.length>0&&<div className="ns-delegate-tasks">
     <label htmlFor={picker}>Choose task</label>
@@ -51,7 +53,7 @@ export function AssistantDelegation({state,employeeId,delegate,confirmedDelegate
     </select>
     {task?<article><h4>{task.label}</h4><small>{task.capability} · {task.kind==="read"?"Investigation only":"Performs actual work"}</small><p>{task.description}</p>
       <details><summary>Task requirements and consequences</summary><p>{task.eligibility}</p><p>{task.completion}</p><p>{task.risk}</p></details>
-      <button type="button" disabled={!delegate||!scope} onClick={perform}>{busy?"Performing work…":(single?(current?"Perform assigned task: ":assigned?"Reassign and perform: ":"Assign and perform: "):(current?"Complete: ":assigned?"Reassign: ":"Assign: "))+task.label}</button>
+      <button type="button" disabled={!enabled||!scope||busy} onClick={perform}>{busy?"Performing work…":(single?(current?"Perform assigned task: ":assigned?"Reassign and perform: ":"Assign and perform: "):(current?"Complete: ":assigned?"Reassign: ":"Assign: "))+task.label}</button>
       {current&&!single&&<small className="ns-delegate-note"> Select Complete to apply the work and receive the actual result.</small>}
     </article>:<p>Select a task to see its details and assign it.</p>}
   </div>}
