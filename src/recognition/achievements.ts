@@ -47,3 +47,9 @@ export function recognitionDelta(previous:RecognitionCursor,campaignId:string|nu
  const seen=new Set(previous.seen),fresh=earned.filter(id=>!seen.has(id));
  return {cursor:{campaignId,seen:[...new Set([...previous.seen,...earned])]},fresh};
 }
+
+/** Explicit sandbox-only display preview, not an earning or persistence rule.
+ * Do not use for ordinary recognition notifications, reports, or rewards. */
+export function achievementPreview(achievements:readonly Achievement[],developer:boolean):readonly Achievement[]{
+ return developer?achievements.map(a=>({...a,current:a.target,unlocked:true})):achievements;
+}

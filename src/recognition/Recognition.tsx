@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,useId,type ReactNode} from "react";
-import {recognitionDelta,type Achievement,type RecognitionCursor} from "./achievements";
+import {achievementPreview,recognitionDelta,type Achievement,type RecognitionCursor} from "./achievements";
 import "./recognition.css";
 
 const paths:Record<Achievement["art"],ReactNode>={
@@ -23,19 +23,19 @@ export function AchievementArtwork({achievement}:{achievement:Achievement}){
  <path className="nsr-medal-highlight" d="M12 22 32 9 51 20M12 42 32 55 51 44" fill="none" strokeWidth="1.1"/><circle className="nsr-medal-pin" cx="32" cy="7" r="2"/><g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">{paths[achievement.art]}</g>
  </svg>;
 }
-export function AchievementCollection({achievements,dedicated=false}:{achievements:readonly Achievement[];dedicated?:boolean}){
+export function AchievementCollection({achievements,dedicated=false,sandbox=false}:{achievements:readonly Achievement[];dedicated?:boolean;sandbox?:boolean}){
  const [filter,setFilter]=useState<"all"|"unlocked"|"locked">("all");
  const id=useId(),count=achievements.filter(a=>a.unlocked).length;
  const displayed=achievements.filter(a=>filter==="all"||((filter==="unlocked")===a.unlocked));
  const content=<>
   <div className="nsr-collection-body" aria-labelledby={id}>
    <h2 id={id}>Career recognition</h2>
-   <p>Recognition only · no additional money, reputation or abilities.</p>
+   <p>{sandbox?"Sandbox preview: all recognition artwork and progress are complete for inspection. These are not earned campaign awards.":"Recognition only · no additional money, reputation or abilities."}</p>
    <progress value={count} max={achievements.length} aria-label="Achievements earned"/>
    <div className="nsr-filters" role="group" aria-label="Filter achievements">{(["all","unlocked","locked"] as const).map(f=><button type="button" key={f} aria-pressed={filter===f} onClick={()=>setFilter(f)}>{f==="all"?"All":f==="unlocked"?"Earned":"Locked"}</button>)}</div>
    <ul className="nsr-grid">{displayed.map(a=><li key={a.id} data-achievement={a.id} data-unlocked={String(a.unlocked)}>
      <AchievementArtwork achievement={a}/><div className="nsr-entry"><span className="nsr-group">{a.group}</span><h3>{a.name}</h3><p>{a.description}</p>
-     <div className="nsr-entry-progress"><span className="nsr-state">{a.unlocked?"✓ Earned":"Locked"}</span><span>{a.target===1?(a.unlocked?"Complete":"Not yet"):`${a.current} / ${a.target}`}</span></div>
+     <div className="nsr-entry-progress"><span className="nsr-state">{a.unlocked?(sandbox?"✓ Sandbox complete":"✓ Earned"):"Locked"}</span><span>{a.target===1?(a.unlocked?"Complete":"Not yet"):`${a.current} / ${a.target}`}</span></div>
      {a.target>1&&<progress aria-label={a.name+" progress"} value={a.current} max={a.target}/>}</div>
    </li>)}</ul>
    {displayed.length===0&&<p>No {filter==="unlocked"?"earned":"locked"} achievements to display.</p>}
@@ -43,10 +43,11 @@ export function AchievementCollection({achievements,dedicated=false}:{achievemen
  </>;
  return dedicated?<section className="nsr-collection" aria-label="Achievement collection">{content}</section>:<details className="panel nsr-collection"><summary><span>Achievement collection</span><span className="nsr-count">{count} / {achievements.length} earned</span></summary>{content}</details>;
 }
-export function AchievementPage({achievements,onClose}:{achievements:readonly Achievement[];onClose:()=>void}){
+export function AchievementPage({achievements,onClose,developer=false}:{achievements:readonly Achievement[];onClose:()=>void;developer?:boolean}){
  const heading=useRef<HTMLHeadingElement>(null);
+ const displayed=achievementPreview(achievements,developer);
  useEffect(()=>{const prior=document.activeElement as HTMLElement|null;heading.current?.focus();return()=>{if(prior?.isConnected)prior.focus();};},[]);
- return <section className="nsdc-page" aria-label="Achievements"><header className="nsdc-page-header"><div><p className="nsdc-kicker">Career workstation / recognition</p><h1 ref={heading} tabIndex={-1}>Achievements</h1><p>{achievements.filter(a=>a.unlocked).length} / {achievements.length} earned</p></div><button type="button" onClick={onClose}>Return to previous screen</button></header><AchievementCollection achievements={achievements} dedicated/></section>;
+ return <section className="nsdc-page" aria-label="Achievements"><header className="nsdc-page-header"><div><p className="nsdc-kicker">Career workstation / recognition</p><h1 ref={heading} tabIndex={-1}>Achievements</h1><p>{displayed.filter(a=>a.unlocked).length} / {displayed.length} {developer?"sandbox complete":"earned"}</p></div><button type="button" onClick={onClose}>Return to previous screen</button></header><AchievementCollection achievements={displayed} dedicated sandbox={developer}/></section>;
 }
 export function useRecognition(campaignId:string|null,achievements:readonly Achievement[],visible:boolean){
  const earned=achievements.filter(a=>a.unlocked).map(a=>a.id).join(",");

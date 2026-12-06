@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {deriveAchievements,recognitionDelta} from "./achievements";
+import {deriveAchievements,recognitionDelta,achievementPreview} from "./achievements";
 import {initial,transition,job,type Action,type State} from "../game";
 import {restore,migrate} from "../save";
 import {jobs,careerFor} from "../jobs";
@@ -43,5 +43,17 @@ describe("read-only achievements",()=>{
   d=recognitionDelta(d.cursor,"a",["first","second"]);expect(d.fresh).toEqual([]);
   d=recognitionDelta(d.cursor,"b",["first","third"]);expect(d.fresh).toEqual([]);
   expect(recognitionDelta(d.cursor,"b",["first","third","fourth"]).fresh).toEqual(["fourth"]);
+ });
+});
+
+
+describe("sandbox recognition presentation",()=>{
+ it("previews all existing definitions without modifying earned campaign recognition",()=>{
+ const original=deriveAchievements(initial());
+ const preview=achievementPreview(original,true);
+ expect(preview.map(a=>a.id)).toEqual(original.map(a=>a.id));
+ expect(preview.every(a=>a.unlocked&&a.current===a.target)).toBe(true);
+ expect(original.some(a=>!a.unlocked)).toBe(true);
+ expect(achievementPreview(original,false)).toBe(original);
  });
 });

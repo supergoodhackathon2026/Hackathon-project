@@ -100,3 +100,7 @@
 .live-monitor .nsdc-task-strip{grid-template-columns:minmax(0,1fr) minmax(0,auto)}
 .live-monitor .nsdc-task-strip>button{justify-self:start;min-height:36px}
 @media(max-width:540px){.live-monitor .nsdc-task-strip{grid-template-columns:minmax(0,1fr)}.hd-verification-actions button,.hd-evidence-actions button{flex:1 1 130px}}
+
+.hd-sandbox-label{border:1px solid #d6bd78;border-radius:4px;padding:5px 8px;color:#ffe5a4;background:#403923;line-height:1.25;font-size:.88rem}
+.nsdc-page:has(.nsr-state) .nsr-state{overflow-wrap:normal;white-space:normal}
+@media(max-width:540px){.hd-sandbox-label{max-width:100%;font-size:.75rem}}

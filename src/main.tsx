@@ -60,7 +60,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
   const selectedApplication=applicationRoute.scope===routeScope?applicationRoute.id:null;
   const menu = !state || (screen === "menu" && state.balance > 0);
   const achievements=state?deriveAchievements(state):[];
-  const recognition=useRecognition(campaign?campaign.id+"/"+importEpoch:null,achievements,!menu&&!confirm&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!careerPage);
+  const recognition=useRecognition(campaign?campaign.id+"/"+importEpoch:null,achievements,!developer&&!menu&&!confirm&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!careerPage);
   const recognitionNotice=<RecognitionNotice {...recognition}/>;
   const economy=economyAdapter(policyFor(state?.economyVersion??1));
   const job = economy.findJob(state?.activeJobId ?? null) ?? economy.findJob(northline.id)!;
@@ -115,7 +115,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
           </b>{" "}
           HELP DESK
         </span>
-        {developer&&<><strong role="status">Developer Mode · isolated sandbox</strong><button onClick={()=>onMode("campaign")}>Exit Developer Mode</button></>}
+        {developer&&<><strong className="hd-sandbox-label" role="status">Developer Mode · isolated sandbox</strong><button onClick={()=>onMode("campaign")}>Exit Developer Mode</button></>}
         <span className="mastRight">
           {menu
             ? "Investigation workstation"
@@ -135,7 +135,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
         {training&&<TrainingRoute restart={training.restart} onExit={()=>setTraining(null)} careerLabel={campaign?"Continue career":"Begin career"} onBeginCareer={()=>{setTraining(null);if(campaign)setScreen(state?.status==="active"?"case":"dashboard");else restart();}} onReturnToMenu={()=>{setTraining(null);setScreen("menu");}}/>}
         {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} initialTab={state.puzzle?"statistics":"practice"} onExit={()=>setPracticeOpen(false)} onReviewReport={(id,attempt)=>{setPracticeOpen(false);openReport(id,attempt);}}/>}
         {careerPage==="map"&&map&&<CareerMapView developer={developer} entries={map} busy={mapBusy} notice={mapNotice} titleFor={id=>displayMapTitle(id,x=>economy.findJob(x)?.title)} onSelect={id=>void chooseMapJob(id)} onRecovery={id=>void recoverMapJob(id)} onResume={()=>{setScreen("case");setCareerPage(null);}} onReport={id=>{openReport(id);setCareerPage(null);}} onClose={()=>setCareerPage(null)}/>}
-        {careerPage==="achievements"&&<AchievementPage achievements={achievements} onClose={()=>setCareerPage(null)}/>}
+        {careerPage==="achievements"&&<AchievementPage achievements={achievements} developer={developer} onClose={()=>setCareerPage(null)}/>}
         <div hidden={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} inert={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} className="campaign-screen">
         {confirm ? (
           <section className="panel confirm">
@@ -260,7 +260,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
                 <dl className="stats">
                   {[
                     ...(!campaign?.experience ? [["Position", state.career], ["Balance", money(state.balance)]] : []),
-                    ["Reputation", state.reputation + " / 100"],
+                    ["Reputation", developer?"100 / 100 · sandbox preview":state.reputation + " / 100"],
                     [state.puzzle?"Advancement credits":"Completed jobs", (state.puzzle?Object.keys(state.puzzle.credits).length:state.completed.length) + " / " + jobs.length],
                   ].map(([k, v]) => (
                     <div key={k}>
@@ -269,7 +269,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
                     </div>
                   ))}
                 </dl>
-                <nav className="nsdc-career-links" aria-label="Career pages">{map&&<button onClick={()=>{setMapNotice("");setCareerPage("map");}}>Open career map</button>}<button onClick={()=>setCareerPage("achievements")}>Achievement collection · {achievements.filter(a=>a.unlocked).length}/{achievements.length}</button></nav>
+                <nav className="nsdc-career-links" aria-label="Career pages">{map&&<button onClick={()=>{setMapNotice("");setCareerPage("map");}}>Open career map</button>}<button onClick={()=>setCareerPage("achievements")}>Achievement collection · {developer?achievements.length:achievements.filter(a=>a.unlocked).length}/{achievements.length}</button></nav>
                 <section hidden={developer} className="panel nsx-career-progress" aria-label="Promotion progress">
                   <div className="nsr-progress"><progress value={promotionProgress(state).completed} max={promotionProgress(state).required} aria-label="Current career level progress"/><span>{promotionProgress(state).completed} / {promotionProgress(state).required} assignments</span></div>
                   <p className="eyebrow">Career progression</p>
