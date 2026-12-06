@@ -20,3 +20,10 @@
 .ns-delegate-tasks select:focus-visible{outline:2px solid #b8e5d1;outline-offset:2px}
 .ns-delegate-tasks>article{display:block}
 .ns-practice-metrics small{display:block;margin-top:.25rem;font-size:.78rem;line-height:1.35}
+
+.ns-assistant-card[data-selected=true]{border-color:#8da9b5}
+.ns-delegate-tasks select{max-width:100%}
+.ns-delegate-receipt p{margin:.35rem 0}
+.ns-delegate-receipt{scroll-margin:1rem}
+.ns-assistant-chooser button:focus-visible{outline:2px solid #b8e5d1;outline-offset:2px}
+@media(min-width:850px){.ns-delegate-tasks{grid-template-columns:minmax(8rem,1fr) minmax(0,2fr);align-items:start}.ns-delegate-tasks label{grid-column:1}.ns-delegate-tasks select{grid-column:1}.ns-delegate-tasks article,.ns-delegate-tasks>p{grid-column:2;grid-row:1/span 2}}

@@ -52,14 +52,14 @@ try{
  await click("Open career map");await page.locator('[data-job="nd-014"]').getByRole("button",{name:"Choose assignment",exact:true}).click();
  await disclose("Request Assistance (2 hired)");
  await click("Kit Rowan · Assign task");await kit().getByLabel("Choose task").selectOption("rotate-exposed-credential");
- await kit().getByRole("button",{name:"Assign: Rotate exposed planner credential",exact:true}).click();
- await kit().getByRole("button",{name:"Complete: Rotate exposed planner credential",exact:true}).click();
+ await kit().getByRole("button",{name:"Assign and perform: Rotate exposed planner credential",exact:true}).click();
+ await kit().getByText("Kit Rowan completed the assigned work.",{exact:true}).waitFor();
  await kit().getByText("Planner credential exposure: cleared.",{exact:false}).waitFor();
  let s=await state(dev);assert.equal(s.operations.state.identity.accounts.find(a=>a.id==="owner").credentialExposed,false);assert.equal(s.operations.state.verified,false);assert.equal(s.balance,200);
  await capture("04-sandbox-actual-work");
  await click("Restart assignment");await page.waitForFunction(async key=>{const {restore}=await import("/src/save.ts");return restore(JSON.parse(localStorage.getItem(key))).attempt===2},dev);
  s=await state(dev);assert.equal(s.operations.state.identity.accounts.find(a=>a.id==="owner").credentialExposed,true);
- await disclose("Request Assistance (2 hired)");await kit().getByLabel("Choose task").selectOption("rotate-exposed-credential");await kit().getByRole("button",{name:"Assign: Rotate exposed planner credential",exact:true}).waitFor();
+ await disclose("Request Assistance (2 hired)");await kit().getByLabel("Choose task").selectOption("rotate-exposed-credential");await kit().getByRole("button",{name:"Assign and perform: Rotate exposed planner credential",exact:true}).waitFor();
  await capture("05-fresh-sandbox-scope");
  await page.reload();await page.getByText("Developer Mode · isolated sandbox",{exact:true}).waitFor();assert.equal((await state(dev)).assistants.length,2);
  assert.equal(await raw(normal),normalRaw);assert.equal((await save(dev)).activeTimeMs,undefined);

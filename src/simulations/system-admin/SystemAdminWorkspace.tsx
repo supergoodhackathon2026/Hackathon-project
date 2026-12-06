@@ -50,16 +50,6 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
         {inspection ? <section className="ns-system-inspection" aria-label="Process inspection">
           <h4>{inspection.process.name}</h4>
           <p>{inspection.process.description}</p>
-          <dl>
-            <dt>Software</dt><dd>{inspection.software.name}</dd>
-            <dt>Software purpose</dt><dd>{inspection.software.purpose}</dd>
-            <dt>Service identity / owner</dt><dd>{inspection.process.owner}</dd>
-            <dt>Status</dt><dd aria-live="polite">{inspection.status}</dd>
-            <dt>Depends on</dt><dd>{dependencyLinks(inspection.process.requires)}</dd>
-            <dt>Unavailable requirements</dt><dd>{dependencyLinks(inspection.unavailableDependencies)}</dd>
-            <dt>Services depending on this process</dt><dd>{dependencyLinks(inspection.dependents)}</dd>
-          </dl>
-          {inspection.status==='blocked' && <p className="ns-admin-note">This process is not explicitly suspended. Inspect its unavailable requirements; restoring a dependent alone cannot make those requirements available.</p>}
           <section className="ns-admin-impact" aria-label="Action impact preview">
             <h4>{change?.type === 'restore' ? 'Restore' : 'Suspend'} · projected service changes</h4>
             <p>Preview only. No change is applied until you use a process control.</p>
@@ -70,6 +60,16 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
             <button type="button" disabled={inspection.status === 'suspended'} onClick={() => onAction({type:'suspend', processId:inspection.process.id})}>Suspend process</button>
             <button type="button" disabled={inspection.status !== 'suspended'} onClick={() => onAction({type:'restore', processId:inspection.process.id})}>Restore process</button>
           </div>
+          <dl>
+            <dt>Software</dt><dd>{inspection.software.name}</dd>
+            <dt>Software purpose</dt><dd>{inspection.software.purpose}</dd>
+            <dt>Service identity / owner</dt><dd>{inspection.process.owner}</dd>
+            <dt>Status</dt><dd aria-live="polite">{inspection.status}</dd>
+            <dt>Depends on</dt><dd>{dependencyLinks(inspection.process.requires)}</dd>
+            <dt>Unavailable requirements</dt><dd>{dependencyLinks(inspection.unavailableDependencies)}</dd>
+            <dt>Services depending on this process</dt><dd>{dependencyLinks(inspection.dependents)}</dd>
+          </dl>
+          {inspection.status==='blocked' && <p className="ns-admin-note">This process is not explicitly suspended. Inspect its unavailable requirements; restoring a dependent alone cannot make those requirements available.</p>}
         </section> : <p>Select a process to inspect it.</p>}
       </div>
       <details className="ns-admin-reference"><summary>Administration reference</summary><ConceptList ids={["service-identities","dependencies","containment"]}/></details>
