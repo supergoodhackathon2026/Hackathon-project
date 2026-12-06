@@ -13,8 +13,10 @@ import {isNetworkJob,effectiveZone,isolated,statusFor,probesFor} from "../simula
 import {SystemAdminWorkspace} from "../simulations/system-admin/SystemAdminWorkspace";
 import {AutomationPolicyConsole} from "../simulations/system-admin/AutomationPolicyConsole";
 import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
-import {ClientRecordPanel,TicketDocumentation} from "../education/TicketDocumentation";
-import {KnowledgeProvider} from "../education/Education";
+import {TicketDocumentation} from "../education/TicketDocumentation";
+import {DesktopInformation} from "../education/DesktopInformation";
+import {originalRecordsFor,ownerNotesFor} from "../education/desktopInformation";
+import {KnowledgeProvider,useKnowledge} from "../education/Education";
 import {knowledgeFor} from "../education/progression";
 import {automationCatalog,evidenceFor,identityConfig,scenarios,topologyFor} from "./scenarios";
 import {inspect,objectiveVerification,type Operation} from "./runtime";
@@ -69,6 +71,9 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   }
   const incident=id==="breach-047"||id==="university-061";
   const records=evidenceFor(id);
+  const identity=s.identity?identityConfig(id):undefined;
+  const information=<DesktopInformation jobId={id} title={job.title} scope={id+"/"+state.attempt} records={originalRecordsFor(records,identity)} ownerNotes={ownerNotesFor(id,identity)}/>;
+  const inheritedKnowledge=useKnowledge();
   const networkId=isNetworkJob(id)?id:null;
   const topology=networkId?topologyFor(networkId):null;
   const map=topology?.id==="campus"?{...topology,devices:topology.devices.map(d=>d.id==="backup"?{...d,x:85,y:29,description:"Approved internal archive destination. Preserve the research backup path."}:d.id==="business-switch"?{...d,x:72,y:54,description:"Research network distribution switch."}:d.id==="staff-pc"?{...d,x:53,y:79,description:"Lab management endpoint associated with disputed session C-77.",services:["Lab administration"]}:d.id==="inventory"?{...d,x:85,y:79,description:"Restricted research share. External delivery and institutional backups have distinct policies.",services:["Research files","Archive transfer"]}:d.id==="guest-laptop"?{...d,description:"Exam application on the teaching network; restart the service without disturbing backups.",services:["Exams"]}:d)}:topology;
@@ -79,10 +84,10 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   const practiceAssessment=practice&&s.verified?inspect(session):null;
   const hints=c.hints,price=state.puzzle?.mode==="recovery"?0:state.hints<hints.length?priceOfHint(policy,id,state.hints,true):0;
   const apps=[...c.tools,"Client records","Verify & file",...(practice?[]:["Supervisor hints"])].map(title=>({id:title,title,available:true,description:title==="Verify & file"?(practice?"Check the configuration and file a practice report without campaign settlement.":"Verify for free. Unchanged successes stay visible; filing requires a current final check."):applicationDescriptions[title]}));
-  return <KnowledgeProvider view={knowledgeFor(state.puzzle,id)}><WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
+  return <KnowledgeProvider view={knowledgeFor(state.puzzle,id,inheritedKnowledge.developer?"developer":"campaign")}><WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:verification.map(o=>({id:o.id,title:o.title,achieved:o.status==="verified",verificationStatus:o.status}))}}
-    documentation={<TicketDocumentation application={app} jobId={id} onClientRecords={()=>open("Client records")} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>}
-    homeContent={<>{id==="nd-014"&&!practice&&interactiveTutorial&&<FirstJobGuide/>}<ClientRecordPanel jobId={id} title={job.title}/><button type="button" onClick={()=>open(c.tools[0])}>Launch tools</button></>}>
+    documentation={<TicketDocumentation application={app} jobId={id} onClientRecords={()=>{open(null);}} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>}
+    homeContent={<>{id==="nd-014"&&!practice&&interactiveTutorial&&<FirstJobGuide/>}{information}<button type="button" onClick={()=>open(c.tools[0])}>Launch tools</button></>}>
     <fieldset className="operation-controls" disabled={pending}>
     {side&&app&&side.tools.includes(app)&&<SideJobTool session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
     {!side&&<>
@@ -107,7 +112,7 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
         <ol>{s.timeline.map(r=><li key={r}>{r} · {records.find(x=>x.id===r)?.title} <button onClick={()=>void edit({tool:"timeline",record:r,add:false})}>Remove {r}</button></li>)}</ol></section>}
       <p role="status">{s.message}</p></section>}
     </>}
-    {app==="Client records"&&<ClientRecordPanel jobId={id} title={job.title}>{records.map(r=><details key={r.id}><summary>{r.time} · {r.title}</summary><p>{r.detail}</p></details>)}</ClientRecordPanel>}
+    {app==="Client records"&&information}
     {app==="Verify & file"&&<><button onClick={()=>void edit({tool:"verify"})}>Verify configuration</button>
       {checkList}
       {incident&&<IncidentSummary records={records} evidence={s.evidence} timeline={s.timeline} fields={c.settings} settings={s.settings} verification={verification} finalVerified={s.verified}/>}
