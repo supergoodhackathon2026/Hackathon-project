@@ -16,7 +16,7 @@ export type TicketGuidanceProps={
 };
 const stepFor={record:1,investigate:2,interpret:3,apply:4,verify:5,submit:6} as const;
 const advice:Record<TicketGuidanceProps["context"],string>={
- record:"Read the client's description and requirements. Note what must keep working.",
+ record:"Read the client's description and requirements in Client Records beneath Desktop. Note what must keep working.",
  investigate:"Inspect the current configuration and compare it with the client record.",
  interpret:"Compare recognized devices, activity and service requirements. Decide which evidence matters.",
  apply:"Choose a targeted change based on your evidence. Consider who or what it affects.",
@@ -38,6 +38,6 @@ export function TicketGuidance({context,enabled,checks,feedback,jobId}:TicketGui
   {checks&&checks.total>0&&<p className="beginner-check-count">{checks.verified} of {checks.total} checks verified{checks.current?"":" · Check again before filing"}</p>}
   {feedback&&<p className="beginner-receipt" data-feedback={feedback.kind} role="status"><strong>{outcomeLabels[feedback.kind]}: </strong>{feedback.message}</p>}
   <ol aria-label="Six ticket steps">{ticketWorkflow.map((step,index)=><li key={step.short} aria-current={index+1===direction.step?"step":undefined}>{step.title}</li>)}</ol>
-  <p className="beginner-guide-note">Find Client Records beneath Desktop. Use Documentation for concepts. Verification is free; this guide does not identify the solution.</p>
+  <p className="beginner-guide-note">Use the client record for clues and Documentation for concepts. This guide does not identify the solution.</p>
  </details>;
 }
