@@ -1,0 +1,30 @@
+import {useId,useState,type ReactNode} from "react";
+import {introductions,type ToolId} from "./content";
+import {clientRecordFor,ticketSteps,type ClientRecord} from "./clientRecords";
+import {KnowledgeLibrary} from "./Education";
+import "./ticket-documentation.css";
+
+const toolMap:Readonly<Record<string,readonly ToolId[]>>={
+ "Identity desk":["auth-logs","identity"],"Network map":["topology","diagnostics"],"Firewall console":["firewall","diagnostics"],
+ "Application grants":["permissions"],"Evidence vault":["evidence"],"Response console":["containment","timeline"],
+ "Process manager":["processes"],"Policy console":["automation","permissions"],"Security patching":["patching"]
+};
+export function ClientRecordPanel({jobId,title,record,children}:{jobId:string;title?:string;record?:ClientRecord;children?:ReactNode}){
+ const data=record??clientRecordFor(jobId),heading=useId();
+ return <section className="edu-ticket" aria-labelledby={heading}>
+ <header><small>CLIENT RECORD / {jobId.toUpperCase()}</small><h2 id={heading}>Client record{title?" · "+title:""}</h2></header>
+ {data?<><div className="edu-ticket-goal"><h3>General assignment goal</h3><p>{data.goal}</p></div>
+ <div className="edu-ticket-grid"><section><h3>Reported problem</h3><p>{data.problem}</p></section><section><h3>Client background</h3><p>{data.background}</p></section>
+ {([["Known circumstances",data.circumstances],["Relevant observations",data.observations],["Business requirements",data.requirements],["Services that must remain available",data.services]] as const).map(([label,items])=><section key={label}><h3>{label}</h3><ul>{items.map(item=><li key={item}>{item}</li>)}</ul></section>)}</div></>:<p>Client record not yet supplied for this assignment. Consult its authorized briefing and evidence.</p>}
+ {children&&<details className="edu-ticket-evidence"><summary>Original records and evidence</summary>{children}</details>}
+ </section>
+}
+export function TicketDocumentation({application,onClientRecords,showLibrary=true}:{application?:string|null;onClientRecords?:()=>void;showLibrary?:boolean}){
+ const [library,setLibrary]=useState(false);
+ const tools=application?toolMap[application]??[]:[];
+ return <section className="edu-ticket-doc" aria-label="Ticket documentation">
+ <details><summary>How to work a ticket</summary><ol className="edu-ticket-steps">{ticketSteps.map(([title,body])=><li key={title}><strong>{title}</strong><p>{body}</p></li>)}</ol><p>Documentation is free and explains the process, not the incident solution.</p>{onClientRecords&&<button type="button" onClick={onClientRecords}>Read client record</button>}</details>
+ {tools.length>0&&<details><summary>Documentation for this tool</summary>{tools.map(id=>{const t=introductions[id];return <section key={id}><h3>{t.title}</h3><p>{t.purpose} {t.information}</p><p><strong>Controls:</strong> {t.controls}</p><p><strong>Consequences:</strong> {t.consequences}</p></section>})}</details>}
+ {showLibrary&&<><button type="button" aria-expanded={library} onClick={()=>setLibrary(v=>!v)}>{library?"Close reference":"Browse relevant documentation"}</button>{library&&<KnowledgeLibrary onClose={()=>setLibrary(false)}/>}</>}
+ </section>
+}
