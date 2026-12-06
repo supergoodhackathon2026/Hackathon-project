@@ -10,3 +10,6 @@
 .edu-library .edu-level-filter label{display:grid;grid-template-columns:minmax(0,1fr);flex:1 1 120px}.edu-library .edu-level-filter label:has(input[type=checkbox]){display:flex;flex:1 1 100%;align-items:center}.edu-library .edu-level-filter select{width:100%}
 .edu-library .edu-concept-group button{grid-template-columns:minmax(0,1fr)}
 @container(max-width:300px){.edu-library-head,.edu-search,.edu-level-filter{flex-direction:column;align-items:stretch}.edu-library .edu-search label,.edu-library .edu-level-filter label{flex-basis:auto;width:100%}.edu-library .edu-search button{width:100%}.edu-library .edu-results{scrollbar-gutter:auto}}
+
+/* Avoid intrinsic narrow rails and empty tracks; give the actual reader priority. */
+.edu-ticket-doc,.edu-ticket-doc>details,.edu-library{width:100%;max-width:100%;min-width:0}.edu-ticket-doc :is(p,dl,ol),.edu-article :is(p,dl){max-width:none;width:auto}.edu-library .edu-level-filter label:has(input[type=checkbox]){flex:0 1 auto}.edu-library .edu-level-filter label:not(:has(input[type=checkbox])){flex:1 1 180px}.edu-library .edu-article{width:100%;max-width:none}.edu-library .edu-library-layout{grid-template-columns:minmax(0,1fr)}@container(min-width:800px){.edu-library .edu-library-layout{grid-template-columns:minmax(200px,28%) minmax(0,1fr)}}
