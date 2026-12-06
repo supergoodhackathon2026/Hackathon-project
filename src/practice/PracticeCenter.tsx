@@ -72,7 +72,7 @@ export function PracticeCenter({state,campaign,onExit,onReviewReport,activeTime,
       {!state.puzzle&&<button type="button" aria-pressed={tab==='practice'} onClick={()=>setTab('practice')}>Completed-job practice</button>}
       <button type="button" aria-pressed={tab==='statistics'} onClick={()=>setTab('statistics')}>Campaign statistics</button>
     </nav>}
-    {!active&&tab==='statistics'&&<CampaignStatisticsView statistics={{...statistics,...activeTimeStatistics(activeTime)}} eligibleIds={eligible.map(j=>j.id)} onPractice={launch} onReviewReport={onReviewReport}/>}
+    {!active&&tab==='statistics'&&<CampaignStatisticsView statistics={activeTime===undefined?statistics:{...statistics,...activeTimeStatistics(activeTime)}} eligibleIds={eligible.map(j=>j.id)} onPractice={launch} onReviewReport={onReviewReport}/>}
     {!active&&tab==='practice'&&<section className="ns-practice-panel">
       <h2>Completed assignments</h2>
       {eligible.length?<><label className="ns-practice-select">Choose a completed job <select value={selection} onChange={e=>setSelected(e.target.value)}>{groups.map(g=><optgroup key={g.career} label={g.career}>{g.jobs.map(j=><option value={j.id} key={j.id}>{j.title}</option>)}</optgroup>)}</select></label>
