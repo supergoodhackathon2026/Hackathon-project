@@ -29,3 +29,60 @@ jobs:
           name: integrated-puzzle-${{ matrix.route }}
           path: puzzle-integrated-${{ matrix.route }}/
           if-no-files-found: warn
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        script: [training-browser, rd6-declutter-browser, player-settings-browser, hands-on-browser]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/puzzle-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/puzzle-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/puzzle-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR="regression-evidence" node scripts/${{ matrix.script }}.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ${{ matrix.script }}-evidence
+          path: |
+            regression-evidence/
+            settings-evidence/
+          if-no-files-found: warn
+  windows-startup:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - shell: pwsh
+        run: |
+          npm.cmd ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm.cmd run build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($mode in @('dev','preview')) {
+            $port = if ($mode -eq 'dev') { 5173 } else { 4173 }
+            $p = Start-Process -FilePath 'cmd.exe' -ArgumentList "/d /c npm.cmd run $mode -- --host 127.0.0.1 --port $port --strictPort" -PassThru -NoNewWindow
+            try {
+              $ok = $false
+              for ($i=0;$i -lt 60;$i++) {
+                try {
+                  $response = Invoke-WebRequest -Uri "http://127.0.0.1:$port/" -TimeoutSec 3
+                  if ($response.StatusCode -eq 200 -and $response.Content -match 'Night Shift') { $ok=$true; break }
+                } catch {}
+                Start-Sleep -Milliseconds 250
+              }
+              if (!$ok) { throw "$mode startup failed" }
+              Write-Host "PASS Windows npm.cmd $mode startup HTTP 200"
+            } finally { taskkill /PID $p.Id /T /F }
+          }
