@@ -82,7 +82,10 @@ export function additionalTasks(s:State,employeeId:string):AdditionalTask[]{
 export type SupportingOpportunity=Readonly<{id:string;employeeIds:readonly ("kit"|"dev")[];label:string;action:Operation}>;
 export function adaptRegisteredSupportingTasks(s:State,employeeId:string,opportunities:readonly SupportingOpportunity[]):AdditionalTask[]{
  const session=s.operations,id=s.activeJobId;
- if(!id||!session||session.jobId!==id||!Object.hasOwn(scenarios,id)||!findJob(id)||!assistantProfile(employeeId))return [];
+ const job=findJob(id??"");
+ if(!s.puzzle||s.status!=="active"||s.balance<=0||!s.assistants.some(w=>w.id===employeeId)||!id||!session||session.jobId!==id||!Object.hasOwn(scenarios,id)||!job||!assistantProfile(employeeId)||employeeId==="kit"&&job.career!=="Intern")return [];
+ // An ambiguous authored ID cannot safely identify a persisted task.
+ if(new Set(opportunities.map(o=>o.id)).size!==opportunities.length)return [];
  const tasks:AdditionalTask[]=[];
  for(const opportunity of opportunities){
   if(!opportunity.employeeIds.some(e=>e===employeeId))continue;
