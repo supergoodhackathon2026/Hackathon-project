@@ -319,20 +319,22 @@ try{
  await progressive.getByRole("button",{name:"Return to tool",exact:true}).click();
  assert.deepEqual(await saved(),v4);
  console.log("PASS real v4 active assignment, authoritative level gating, locked search and journal unchanged");
- // Replay actual accepted main-job action journals collected from the full live campaign above.
- // Remove historical economy/work/contract actions; preserve exact operation revisions and attempts.
- const paidIds=["nd-014","network-021","personal-033","breach-047","patching-052"];
- const prefix=completedJournal.events.filter(e=>paidIds.includes(e.jobId)&&["start","operate","simulation","submit"].includes(e.type));
- // V4 uses the same operations-v1 event semantics for main jobs, but rules-v2 credit progression.
- for(const [name,jobId,cut,unlockedCount] of [["junior","personal-033","personal-033",39],["senior","university-061","university-061",44]]){
-   let events=prefix;
-   if(name==="junior"){const start=prefix.findIndex(e=>e.type==="start"&&e.jobId===cut);assert.ok(start>=0);events=prefix.slice(0,start);}
-   events=[...events,{type:"start",jobId,experience:"operations-v1"}];
-   const journal={...v4,id:"knowledge-v4-"+name,events};
+ // Canonical rules-v2 replay fixtures use the same accepted transitions as src/puzzle/integration.test.ts.
+ // No legacy contract/hint/work events or guessed revisions.
+ const events=[];let attempt=0,jobId="",revision=0,step=0;
+ const begin=id=>{jobId=id;attempt++;revision=0;step=0;events.push({type:"start",jobId,experience:"operations-v1"})};
+ const op=payload=>events.push({type:"operate",jobId,attempt,revision:revision++,moduleId:"operations",schemaVersion:1,payload});
+ const setting=(key,value)=>op({tool:"settings",key,value});
+ const submit=()=>{op({tool:"verify"});events.push({type:"submit",jobId,attempt,revision});};
+ const identity=personal=>{op({tool:"Identity desk",action:{type:"resetCredentials",accountId:"owner"}});op({tool:"Identity desk",action:{type:"setRecovery",accountId:"owner",recoveryId:"backup"}});op({tool:"Identity desk",action:{type:"revokeSession",sessionId:"tablet"}});if(personal){setting("mfa","Passkey");setting("grant","Revoked")}submit()};
+ const preserve=ids=>{for(const id of ids){op({tool:"Evidence vault",action:{type:"collect",id}});op({tool:"Evidence vault",action:{type:"preserve",id}});op({tool:"timeline",record:id,add:true})}};
+ const patch=action=>events.push({type:"simulation",jobId,attempt,step:step++,action});
+ async function inspectRank(name,count){
+   const journal={...v4,id:"knowledge-v4-"+name,events:structuredClone(events)};
    await page.evaluate(value=>localStorage.setItem("night-shift.campaign.v1",JSON.stringify(value)),journal);
    await page.reload();await click("Continue Game");await click("Browse relevant documentation");
    const rankLibrary=page.getByRole("region",{name:"Cybersecurity knowledge library"});
-   await visible(rankLibrary.getByText(unlockedCount+" of 44 concepts unlocked",{exact:false}));
+   await visible(rankLibrary.getByText(count+" of 44 concepts unlocked",{exact:false}));
    await rankLibrary.getByRole("checkbox",{name:"Relevant reading only"}).uncheck();
    await rankLibrary.getByRole("searchbox",{name:"Search concepts"}).fill("authentication");
    await visible(rankLibrary.getByRole("button",{name:/^Authentication/}).first());
@@ -341,6 +343,12 @@ try{
    await rankLibrary.getByRole("button",{name:"Return to tool",exact:true}).click();
    assert.deepEqual(await saved(),journal);
  }
+ begin("nd-014");identity(false);
+ begin("network-021");op({tool:"Network map",action:{type:"inspect-device",id:"guest-ap"}});setting("vlan","Guest VLAN");setting("guest","Deny");submit();
+ begin("personal-033");await inspectRank("junior",39);identity(true);
+ begin("breach-047");preserve(["I3","D2"]);setting("endpoint","Isolated");setting("session","Revoked");submit();
+ begin("patching-052");for(const device of ["desk","server","office"]){patch({type:"inspect",device});if(device!=="office")patch({type:"patch",device,patch:"stable"});patch({type:"verify",device});}patch({type:"submit"});
+ begin("university-061");await inspectRank("senior",44);
  console.log("PASS rules-v2 Junior and Senior replay, earlier knowledge retained and journal unchanged");
 
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
