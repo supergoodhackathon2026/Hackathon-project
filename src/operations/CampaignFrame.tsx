@@ -48,7 +48,7 @@ export function CampaignFrame({enabled,paused=false,preferences,onPreferencesCha
   return <WorkstationViews view={view} onViewChange={setView} appearance={mapWorkstationAppearance(state.office)}
     officeContent={<>{view==="office"&&recognition}{view==="office"&&correspondence}<Office balance={state.balance} office={state.office} act={act} economyVersion={state.economyVersion}/></>}>
     <WorkstationPowerGate phase={phase} reduceMotion={preferences.reducedMotion} autoAdvanceMs={650} onContinue={()=>setPhase("ready")}>
-      <div className="live-monitor">{view!=="office"&&recognition}{view!=="office"&&correspondence}{children}
+      <div className="live-monitor">{view!=="office"&&recognition}{children}{view!=="office"&&correspondence}
         <details className="panel nsr-settings"><summary>Workstation sound</summary><AudioControls settings={settings} onChange={changeAudio}/><p className="nsx-audio-note">Sound is optional. Settings &amp; saves contains the same saved preferences.</p></details>
       </div>
     </WorkstationPowerGate>

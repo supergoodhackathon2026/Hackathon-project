@@ -1,12 +1,13 @@
+import type {SideJobId} from "../puzzle/rules";
 // Values are selected once per campaign, never globally switched during replay.
 export const jobIds = ["nd-014","network-021","personal-033","breach-047","patching-052","university-061","ai-073"] as const;
 export type JobId = typeof jobIds[number];
-export type EconomyVersion = 1 | 2;
+export type EconomyVersion = 1 | 2 | 3;
 export type JobPrices = Readonly<{reward:number; hints:readonly [number,number,number,number]; operationsHints?:readonly [number,number,number]; partialRate:number; failureRate:number; patchPenalty?:number}>;
 export type EmployeePrices = Readonly<{cost:number;seconds:number}>;
 export type CompanyPrices = Readonly<{baseBps:number;bonusBpsPerReputation:number}>;
 export type EconomyPolicy = Readonly<{
- version:EconomyVersion; startingBalance:number; jobs:Readonly<Record<JobId,JobPrices>>;
+ version:EconomyVersion; startingBalance:number; jobs:Readonly<Record<JobId,JobPrices> & Partial<Record<SideJobId,JobPrices>>>;
  cosmetics:Readonly<Record<string,number>>; employees:Readonly<Record<"kit"|"dev",EmployeePrices>>;
  assistantRewardFraction:number; difficultyFactors:Readonly<Record<string,number>>;
  companies:Readonly<Record<"fieldstone"|"silverline"|"summit",CompanyPrices>>;
@@ -47,23 +48,45 @@ export const revisedPolicy:EconomyPolicy=freeze({
  employees:{kit:{cost:500,seconds:65},dev:{cost:850,seconds:45}},assistantRewardFraction:.11,difficultyFactors:factors,
  companies:{fieldstone:{baseBps:10250,bonusBpsPerReputation:5},silverline:{baseBps:10750,bonusBpsPerReputation:10},summit:{baseBps:11250,bonusBpsPerReputation:15}}
 });
+// Puzzle economy is separate; the historical objects above are immutable.
+const puzzlePrice=(p:JobPrices):JobPrices=>({...p,failureRate:.15});
+export const puzzlePolicy:EconomyPolicy=freeze({
+ ...revisedPolicy,version:3,
+ jobs:{
+  ...Object.fromEntries(jobIds.map(id=>[id,puzzlePrice(revisedPolicy.jobs[id])])) as Record<JobId,JobPrices>,
+  "patching-052":{...puzzlePrice(revisedPolicy.jobs["patching-052"]),patchPenalty:0},
+  "side-account-recovery":puzzlePrice(job(260,[15,30,55,85],[15,35,85])),
+  "side-basic-connectivity":puzzlePrice(job(320,[20,40,70,110],[20,50,110])),
+  "side-folder-permissions":puzzlePrice(job(460,[30,60,95,150],[30,70,150])),
+  "side-service-configuration":{...puzzlePrice(job(700,[45,85,135,215],[45,95,215])),patchPenalty:0},
+  "side-network-outage":puzzlePrice(job(1000,[65,120,185,290],[65,140,290])),
+  "side-app-dependency":puzzlePrice(job(1250,[80,145,220,350],[80,165,350])),
+ },
+ employees:{kit:{cost:180,seconds:65},dev:{cost:350,seconds:45}},
+ assistantRewardFraction:0
+});
 export function policyFor(version:unknown):EconomyPolicy {
  if(version===1)return historicalPolicy;
  if(version===2)return revisedPolicy;
+ if(version===3)return puzzlePolicy;
  throw Error("Unsupported economy policy");
 }
 // RD3: keep legacy envelopes v1/v2; use v3 with mandatory economyVersion:2
 // for new campaigns. Older builds reject v3 rather than silently misprice it.
 export function policyForEnvelope(value:unknown):EconomyPolicy {
  if(!value||typeof value!=="object")throw Error("Invalid economy envelope");
- const e=value as {version?:unknown;economyVersion?:unknown};
+ const e=value as {version?:unknown;economyVersion?:unknown;rulesVersion?:unknown};
+ if(e.version===4&&e.economyVersion===3&&e.rulesVersion===2)return puzzlePolicy;
+ if(e.rulesVersion!==undefined)throw Error("Unsupported campaign rules envelope");
  if((e.version===1||e.version===2)&&(e.economyVersion===undefined||e.economyVersion===1))return historicalPolicy;
  if(e.version===3&&e.economyVersion===2)return revisedPolicy;
  throw Error("Unsupported economy envelope");
 }
 export function pricesFor(policy:EconomyPolicy,id:string):JobPrices {
  if(!Object.prototype.hasOwnProperty.call(policy.jobs,id))throw Error("Unknown job price: "+id);
- return policy.jobs[id as JobId];
+ const entry=policy.jobs[id as JobId|SideJobId];
+ if(!entry)throw Error("Unknown job price: "+id);
+ return entry;
 }
 export function priceOfHint(policy:EconomyPolicy,id:string,index:number,operations:boolean):number {
  const p=pricesFor(policy,id);

@@ -1,3 +1,4 @@
+import {sideJobs} from "./operations/side-jobs";
 import { job as patchConfig, type JobConfig } from "./simulations/patching/model";
 import northline from "./access-case.json";
 import network from "./network-case.json";
@@ -29,6 +30,8 @@ export type InvestigationJob = CommonJob & {
 };
 export type SimulationJob = CommonJob & {kind:"simulation"; simulation:"patching"; config:JobConfig};
 export type JobDefinition = InvestigationJob | SimulationJob;
+export type OperationsJob=CommonJob & {kind:"operations"};
+export type CampaignJobDefinition=JobDefinition|OperationsJob;
 
 // The original content is unchanged. Metadata supplies the catalog contract.
 export const job: InvestigationJob = {
@@ -74,7 +77,7 @@ export const seventh: InvestigationJob = {
 const unique = (ids: string[]) => new Set(ids).size === ids.length;
 const integer = (n: number) => Number.isSafeInteger(n) && n >= 0;
 const nonempty = (s: string) => typeof s === "string" && s.trim().length > 0;
-export function validateJobs(definitions: readonly JobDefinition[]): readonly JobDefinition[] {
+export function validateJobs<T extends CampaignJobDefinition>(definitions: readonly T[]): readonly T[] {
   if (!Array.isArray(definitions as unknown) || !definitions.length ||
       !unique(definitions.map(j => j.id))) throw Error("Invalid or duplicate job IDs");
   const seen = new Set<string>();
@@ -83,7 +86,7 @@ export function validateJobs(definitions: readonly JobDefinition[]): readonly Jo
         !nonempty(j.briefing) || !nonempty(j.instructions) ||
         !nonempty(j.date) ||
         !nonempty(j.difficulty) || !j.concepts.length || !j.concepts.every(nonempty) ||
-        (j.kind !== "investigation" && j.kind !== "simulation") || !careers.some(c => c.name === j.career) ||
+        (j.kind !== "investigation" && j.kind !== "simulation" && j.kind !== "operations") || !careers.some(c => c.name === j.career) ||
         !unique(j.prerequisites) || !j.prerequisites.every(id => seen.has(id)) ||
         j.prerequisites.some(id => careerRank(definitions.find(d => d.id === id)!.career) > careerRank(j.career)))
       throw Error("Invalid job metadata or prerequisite order: " + j.id);
@@ -118,8 +121,14 @@ export function validateJobs(definitions: readonly JobDefinition[]): readonly Jo
 export const careerRank = (career: Career) => careers.findIndex(c => c.name === career);
 export const jobs = validateJobs([job, second, third, fourth, patching, sixth, seventh]);
 export const findJob = (id: string | null) => jobs.find(j => j.id === id);
+export const puzzleJobs:readonly CampaignJobDefinition[]=validateJobs([...jobs,...sideJobs.map(s=>({
+ id:s.id,title:s.title,company:s.company,career:s.career,difficulty:s.difficulty,briefing:s.brief,
+ instructions:"Inspect the client records and tools, correct the configuration, verify, and file.",date:"2026-12-05",concepts:s.concepts,prerequisites:[],
+ hints:s.hints.map((text,i)=>({text,price:s.proposedHintPrices[i]})),maxReward:s.proposedReward,partialRate:.35,failureRate:.15,tiers:job.tiers,kind:"operations" as const
+}))]);
+export const findCampaignJob=(id:string|null,rules?:2)=>rules===2?puzzleJobs.find(j=>j.id===id):findJob(id);
 
-export function careerFor(completed: readonly string[], catalog: readonly JobDefinition[] = jobs): Career {
+export function careerFor(completed: readonly string[], catalog: readonly CampaignJobDefinition[] = jobs): Career {
   let rank = 0;
   for (let i = 0; i < careers.length - 1; i++) {
     const required = careers[i].completedRequired;
@@ -131,7 +140,7 @@ export function careerFor(completed: readonly string[], catalog: readonly JobDef
 }
 export function eligibleJobs(
   state: { career: Career; completed: readonly string[]; balance: number },
-  catalog: readonly JobDefinition[] = jobs,
+  catalog: readonly CampaignJobDefinition[] = jobs,
 ) {
   return state.balance <= 0 ? [] : catalog.filter(j =>
     !state.completed.includes(j.id) && careerRank(j.career) <= careerRank(state.career) &&

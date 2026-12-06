@@ -7,6 +7,7 @@ export type CampaignVictoryProps = {
   balance: number;
   reputation: number;
   completedJobs: number;
+  puzzleRules?: boolean;
   earnedPlaques: readonly string[];
   assistantCount: number;
   onReturnToOffice: () => void;
@@ -19,7 +20,7 @@ const currency = new Intl.NumberFormat("en-US", {
 });
 
 export function CampaignVictory({
-  career, balance, reputation, completedJobs, earnedPlaques, assistantCount,
+  career, balance, reputation, completedJobs, earnedPlaques, assistantCount, puzzleRules,
   onReturnToOffice, onRestart, recognition,
 }: CampaignVictoryProps) {
   return (
@@ -36,7 +37,7 @@ export function CampaignVictory({
         <div><dt>Final position</dt><dd>{career}</dd></div>
         <div><dt>Final balance</dt><dd>{currency.format(balance)}</dd></div>
         <div><dt>Reputation</dt><dd>{reputation} / 100</dd></div>
-        <div><dt>Completed jobs</dt><dd>{completedJobs}</dd></div>
+        <div><dt>{puzzleRules?"Advancement credits":"Completed jobs"}</dt><dd>{completedJobs}</dd></div>
         <div><dt>Assistants employed</dt><dd>{assistantCount}</dd></div>
       </dl>
       <h2>Earned plaques</h2>

@@ -1,4 +1,4 @@
-import { findJob, careers, type Career, type JobDefinition } from '../jobs';
+import { findJob,findCampaignJob, careers, type Career, type JobDefinition } from '../jobs';
 import { eligiblePracticeJobs, type PracticeSession } from './model';
 import type { State } from '../game';
 import { objectiveVerification, automaticReport } from '../operations/runtime';
@@ -15,7 +15,7 @@ export function practiceDescription(job:JobDefinition) {
 }
 export type HistoryFilter = {jobId:string;career:Career|'All';outcome:string};
 export function filterHistory(history:readonly HistoryEntry[],filter:HistoryFilter) {
-  return [...history].reverse().filter(e=>(filter.jobId==='All'||e.jobId===filter.jobId)&&(filter.career==='All'||findJob(e.jobId)?.career===filter.career)&&(filter.outcome==='All'||e.outcome===filter.outcome));
+  return [...history].reverse().filter(e=>(filter.jobId==='All'||e.jobId===filter.jobId)&&(filter.career==='All'||findCampaignJob(e.jobId,2)?.career===filter.career)&&(filter.outcome==='All'||e.outcome===filter.outcome));
 }
 const references:Readonly<Record<string,readonly ToolId[]>>={
  'nd-014':['auth-logs','identity'],

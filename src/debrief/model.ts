@@ -10,6 +10,7 @@ export type DebriefHistory = Readonly<{
  mistakes:readonly DebriefMistake[];
  services:readonly DebriefService[];
  hintCount:number;hintCharges:readonly {label:string;amount:number}[];
+ harmCharges?:readonly {label:string;amount:number}[];
  patch?:{inspected:number;verified:number;installed:readonly string[];rejected:number};
  legacy?:{findings:number;citations:number};
 }>;
@@ -49,4 +50,4 @@ export function scoreExplanation(result:Result,mode?:DebriefHistory["mode"]):str
 }
 
 /** Bind optional history to the exact filed result, not merely its job ID. */
-export const reportKey=(r:Result):string=>JSON.stringify([r.score,r.tier,r.delta,r.reputation,r.contract??null,r.serviceReport??null]);
+export const reportKey=(r:Result):string=>JSON.stringify([r.score,r.tier,r.delta,r.reputation,r.contract??null,r.serviceReport??null,...(r.attemptMode?[r.attemptMode,r.attemptId]:[])]);

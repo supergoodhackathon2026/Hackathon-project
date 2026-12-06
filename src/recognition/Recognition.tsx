@@ -23,12 +23,11 @@ export function AchievementArtwork({achievement}:{achievement:Achievement}){
  <path className="nsr-medal-highlight" d="M12 22 32 9 51 20M12 42 32 55 51 44" fill="none" strokeWidth="1.1"/><circle className="nsr-medal-pin" cx="32" cy="7" r="2"/><g fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" strokeLinecap="round">{paths[achievement.art]}</g>
  </svg>;
 }
-export function AchievementCollection({achievements}:{achievements:readonly Achievement[]}){
+export function AchievementCollection({achievements,dedicated=false}:{achievements:readonly Achievement[];dedicated?:boolean}){
  const [filter,setFilter]=useState<"all"|"unlocked"|"locked">("all");
  const id=useId(),count=achievements.filter(a=>a.unlocked).length;
  const displayed=achievements.filter(a=>filter==="all"||((filter==="unlocked")===a.unlocked));
- return <details className="panel nsr-collection">
-  <summary><span>Achievement collection</span><span className="nsr-count">{count} / {achievements.length} earned</span></summary>
+ const content=<>
   <div className="nsr-collection-body" aria-labelledby={id}>
    <h2 id={id}>Career recognition</h2>
    <p>Recognition only · no additional money, reputation or abilities.</p>
@@ -41,7 +40,13 @@ export function AchievementCollection({achievements}:{achievements:readonly Achi
    </li>)}</ul>
    {displayed.length===0&&<p>No {filter==="unlocked"?"earned":"locked"} achievements to display.</p>}
   </div>
- </details>;
+ </>;
+ return dedicated?<section className="nsr-collection" aria-label="Achievement collection">{content}</section>:<details className="panel nsr-collection"><summary><span>Achievement collection</span><span className="nsr-count">{count} / {achievements.length} earned</span></summary>{content}</details>;
+}
+export function AchievementPage({achievements,onClose}:{achievements:readonly Achievement[];onClose:()=>void}){
+ const heading=useRef<HTMLHeadingElement>(null);
+ useEffect(()=>{const prior=document.activeElement as HTMLElement|null;heading.current?.focus();return()=>{if(prior?.isConnected)prior.focus();};},[]);
+ return <section className="nsdc-page" aria-label="Achievements"><header className="nsdc-page-header"><div><p className="nsdc-kicker">Career workstation / recognition</p><h1 ref={heading} tabIndex={-1}>Achievements</h1><p>{achievements.filter(a=>a.unlocked).length} / {achievements.length} earned</p></div><button type="button" onClick={onClose}>Return to previous screen</button></header><AchievementCollection achievements={achievements} dedicated/></section>;
 }
 export function useRecognition(campaignId:string|null,achievements:readonly Achievement[],visible:boolean){
  const earned=achievements.filter(a=>a.unlocked).map(a=>a.id).join(",");
@@ -77,5 +82,5 @@ export function RecognitionAnnouncement({items}:{items:readonly Achievement[]}){
 }
 export function RecognitionSummary({achievements}:{achievements:readonly Achievement[]}){
  const earned=achievements.filter(a=>a.unlocked);
- return <section className="nsr-victory" aria-label="Achievement summary"><h2>Career recognition</h2><p><strong>{earned.length} / {achievements.length}</strong> achievements earned in this campaign.</p><div className="nsr-victory-icons">{earned.map(a=><span key={a.id} title={a.name}><AchievementArtwork achievement={a}/><span className="nsr-sr-only">{a.name}</span></span>)}</div><p>Review the achievement collection on your dashboard.</p></section>;
+ return <section className="nsr-victory" aria-label="Achievement summary"><h2>Career recognition</h2><p><strong>{earned.length} / {achievements.length}</strong> achievements earned in this campaign.</p><div className="nsr-victory-icons">{earned.map(a=><span key={a.id} title={a.name}><AchievementArtwork achievement={a}/><span className="nsr-sr-only">{a.name}</span></span>)}</div><p>Open Achievements from career navigation to review your collection.</p></section>;
 }
