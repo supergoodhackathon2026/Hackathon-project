@@ -20,5 +20,5 @@ const cues:Readonly<Record<string,string>>={
 /** A cue never overrides verification/submission guidance or invents progress. */
 export function assignmentCue(jobId:string|undefined,context:TicketGuidanceProps["context"]):string|undefined{
  if(!jobId||(context!=="investigate"&&context!=="interpret"))return undefined;
- return Object.hasOwn(cues,jobId)?cues[jobId]:undefined;
+ return Object.prototype.hasOwnProperty.call(cues,jobId)?cues[jobId]:undefined;
 }
