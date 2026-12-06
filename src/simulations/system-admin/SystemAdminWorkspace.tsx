@@ -43,7 +43,7 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
       <p className="ns-admin-note">Running means its dependencies are available. Suspended means an operator paused it. Blocked means a required service is unavailable.</p>
       <div className="ns-system-layout">
         <div className="ns-system-processes" aria-label="Process list">
-          {catalog.processes.map(process => <button key={process.id} type="button" aria-pressed={current === process.id} onClick={() => setSelected(process.id)}>
+          {catalog.processes.map(process => <button key={process.id} type="button" data-guide-key={"process:"+process.id} aria-pressed={current === process.id} onClick={() => setSelected(process.id)}>
             <span><strong>{process.name}</strong><small style={{display:'block'}}>{process.owner} · {catalog.software.find(s => s.id === process.softwareId)?.name}</small></span><span data-process-status={statuses[process.id]}>{statuses[process.id]}</span>
           </button>)}
         </div>
@@ -57,8 +57,8 @@ export function SystemAdminWorkspace({ catalog, state, onAction }: SystemAdminWo
             <p>Explicitly suspended services remain suspended until individually restored. The preview lists every changed process, including indirect dependents; unaffected services are omitted.</p>
           </section>
           <div className="ns-system-actions">
-            <button type="button" disabled={inspection.status === 'suspended'} onClick={() => onAction({type:'suspend', processId:inspection.process.id})}>Suspend process</button>
-            <button type="button" disabled={inspection.status !== 'suspended'} onClick={() => onAction({type:'restore', processId:inspection.process.id})}>Restore process</button>
+            <button type="button" data-guide-key={'process-suspend:'+inspection.process.id} disabled={inspection.status === 'suspended'} onClick={() => onAction({type:'suspend', processId:inspection.process.id})}>Suspend process</button>
+            <button type="button" data-guide-key={'process-restore:'+inspection.process.id} disabled={inspection.status !== 'suspended'} onClick={() => onAction({type:'restore', processId:inspection.process.id})}>Restore process</button>
           </div>
           <dl>
             <dt>Software</dt><dd>{inspection.software.name}</dd>

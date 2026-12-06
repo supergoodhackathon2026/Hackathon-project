@@ -43,7 +43,7 @@ export function IncidentContainment({fields,settings,records,evidence,onAction,p
     <ToolEducation tool="containment"/>
     <p role="status">{evidence.preserved.length} preserved records. A configuration change requires a new final verification.</p>
     <div className="ir-split">
-      <div {...listScroll} className="ir-records" aria-label="Systems and policies">{entries.map(([id,f])=><button key={id} type="button" aria-pressed={id===key} onClick={()=>setSelected(id)}>
+      <div {...listScroll} className="ir-records" aria-label="Systems and policies">{entries.map(([id,f])=><button key={id} type="button" data-guide-key={"containment:"+id} aria-pressed={id===key} onClick={()=>setSelected(id)}>
         <small>{settingGroup(id)}</small><strong>{f.label}</strong><span>{settings[id]??"Unknown"}</span></button>)}</div>
       {selected&&!key&&<p role="status">The selected system is no longer available. Select a current system.</p>}
       {field&&key&&<article className="ir-detail" aria-label="Selected system">
