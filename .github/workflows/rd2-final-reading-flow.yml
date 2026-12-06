@@ -4,10 +4,17 @@ on:
     branches: [development/help-desk-final-documentation-flow]
 permissions:
   contents: read
+concurrency:
+  group: rd2-final-reading-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   audit:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [sandbox, main, side, side-v1]
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,10 +29,10 @@ jobs:
       - run: npm run build
       - run: npm install --prefix "$RUNNER_TEMP/puzzle-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
       - run: node "$RUNNER_TEMP/puzzle-browser/node_modules/playwright/cli.js" install --with-deps chromium
-      - run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/puzzle-browser/node_modules/playwright/index.mjs" node scripts/rd2-reading-audit.mjs sandbox
+      - run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/puzzle-browser/node_modules/playwright/index.mjs" node scripts/rd2-reading-audit.mjs ${{ matrix.route }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: rd2-reading-audit
-          path: puzzle-integrated-sandbox/
+          name: rd2-reading-audit-${{ matrix.route }}
+          path: puzzle-integrated-${{ matrix.route }}/
           if-no-files-found: warn
