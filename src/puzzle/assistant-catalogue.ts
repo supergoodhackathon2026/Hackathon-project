@@ -4,6 +4,8 @@ import type {Action as PatchAction} from "../simulations/patching/model";
 import {evidenceFor,automationCatalog,scenarios} from "../operations/scenarios";
 import {processStatuses} from "../simulations/system-admin/model";
 import {findJob} from "../jobs";
+import {operationHarm} from "./harm";
+import {act as patchAct} from "../simulations/patching/model";
 
 export const capabilityProfiles={
  kit:{level:"Entry-level support",skills:["Authentication records","Basic account maintenance","Device and connectivity inspection"],tradeoff:"Lower cost; introductory assignments only."},
@@ -18,6 +20,10 @@ export type AdditionalTask={id:string;label:string;capability:string}&(
  {kind:"patch";action:PatchAction;finding:(s:State)=>string}
 );
 const descriptions:Record<string,TaskDetails>={
+ "correct-guest-segment":{description:"Apply the client-approved network segment to the inspected wireless device.",eligibility:"Guest access point inspected; configuration still differs from the approved segment.",completion:"The configured segment changes through the existing network settings action.",risk:"Firewall rules and connectivity still require your review."},
+ "revoke-retired-app":{description:"Remove the retired application grant.",eligibility:"Dev; grant is still active.",completion:"The existing grant setting changes to Revoked.",risk:"Other application grants and account access remain your responsibility."},
+ "restore-exam-service":{description:"Restart the required examination service.",eligibility:"Dev; exam service is stopped.",completion:"The existing service setting changes to Running.",risk:"The network and incident evidence still need investigation and verification."},
+ "quarantine-outbound-items":{description:"Contain the pending outbound items using the policy console.",eligibility:"Dev; items are not already quarantined.",completion:"The existing queue setting changes to Quarantined.",risk:"Permissions, process status and human approval still need your review."},
  "review-auth-inventory":{description:"Review the sign-in inventory and current active-session count.",eligibility:"Identity desk available; supported career level.",completion:"Record counts from the current fictional identity state.",risk:"Read-only snapshot; a later change may make it outdated."},
  "rotate-exposed-credential":{description:"Perform a single approved rotation of the exposed planner credential.",eligibility:"Kit; Northline assignment; exposed credential on enabled account.",completion:"The ordinary identity action accepts the rotation and exposure is cleared.",risk:"Does not revoke sessions or repair recovery. Player must inspect and verify."},
  "review-network-boundary":{description:"Compare current guest segmentation and service rules.",eligibility:"Active Cedar Grove network assignment.",completion:"Report the current configured selectors, not an executed probe.",risk:"Read-only; configuration is not proof of connectivity."},
@@ -31,7 +37,7 @@ const descriptions:Record<string,TaskDetails>={
  "review-evidence-index":{description:"Review original incident inventory and preserved record count.",eligibility:"Dev; active breach or campus assignment.",completion:"Record counts from the case and current evidence notebook.",risk:"Does not preserve or verify any evidence."},
 };
 export function taskDetails(id:string):TaskDetails{
- return descriptions[id]??(id.startsWith("inspect-")?{description:"Perform one supported inspection using the existing simulation tool.",eligibility:"Applicable device or link has not been inspected; assistant has required skill.",completion:"The ordinary inspection is accepted and its result recorded.",risk:"Inspection may require rechecking the final verification; no remediation is performed."}:{description:"Review the selected supporting task.",eligibility:"Authoritative eligibility required.",completion:"Accepted simulation action or recorded finding.",risk:"Player verification and submission remain required."});
+ return descriptions[id]??(id.startsWith("collect-")?{description:"Collect one actual case record into the evidence notebook.",eligibility:"Record exists and has not already been collected.",completion:"The existing evidence tool records the collection.",risk:"Preservation, interpretation and chronology remain your responsibility."}:id.startsWith("deploy-approved-")?{description:"Install one approved security release on the inspected device.",eligibility:"Device inspected; security release approved and not installed.",completion:"The existing patch action installs the release.",risk:"Device verification is still required; other devices are untouched."}:id.startsWith("inspect-")?{description:"Perform one supported inspection using the existing simulation tool.",eligibility:"Applicable device or link has not been inspected; assistant has required skill.",completion:"The ordinary inspection is accepted and its result recorded.",risk:"Inspection may require rechecking the final verification; no remediation is performed."}:{description:"Review the selected supporting task.",eligibility:"Authoritative eligibility required.",completion:"Accepted simulation action or recorded finding.",risk:"Player verification and submission remain required."});
 }
 /** Additional IDs only. Existing preview task IDs and finding strings remain immutable. */
 export function additionalTasks(s:State,employeeId:string):AdditionalTask[]{
@@ -95,4 +101,50 @@ export function adaptRegisteredSupportingTasks(s:State,employeeId:string,opportu
   }
  }
  return tasks;
+}
+
+/** New operational task IDs. All previews use existing simulation validators;
+ * no harmful transitions, no scoring/verification/submission and no financial bypass.
+ * Keep existing catalogue entries and receipts immutable for preview replay.
+ */
+export function operationalTasks(s:State,employeeId:string):AdditionalTask[]{
+ const id=s.activeJobId,session=s.operations,job=findJob(id??""),out:AdditionalTask[]=[];
+ if(!s.puzzle||s.status!=="active"||s.balance<=0||!id||!job||!s.assistants.some(w=>w.id===employeeId)||!assistantProfile(employeeId)||employeeId==="kit"&&job.career!=="Intern")return out;
+ const operate=(taskId:string,label:string,capability:string,operation:Operation,finding:(s:State)=>string)=>{
+  if(!session||session.jobId!==id)return;
+  const preview=perform(session,operation);
+  if(preview===session||operationHarm(session,preview,operation).length)return;
+  out.push({id:taskId,label,capability,kind:"operate",operation,finding});
+ };
+ const setting=(taskId:string,label:string,capability:string,key:string,value:string)=>{
+  if(!session||!Object.hasOwn(scenarios[id].settings,key)||session.state.settings[key]===value)return;
+  const field=scenarios[id].settings[key];
+  operate(taskId,label,capability,{tool:"settings",key,value},state=>field.label+": "+state.operations!.state.settings[key]+". Check the remaining requirements and verify.");
+ };
+ if(id==="network-021"&&session?.state.network.inspectedDevices.includes("guest-ap"))
+  setting("correct-guest-segment","Correct inspected wireless segment","Network configuration","vlan","Guest VLAN");
+ if(employeeId!=="dev")return out;
+ if(id==="personal-033")setting("revoke-retired-app","Remove retired application grant","Permission administration","grant","Revoked");
+ if(session&&(id==="breach-047"||id==="university-061")){
+  // One record per task, chosen by the player; the catalogue does not choose the chronology.
+  for(const record of evidenceFor(id).filter(r=>r.kind==="log"&&!session.state.evidence.collected.includes(r.id))){
+   operate("collect-case-"+record.id,"Collect "+record.title+" ("+record.id+")","Evidence collection",{tool:"Evidence vault",action:{type:"collect",id:record.id}},
+    state=>"Collected "+record.id+" · "+record.title+" ("+record.time+"). "+(state.operations!.state.evidence.collected.includes(record.id)?"Available in the notebook; preservation and chronology still required.":"Collection not present."));
+  }
+ }
+ if(id==="university-061")setting("restore-exam-service","Restore examination service","Service restoration","exam","Running");
+ if(id==="ai-073")setting("quarantine-outbound-items","Quarantine pending outbound items","Containment","queue","Quarantined");
+ if(id==="patching-052"&&job.kind==="simulation"&&s.simulation){
+  const progress=s.simulation;
+  for(const device of job.config.devices){
+   const release=device.patches.find(p=>p.id===device.required&&p.approved);
+   if(!release||!progress.inspected.includes(device.id)||progress.installed[device.id]===release.id)continue;
+   const action:PatchAction={type:"patch",device:device.id,patch:release.id};
+   const preview=patchAct(job.config,progress,action);
+   if(preview.installed[device.id]!==release.id||preview.mistakes!==progress.mistakes)continue;
+   out.push({id:"deploy-approved-"+device.id,label:"Install approved security release · "+device.name,capability:"Patch deployment",kind:"patch",action,
+    finding:state=>device.name+": installed "+(device.patches.find(p=>p.id===state.simulation!.installed[device.id])?.version??device.version)+". Verify this device before filing."});
+  }
+ }
+ return out;
 }
