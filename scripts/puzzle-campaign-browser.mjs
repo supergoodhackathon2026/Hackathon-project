@@ -3,7 +3,7 @@ import {spawn} from "node:child_process";
 import {mkdir,readFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 const {chromium}=await import(process.env.OFFICE_PLAYWRIGHT_MODULE?pathToFileURL(process.env.OFFICE_PLAYWRIGHT_MODULE).href:"playwright");
-const origin="http://127.0.0.1:4199",route=process.argv[2]||"side",dir="puzzle-integrated-"+route,key="night-shift.campaign.v1",historical=route==="side-v1",sideRoute=route!=="main",version=historical?1:2;
+const origin="http://127.0.0.1:4199",route=process.argv[2]||"side",dir="puzzle-integrated-"+route,sandbox=route==="sandbox",key=sandbox?"night-shift.developer.v1":"night-shift.campaign.v1",historical=route==="side-v1",sideRoute=route!=="main"&&!sandbox,version=historical?1:2;
 const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4199","--strictPort"],{stdio:"inherit"});
 let browser,page;
 try {
@@ -47,7 +47,35 @@ try {
   }
 
  }
- await page.goto(origin);await click("Start tutorial");await page.locator(".training-workspace").waitFor();await capture("training");await click("Pause training");assert.equal(await saved(),null);await click("New Game");await heading("Intern dashboard");assert.equal((await saved()).scenarioVersion,2);if(historical){const legacy={...await saved(),scenarioVersion:1};await click("Settings & saves");await page.getByLabel("Import Save",{exact:true}).setInputFiles({name:"historical-v5.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(legacy))});await click("Confirm import and replace");await click("Continue Game");await heading("Intern dashboard");}assert.equal((await saved()).scenarioVersion,version);assert.deepEqual([(await saved()).version,(await saved()).economyVersion,(await saved()).rulesVersion],[5,4,2]);assert.equal((await state()).balance,200);await knowledge(1);await click("Open career map");await capture("career-map");await click("Return to previous screen");
+ async function solveMain(id){
+   if(id==="nd-014"){await app("Identity desk");await click("Accounts");await click("Reset credentials");await click("Recovery");await change("Recovery channel","backup");await click("Sessions");await click("Revoke · Tablet browser");await capture("identity");}
+   else if(id==="network-021"){await app("Network map");await click("Inspect Guest access point");await app("Firewall console");await change("Guest access port","Guest VLAN");await change("Guest → inventory","Deny")}
+   else if(id==="personal-033"){await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await change("Recovery channel","backup");await app("Application grants");await change("Mailbox authentication","Passkey");await change("DocSort Demo","Revoked")}
+   else if(id==="breach-047"||id==="university-061")await incident(id);
+   else if(id==="patching-052"){await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security")}
+   else{await app("Process manager");await page.locator(".ns-system-processes button").filter({hasText:"Outbound worker"}).click();await click("Suspend process");await app("Policy console");await click("Revoke external-send");await click("Human review");await click("Quarantine pending items")}
+ }
+ await page.goto(origin);
+ if(sandbox){
+  await click("New Game");await heading("Intern dashboard");await page.locator(".nsdc-more summary").click();await button("Main menu").first().click();await heading("Help Desk.");
+  const normal=await page.evaluate(()=>localStorage.getItem("night-shift.campaign.v1"));
+  await click("Developer Mode");await click("New sandbox");await heading("Developer dashboard");
+  assert.equal((await saved()).scenarioVersion,2);assert.equal((await saved()).activeTimeMs,undefined);
+  await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");await click("Hire Dev Park");await click("Confirm hire");
+  for(const id of ["nd-014","network-021","personal-033","breach-047","patching-052","university-061","ai-073","side-account-recovery","side-basic-connectivity","side-folder-permissions","side-service-configuration","side-network-outage","side-app-dependency"]){
+   await open(id);const attempt=(await state()).attempt;await click("Restart assignment");await page.waitForFunction(async({key,attempt})=>{const {restore}=await import("/src/save.ts");return restore(JSON.parse(localStorage.getItem(key))).attempt===attempt+1},{key,attempt});
+   if(id!=="patching-052")await records();
+   if(id.startsWith("side-"))await solveSide(id);else await solveMain(id);
+   if(id==="side-basic-connectivity"||id==="side-network-outage"||id==="side-app-dependency"){
+    const [label,bad,repair,fee]=id==="side-basic-connectivity"?["Label queue service","Stopped","Running",15]:id==="side-network-outage"?["Gateway return route","Primary","Reserve",40]:["Condition report identity","All resources","Reports write",40];
+    await configure(label,bad);await page.getByText(new RegExp("Normal campaign penalty: \\$"+fee+" · No deduction in Developer Mode")).first().waitFor();assert.equal((await state()).ledger.at(-1).consequence.normalPenalty,fee);assert.equal((await state()).ledger.at(-1).consequence.chargedAmount,0);await configure(label,repair);await capture(id+"-hypothetical");
+   }
+   const filed=await file("Exceptional",id==="patching-052");assert.equal(filed.balance,200);assert.equal(filed.result.delta,0);await back();
+  }
+  await click("Exit Developer Mode");await heading("Help Desk.");assert.equal(await page.evaluate(()=>localStorage.getItem("night-shift.campaign.v1")),normal);assert.equal((await saved()).activeTimeMs,undefined);
+  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log("PASS all 13 real developer jobs restarted and filed, three v2 hypothetical consequences, isolated normal journal");
+ }else{
+ await click("Start tutorial");await page.locator(".training-workspace").waitFor();await capture("training");await click("Pause training");assert.equal(await saved(),null);await click("New Game");await heading("Intern dashboard");assert.equal((await saved()).scenarioVersion,2);if(historical){const legacy={...await saved(),scenarioVersion:1};await click("Settings & saves");await page.getByLabel("Import Save",{exact:true}).setInputFiles({name:"historical-v5.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(legacy))});await click("Confirm import and replace");await click("Continue Game");await heading("Intern dashboard");}assert.equal((await saved()).scenarioVersion,version);assert.deepEqual([(await saved()).version,(await saved()).economyVersion,(await saved()).rulesVersion],[5,4,2]);assert.equal((await state()).balance,200);await knowledge(1);await click("Open career map");await capture("career-map");await click("Return to previous screen");
  if(sideRoute){
   await open("nd-014");await records();await file("Failed");await back();
   await open("side-account-recovery");await records();await file("Failed");const paid=(await state()).reports;assert.equal((await state()).balance,144);await back();
@@ -56,12 +84,7 @@ try {
   for(const id of ["side-basic-connectivity","side-folder-permissions","breach-047","side-service-configuration","side-network-outage","side-app-dependency"]){await open(id);await records();if(id==="side-app-dependency"){const before=(await state()).balance;await page.getByText("Request Assistance (0 hired)",{exact:true}).click();await click("Hire Dev Park");await click("Confirm hire");assert.equal((await state()).balance,before-2000);const grantLabel=version===1?"Collect approved service grants":"Collect service role agreement";const taskPicker=page.getByLabel("Choose task",{exact:true});await taskPicker.selectOption({label:grantLabel+" · Actual work"});await click("Assign: "+grantLabel);await click("Complete: "+grantLabel);await page.waitForFunction(async key=>{const {restore}=await import("/src/save.ts");return Object.values(restore(JSON.parse(localStorage.getItem(key))).puzzle.tasks).some(t=>t.status==="completed")},key);assert.equal((await state()).balance,before-2000);assert.ok((await state()).operations.state.evidence.collected.includes(version===1?"LM2":"LV22"));await capture("assistant");}if(id==="breach-047")await incident(id);else await solveSide(id);if(id==="side-basic-connectivity"){const before=(await state()).balance;await configure(version===1?"Print queue service":"Label queue service","Stopped");await page.waitForFunction(async({key,before})=>{const {restore}=await import("/src/save.ts");return restore(JSON.parse(localStorage.getItem(key))).balance===before-15},{key,before});assert.equal((await state()).balance,before-15);await configure(version===1?"Print queue service":"Label queue service","Running");assert.equal((await state()).balance,before-15);await capture("harm-feedback")}await file();if(version===2&&["side-basic-connectivity","side-network-outage","side-app-dependency"].includes(id)){assert.equal((await state()).result.scenarioVersion,2);await page.getByRole("heading",{name:"Lessons learned",exact:true}).waitFor();await capture(id+"-report");}await back();}
  }else{
   for(const id of ["nd-014","network-021","personal-033","breach-047","patching-052","university-061","ai-073"]){await open(id);if(id!=="patching-052")await records();
-   if(id==="nd-014"){await app("Identity desk");await click("Accounts");await click("Reset credentials");await click("Recovery");await change("Recovery channel","backup");await click("Sessions");await click("Revoke · Tablet browser");await capture("identity");}
-   else if(id==="network-021"){await app("Network map");await click("Inspect Guest access point");await app("Firewall console");await change("Guest access port","Guest VLAN");await change("Guest → inventory","Deny")}
-   else if(id==="personal-033"){await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await change("Recovery channel","backup");await app("Application grants");await change("Mailbox authentication","Passkey");await change("DocSort Demo","Revoked")}
-   else if(id==="breach-047"||id==="university-061")await incident(id);
-   else if(id==="patching-052"){await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security")}
-   else{await app("Process manager");await page.locator(".ns-system-processes button").filter({hasText:"Outbound worker"}).click();await click("Suspend process");await app("Policy console");await click("Revoke external-send");await click("Human review");await click("Quarantine pending items")}
+   await solveMain(id);
    await file("Exceptional",id==="patching-052");await back();if(id==="network-021")await knowledge(2);if(id==="patching-052")await knowledge(3);
   }
  }
@@ -78,4 +101,5 @@ try {
   await heading("Bankruptcy");assert.equal((await state()).balance,0);await capture("bankruptcy");await page.reload();await heading("Bankruptcy");await click("Restart campaign");await click("Restart campaign");await heading("Intern dashboard");assert.equal((await saved()).events.length,0);assert.equal((await saved()).version,5);assert.equal((await state()).balance,200);
  }
  assert.deepEqual(errors,[]);assert.deepEqual(external,[]);console.log("PASS integrated",route,"campaign, actual controls, victory, reload, export/import");
+ }
 } catch(e){console.error(e);if(page){await page.screenshot({path:dir+"/failure.png",fullPage:true}).catch(()=>{});console.error((await page.locator("body").innerText().catch(()=>"")).slice(0,5000))}throw e} finally {await browser?.close();server.kill()}

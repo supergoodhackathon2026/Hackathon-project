@@ -9,8 +9,8 @@ import {economyAdapter} from "../economy/adapter";
 import {careerMap} from "../puzzle/rules";
 import type {Operation} from "../operations/runtime";
 
-function play(mode:CampaignMode="campaign"){
- let journal=newCampaign(4,mode),state=restore(journal);
+function play(mode:CampaignMode="campaign",scenarioVersion:1|2=1){
+ let journal=newCampaign(4,mode,scenarioVersion),state=restore(journal);
  function act(a:Action){const next=transition(state,a);expect(next,JSON.stringify(a)).not.toBe(state);journal=recordAction(journal,state,a);state=next;expect(restore(journal)).toEqual(state);}
  function patch(action:import("../simulations/patching/model").Action){act({type:"simulation",jobId:state.activeJobId!,attempt:state.attempt,step:state.simulationStep!,action});}
  function start(id:string){act({type:"start",jobId:id,experience:"operations-v1"});}
@@ -70,6 +70,26 @@ describe("Help Desk v5 policy and isolated developer reducer",()=>{
    p.file();expect(p.state.result?.tier).toBe("Exceptional");
   }
   expect(p.state.balance).toBe(200);
+ });
+ it("replays all three v2 variants, real delegated collection, repair and hypothetical receipts",()=>{
+  const p=play("developer",2);p.act({type:"hire",employeeId:"kit"});p.act({type:"hire",employeeId:"dev"});
+  const setting=(key:string,value:string):Operation=>({tool:"settings",key,value});
+  const collect=(id:string):Operation=>({tool:"Evidence vault",action:{type:"collect",id}});
+  const preserve=(id:string):Operation=>({tool:"Evidence vault",action:{type:"preserve",id}});
+  const device=(id:string):Operation=>({tool:"Network map",action:{type:"inspect-device",id}});
+  const link=(id:string):Operation=>({tool:"Network map",action:{type:"inspect-link",id}});
+  const cases:{id:string;task:string;record:string;ops:Operation[];bad:Operation;repair:Operation;fee:number}[]=[
+   {id:"side-basic-connectivity",task:"collect-bench-closeout",record:"MV22",ops:[device("label-station"),link("l4"),setting("link","Enabled")],bad:setting("queue","Stopped"),repair:setting("queue","Running"),fee:15},
+   {id:"side-network-outage",task:"collect-provider-bulletin",record:"RV21",ops:[device("primary-router"),device("reserve-router"),link("reserve-core"),collect("RV23"),preserve("RV23"),setting("outbound","Reserve"),setting("returnRoute","Reserve")],bad:setting("returnRoute","Primary"),repair:setting("returnRoute","Reserve"),fee:40},
+   {id:"side-app-dependency",task:"collect-service-agreement-v2",record:"LV22",ops:[{tool:"Process manager",action:{type:"restore",processId:"image-index"}},setting("reportGrant","Reports write")],bad:setting("reportGrant","All resources"),repair:setting("reportGrant","Reports write"),fee:40}
+  ];
+  for(const c of cases){p.start(c.id);
+   p.act({type:"assignAssistantTask",jobId:c.id,attempt:p.state.attempt,employeeId:"dev",taskId:c.task,revision:p.state.operations!.revision});
+   p.act({type:"completeAssistantTask",jobId:c.id,attempt:p.state.attempt,employeeId:"dev",taskId:c.task,revision:p.state.operations!.revision});
+   expect(p.state.operations!.state.evidence.collected).toContain(c.record);p.op(preserve(c.record));for(const op of c.ops)p.op(op);
+   const n=p.state.ledger.length;p.op(c.bad);expect(p.state.ledger).toHaveLength(n+1);expect(p.state.ledger.at(-1)?.consequence).toMatchObject({jobId:c.id,normalPenalty:c.fee,chargedAmount:0,hypothetical:true});p.op(c.repair);expect(p.state.ledger).toHaveLength(n+1);
+   p.file();expect(p.state.result).toMatchObject({tier:"Exceptional",score:100,delta:0,scenarioVersion:2});expect(parseBackup(serializeBackup(p.journal),"developer").state).toEqual(p.state);
+  }expect(p.state.balance).toBe(200);
  });
  it("audits main-job accepted harm, free investigation and financial failure receipts",()=>{
   const p=play("developer");

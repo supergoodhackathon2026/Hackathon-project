@@ -26,7 +26,7 @@ try{
  await context.setOffline(true);assert.equal(await page.evaluate(()=>navigator.onLine),false);
  await click("Verify configuration");
  await page.locator(".operation-verification [data-verification=verified]").first().waitFor();
- const before=await saved();assert.equal(before.version,5);assert.equal(before.economyVersion,4);assert.equal(before.mode,"campaign");assert.equal(before.scenarioVersion,1);assert.equal(before.rulesVersion,2);
+ const before=await saved();assert.equal(before.version,5);assert.equal(before.economyVersion,4);assert.equal(before.mode,"campaign");assert.equal(before.scenarioVersion,2);assert.equal(before.rulesVersion,2);
  assert.ok(before.events.some(e=>e.type==="operate"&&e.jobId==="nd-014"&&e.payload.tool==="verify"));
  assert.equal(before.events.filter(e=>e.type==="operate"&&e.payload.tool==="verify").length,active.events.filter(e=>e.type==="operate"&&e.payload.tool==="verify").length+1);
  await context.setOffline(false);
