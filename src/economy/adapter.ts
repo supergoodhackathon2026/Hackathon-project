@@ -27,7 +27,7 @@ export const cosmeticCatalogue=(policy:EconomyPolicy)=>COSMETIC_CATALOGUE.map(c=
 export const employeeCatalogue=(policy:EconomyPolicy)=>employees.map(e=>({...e,...required(policy.employees,e.id)}));
 export const companyCatalogue=(policy:EconomyPolicy)=>validateCompanies(companies.map(c=>({...c,...required(policy.companies,c.id)})));
 export const hintPrice=priceOfHint;
-export function assignmentTerms(policy:EconomyPolicy,employeeId:string,j:JobDefinition){
+export function assignmentTerms(policy:EconomyPolicy,employeeId:string,j:CampaignJobDefinition){
  const employee=required(policy.employees,employeeId);
  const rank=careerRank(j.career);
  if(rank<0)throw Error("Invalid assignment career");
