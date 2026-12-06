@@ -28,3 +28,39 @@ jobs:
           name: rd5-help-desk-assistant-evidence
           path: assistant-evidence/
           if-no-files-found: ignore
+  v5-integration-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ad135886585321b1b4bf751176dfc3ea73dbcd5c
+          path: rd7-preview
+      - name: Overlay only RD5 presentation and catalogue in disposable checkout
+        run: |
+          for file in src/Staff.tsx src/practice/active-time.ts src/practice/statistics.ts src/practice/PracticeCenter.tsx src/practice/CampaignStatisticsView.tsx src/puzzle/AssistantDelegation.tsx src/puzzle/assistant-catalogue.ts src/puzzle/assistant-delegation.css src/puzzle/delegation.ts src/puzzle/help-desk-v5-browser.mjs src/puzzle/help-desk-assistance.test.tsx; do
+            cp "$file" "rd7-preview/$file"
+          done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: rd7-preview/package-lock.json
+      - working-directory: rd7-preview
+        run: npm ci
+      - working-directory: rd7-preview
+        run: npm run build
+      - working-directory: rd7-preview
+        run: npm test
+      - run: npm install --prefix "$RUNNER_TEMP/office-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/office-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Actual v5 app price, assistant and clock verification
+        working-directory: rd7-preview
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node src/puzzle/help-desk-v5-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd5-v5-preview-evidence
+          path: rd7-preview/rd5-v5-evidence/
+          if-no-files-found: ignore
