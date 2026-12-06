@@ -124,15 +124,15 @@ try{
  // Complete real Northline using unchanged controls, then hire an assistant.
  await click("Open job");
  if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){
-  const help=page.locator(".beginner-ticket-guide");await help.waitFor();await help.getByText("Read the client record",{exact:true}).first().waitFor();
+  const help=page.locator(".beginner-ticket-guide");await help.waitFor();assert.equal(await help.count(),1,"Expected one shared ticket guide");await help.getByText("Read the client record",{exact:true}).first().waitFor();
   await shot("08-paid-client-guidance",".beginner-ticket-guide");
   await help.locator("summary").click();assert.equal(await help.getAttribute("open"),null);await help.locator("summary").click();
  }
- await app("Identity desk");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){await page.locator(".beginner-ticket-guide").getByText("Inspect the current configuration and compare it with the client record.",{exact:true}).waitFor();await shot("09-paid-investigation-guidance",".beginner-ticket-guide");}
+ await app("Identity desk");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){await page.locator(".beginner-ticket-guide").getByText("Compare the reported sign-in with authentication records, recognized devices and active sessions. Consider the account owner\'s continuing access.",{exact:true}).waitFor();await shot("09-paid-investigation-guidance",".beginner-ticket-guide");}
  await click("Accounts");await click("Reset credentials");
  await click("Recovery");await page.getByLabel("Recovery channel").selectOption("backup");
  await click("Sessions");await click("Revoke · Tablet browser");
- await app("Verify & file");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1")await page.locator(".beginner-ticket-guide").getByText("Run the free checks. Confirm security and the services the client needs.",{exact:true}).waitFor();await click("Verify configuration");await click("File service report");
+ await app("Verify & file");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1")await page.locator(".beginner-ticket-guide").getByText("Run the free checks. Confirm security and the services the client needs.",{exact:true}).waitFor();await click("Verify configuration");if(process.env.BEGINNER_GUIDANCE_MOUNT==="1"){const help=page.locator(".beginner-ticket-guide");await help.getByText("Review the current results before filing. Unresolved checks may affect the outcome.",{exact:true}).waitFor();assert.equal(await help.locator("li[aria-current=step]").innerText(),"Submit the ticket");await shot("10-paid-submission-guidance",".beginner-ticket-guide");}await click("File service report");
  await page.locator(".ns-db-score").getByText("Exceptional",{exact:true}).waitFor();await click("Return to dashboard");
  await page.getByText("Assistants (0 hired)",{exact:true}).click();await click("Hire Kit Rowan");await click("Confirm hire");
  await page.getByText("Assistants (1 hired)",{exact:true}).waitFor();

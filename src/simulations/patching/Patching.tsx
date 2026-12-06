@@ -12,7 +12,7 @@ export function Patching({config=job,initial=initialState(),onProgress,onComplet
  const version=d?(d.patches.find(p=>p.id===s.installed[d.id])?.version??d.version):'';
  return <section className="ns-patch-console">
    <header><p className="ns-patch-kicker">Endpoint maintenance / change control</p><h1>Local business — Security rollout</h1><p>Inspect the fleet, deploy only required approved security updates, and verify every device.</p></header>
-   <TicketDocumentation application="Security patching"/>
+   <TicketDocumentation application="Security patching" jobId="patching-052" context={result.complete&&result.total>0?"submit":d&&s.inspected.includes(d.id)?"interpret":"investigate"} checks={{verified:result.secured,total:result.total,current:result.complete}}/>
    <details><summary>Client record and maintenance requirements</summary><ClientRecordPanel jobId="patching-052"/></details>
    <ToolEducation tool="patching"/>
    <div className="ns-patch-summary" aria-label="Rollout progress"><span>Verified: <strong>{result.secured}/{result.total}</strong></span><span>Score: <strong>{result.score}</strong></span><span>{practice?"Rejected deployments: ":"Penalties: "}<strong>{s.mistakes}</strong></span></div>
