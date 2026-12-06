@@ -20,6 +20,8 @@ try{
  const state=key=>page.evaluate(async key=>{const {restore}=await import("/src/save.ts");return restore(JSON.parse(localStorage.getItem(key)))},key);
  const capture=async name=>{for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){await page.setViewportSize({width,height});await page.screenshot({path:dir+"/"+name+"-"+width+"x"+height+".png",fullPage:true,animations:"disabled"});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+" document overflow at "+width);}await page.setViewportSize({width:1366,height:900});};
  const confirmed=process.env.RD5_CONFIRMED==="1";
+ const app=title=>page.locator(".wsd-app").filter({has:page.getByText(title,{exact:true})}).click();
+ const open=async id=>{await click("Career map");await page.locator('[data-job="'+id+'"]').getByRole("button",{name:"Choose assignment",exact:true}).click();await page.waitForFunction(async({dev,id})=>{const {restore}=await import("/src/save.ts");return restore(JSON.parse(localStorage.getItem(dev))).activeJobId===id},{dev,id});};
  const staff=(name)=>page.locator("article.review").filter({has:page.getByRole("heading",{name,exact:true})});
  const kit=()=>staff("Kit Rowan"), technician=()=>staff("Dev Park");
  async function disclose(text){const el=page.getByText(text,{exact:true});await el.waitFor();if(!(await el.evaluate(e=>e.closest("details").open)))await el.click();}
@@ -74,6 +76,40 @@ try{
   assert.equal((await state(dev)).balance,200);assert.equal((await state(dev)).operations.state.verified,false);await capture("05b-two-assistants");
  }
  await page.reload();await page.getByText("Developer Mode · isolated sandbox",{exact:true}).waitFor();assert.equal((await state(dev)).assistants.length,2);
+
+ if(confirmed){
+  // Registered scenario-version 2 tasks, not a substituted preview registry.
+  const one=async(worker,id,label)=>{
+   await disclose("Request Assistance (2 hired)");
+   await worker().getByLabel("Choose task").selectOption(id);
+   await worker().getByRole("button",{name:"Assign and perform: "+label,exact:true}).click();
+   await worker().getByText("Recorded work result",{exact:true}).waitFor();
+   assert.equal((await state(dev)).balance,200);
+   assert.equal((await state(dev)).operations?.state.verified??false,false);
+  };
+  await open("side-basic-connectivity");await one(kit,"inspect-label-station","Inspect label workstation");
+  assert.ok((await state(dev)).operations.state.network.inspectedDevices.includes("label-station"));
+  await capture("07-maple-v2-assistant");
+  await open("side-network-outage");await one(technician,"inspect-reserve-router","Inspect reserve circuit router");
+  assert.ok((await state(dev)).operations.state.network.inspectedDevices.includes("reserve-router"));
+  await capture("08-ridgeway-v2-assistant");
+  await open("side-app-dependency");await one(technician,"collect-service-agreement-v2","Collect service role agreement");
+  assert.ok((await state(dev)).operations.state.evidence.collected.includes("LV22"));
+  await capture("09-linden-v2-assistant");
+  await page.getByText("Request Assistance (2 hired)",{exact:true}).click();
+  await app("Process manager");
+  const index=page.locator(".ns-system-processes button").filter({hasText:/Image index/i}).first();
+  await index.click();const selection=await index.getAttribute("aria-pressed");assert.equal(selection,"true");
+  await click("Restore process");
+  await page.waitForFunction(async key=>{const {restore}=await import("/src/save.ts");return !restore(JSON.parse(localStorage.getItem(key))).operations.state.system.suspended.includes("image-index")},dev);
+  assert.equal(await index.getAttribute("aria-pressed"),"true");await capture("10-dependency-restoration");
+  await open("patching-052");
+  await click("Inspect device");await click("Deploy 2.2");await click("Verify security");
+  await page.waitForFunction(async key=>{const {restore}=await import("/src/save.ts");return restore(JSON.parse(localStorage.getItem(key))).simulation.verified.includes("desk")},dev);
+  assert.equal(await page.getByRole("button",{name:"Reception PC — Verified",exact:true}).getAttribute("aria-pressed"),"true");
+  await page.getByRole("region",{name:"Latest maintenance feedback",exact:true}).waitFor();await capture("11-patching-selected-device");
+  console.log("PASS revised Maple, Ridgeway and Linden assistant work; selected process preserved after restoration; selected patch endpoint preserved after verification");
+ }
  assert.equal(await raw(normal),normalRaw);assert.equal((await save(dev)).activeTimeMs,undefined);
  await click("Exit Developer Mode");await heading("Help Desk.");assert.equal(await raw(normal),normalRaw);
  await click("Settings & saves");await page.getByLabel("Import Save",{exact:true}).setInputFiles({name:"normal.json",mimeType:"application/json",buffer:Buffer.from(backup)});await heading("Review imported campaign");await click("Confirm import and replace");
