@@ -3,7 +3,7 @@ import type {Operation} from "../operations/runtime";
 import type {Action as PatchAction} from "../simulations/patching/model";
 import {identityConfig,evidenceFor,topologyFor,automationCatalog} from "../operations/scenarios";
 import {findJob} from "../jobs";
-import {additionalTasks,taskDetails,assistantProfile} from "./assistant-catalogue";
+import {additionalTasks,operationalTasks,taskDetails,assistantProfile} from "./assistant-catalogue";
 
 /** RD5 may extend this catalogue with validated scenario-specific descriptors.
  * RD7 owns action acceptance and the journal-derived receipt below. */
@@ -55,7 +55,7 @@ function catalogue(s:State,employeeId:string):Task[]{
    tasks.push({id:"inspect-"+d.id,label:"Inspect "+d.name,capability:"Patch inspection",kind:"patch",action:{type:"inspect",device:d.id},
     finding:state=>state.simulation!.inspected.includes(d.id)?d.name+" inspected. Its installed software and advisory are available in the patch console.":"Inspection unavailable."});
  }
- return [...tasks,...additionalTasks(s,employeeId)];
+ return [...tasks,...additionalTasks(s,employeeId),...operationalTasks(s,employeeId)];
 }
 function taskOptions(s:State,employeeId:string){
  const current=assistantScope(s),id=s.activeJobId,p=s.puzzle;if(!current||!id||!p)return [];
@@ -73,8 +73,13 @@ export function delegationView(s:State,employeeId:string){
  const tasks=availableAssistantTasks(s,employeeId);
  const job=findJob(s.activeJobId??"");
  const stale=receipt?.status==="assigned"&&(!scope||!sameScope(receipt,{jobId:s.activeJobId!,attempt:s.attempt,employeeId,taskId:receipt.taskId,...scope}));
+ // Receipt scope records the pre-action position. Accepted operations advance one
+ // step; read-only findings do not. Do not mislabel the operation itself as stale.
+ const changedAfterCompletion=receipt?.status==="completed"&&!!scope&&
+  ((scope.revision!==undefined&&receipt.revision!==undefined&&scope.revision>receipt.revision+(receipt.taskId.startsWith("review-")?0:1))||
+   (scope.step!==undefined&&receipt.step!==undefined&&scope.step>receipt.step+(receipt.taskId.startsWith("review-")?0:1)));
  const reason=!s.puzzle?"Historical assistant rules":s.balance<=0?"Campaign ended":!s.assistants.some(a=>a.id===employeeId)?"Not hired":s.status!=="active"||!s.activeJobId?"Open an active assignment":!scope?"No supported simulation session":!assistantProfile(employeeId)?"Unsupported employee":receipt?.status==="completed"?"Delegation used for this attempt":employeeId==="kit"&&job?.career!=="Intern"?"Kit supports introductory assignments only":!tasks.length?"No eligible tasks remain: supporting tasks may already be performed or reserved":null;
- return {scope,receipt,tasks,stale:!!stale,reason,remaining:receipt?.status==="completed"?0:1,
+ return {scope,receipt,tasks,stale:!!stale,changedAfterCompletion:!!changedAfterCompletion,reason,remaining:receipt?.status==="completed"?0:1,
   unavailable:catalogue(s,employeeId).filter(t=>!tasks.some(option=>option.id===t.id)).map(t=>({id:t.id,label:t.label,reason:receipt?.status==="completed"?"Delegation already used":"Reserved or completed by another assistant"}))};
 }
 /** Only the existing campaign transition is allowed to execute a task operation.
