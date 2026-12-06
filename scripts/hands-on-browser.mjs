@@ -151,7 +151,7 @@ try{
  await file(300);await balance(730);
  const firstFiled=await saved();
  const reviewFirst=async()=>{
-   await click("Review report");await heading("Historical report review");
+   const completed=page.locator("details").filter({has:page.getByText("Completed assignments (1)",{exact:true})}).filter({has:page.getByRole("button",{name:"Review report",exact:true,includeHidden:true})});if(!(await completed.evaluate(e=>e.open)))await completed.locator("summary").click();await completed.getByRole("button",{name:"Review report",exact:true}).click();await heading("Historical report review");
    const report=page.getByRole("article",{name:"Job debrief"});await visible(report);
    await visible(report.locator(".ns-db-score").getByText("Exceptional",{exact:true}));
    await visible(report.locator(".ns-db-score").getByText("100/100",{exact:true}));
