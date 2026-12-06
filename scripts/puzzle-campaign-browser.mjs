@@ -28,7 +28,45 @@ try {
  async function file(tier="Exceptional",patch=false){if(!patch){await app("Verify & file");await click("Verify configuration");await click("File service report")}else await click("Submit job");await page.locator(".ns-db-score").getByText(tier,{exact:true}).waitFor();const s=await state();assert.equal(s.result.tier,tier);if(tier==="Exceptional")assert.equal(s.result.score,100);console.log("FILE",s.activeJobId,s.result.tier,s.result.delta,s.balance);return s}
  async function back(){await click("Return to dashboard")}
  async function knowledge(expected){await click("Knowledge library");const select=page.getByLabel("Knowledge level",{exact:true});assert.equal(await select.locator("option:not([disabled])").count(),expected+1);await click("Return to tool")}
- async function records(){const before=await saved();assert.equal(await page.locator(".wsd-documentation").count(),1);assert.equal(await page.locator(".beginner-ticket-guide").count(),1);assert.deepEqual((await page.locator(".wsd-nav .wsd-app strong").allTextContents()).slice(0,2),["Desktop","Client records"]);await app("Client records");await page.getByRole("heading",{name:"Business requirements",exact:true}).waitFor();await click("Knowledge library");assert.ok(await page.locator(".edu-results .edu-star").count()>=3);await click("Return to tool");assert.deepEqual(await saved(),before)}
+ async function records(){
+  const before=await saved(),active=await state(),id=active.activeJobId;
+  const desk=page.locator(".hd-client-information");
+  await desk.waitFor();
+  assert.equal(await desk.count(),1);
+  for(const label of ["Client Records","Summary","Original Records and Evidence","Business requirements","Services that must remain available"])await desk.getByRole("heading",{name:label,exact:true}).waitFor();
+  if(id!=="patching-052"){
+   assert.equal(await page.locator(".wsd-documentation").count(),1);
+   assert.equal(await page.locator(".beginner-ticket-guide").count(),1);
+   assert.deepEqual((await page.locator(".wsd-nav .wsd-app strong").allTextContents()).slice(0,2),["Desktop","Client records"]);
+   // Compatibility route is retained until RD7/RD6 remove it; content is identical.
+   const original=await desk.locator(".hd-original h3 button").allTextContents();
+   await app("Client records");await desk.waitFor();
+   assert.deepEqual(await desk.locator(".hd-original h3 button").allTextContents(),original);
+   await click("Read Client Records");await desk.waitFor();
+   assert.equal(await page.locator("#client-records").evaluate(el=>document.activeElement===el),true);
+  }
+  const rows=desk.locator(".hd-original h3 button");const count=await rows.count();assert.ok(count>0,id+" originals");
+  assert.equal(await desk.locator(".hd-original-body:visible").count(),0);
+  if(["nd-014","personal-033","side-account-recovery"].includes(id)){assert.equal(await desk.locator(".hd-owner-note:visible").count(),2);assert.equal(await desk.locator(".hd-owner-note p:visible").count(),2)}
+  await desk.getByRole("button",{name:"Expand All",exact:true}).focus();await page.keyboard.press("Enter");
+  assert.equal(await desk.locator(".hd-original-body:visible").count(),count);
+  assert.ok(await desk.getByRole("button",{name:"Expand All",exact:true}).isDisabled());
+  await rows.first().focus();await page.keyboard.press("Enter");assert.equal(await desk.locator(".hd-original-body:visible").count(),count-1);
+  await rows.first().click();assert.equal(await desk.locator(".hd-original-body:visible").count(),count);
+  for(const [width,height] of [[1366,768],[390,844]]){
+   await page.setViewportSize({width,height});
+   assert.ok(await desk.evaluate(e=>e.scrollWidth<=e.clientWidth+1),id+" overflow "+width);
+   await desk.scrollIntoViewIfNeeded();
+   if(width===390||["nd-014","side-basic-connectivity","side-network-outage","patching-052"].includes(id))await page.screenshot({path:dir+"/desktop-"+id+"-"+width+".png",animations:"disabled",fullPage:true});
+  }
+  await page.setViewportSize({width:1366,height:900});
+  await desk.getByRole("button",{name:"Collapse All",exact:true}).click();
+  assert.equal(await desk.locator(".hd-original-body:visible").count(),0);
+  assert.ok(await desk.getByRole("button",{name:"Collapse All",exact:true}).isDisabled());
+  await click("Knowledge library");assert.ok(await page.locator(".edu-results .edu-star").count()>=3);await click("Return to tool");
+  assert.deepEqual(await saved(),before);assert.deepEqual(await state(),active);
+  console.log("PASS consolidated read-only Desktop, original record controls and knowledge: "+id);
+ }
  async function incident(id){const campus=id==="university-061";if(campus){await app("Network map");await click("Inspect Lab administration console")}const ids=campus?["U03","U06","U08"]:["I3","D2"];for(const evidence of ids)await record(evidence);await app("Response console");for(const evidence of ids)await click("Append "+evidence);const region=page.getByRole("region",{name:"Incident containment"});const endpoint=campus?"Lab administration console":"Remote export workstation";if(!campus)await region.locator(".ir-records button").filter({hasText:endpoint}).click();await change(endpoint,"Isolated");const session=campus?"Session C-77":"Session HV-29";await region.locator(".ir-records button").filter({hasText:session}).click();await change(session,"Revoked");if(campus){await change("Research share → external transfer","Deny");await change("Exam platform service","Running")}}
  async function solveSide(id){
   if(id==="side-account-recovery"){
@@ -54,7 +92,7 @@ try {
   await open("side-account-recovery",true);await page.getByText("Request Assistance (0 hired)",{exact:true}).click();const kit=page.locator("article.review").filter({has:page.getByRole("heading",{name:"Kit Rowan",exact:true})});await kit.getByRole("button",{name:"Hire Kit Rowan",exact:true}).click();await kit.getByRole("button",{name:"Confirm hire",exact:true}).click();await page.getByText("Request Assistance (1 hired)",{exact:true}).waitFor();const hired=await state();assert.equal(hired.balance,balance-180);await kit.getByRole("button",{name:"Assign: Collect manager authorization",exact:true}).click();await kit.getByRole("button",{name:"Complete: Collect manager authorization",exact:true}).click();await page.waitForFunction(async key=>{const {restore}=await import("/src/save.ts");return Object.values(restore(JSON.parse(localStorage.getItem(key))).puzzle.tasks).some(t=>t.status==="completed")},key);const delegated=await state();assert.equal(delegated.balance,hired.balance);assert.deepEqual(delegated.ledger,hired.ledger);assert.equal(delegated.workTime,hired.workTime);await capture("assistant");await solveSide("side-account-recovery");await file();assert.equal((await state()).balance,balance-180);assert.deepEqual((await state()).reports,paid);await capture("unpaid-recovery-report");await back();
   for(const id of ["side-basic-connectivity","side-folder-permissions","breach-047","side-service-configuration","side-network-outage","side-app-dependency"]){await open(id);await records();if(id==="breach-047")await incident(id);else await solveSide(id);if(id==="side-basic-connectivity"){const before=(await state()).balance;await configure("Print queue service","Stopped");await page.waitForFunction(async({key,before})=>{const {restore}=await import("/src/save.ts");return restore(JSON.parse(localStorage.getItem(key))).balance===before-15},{key,before});assert.equal((await state()).balance,before-15);await configure("Print queue service","Running");assert.equal((await state()).balance,before-15);await capture("harm-feedback")}await file();await back();}
  }else{
-  for(const id of ["nd-014","network-021","personal-033","breach-047","patching-052","university-061","ai-073"]){await open(id);if(id!=="patching-052")await records();
+  for(const id of ["nd-014","network-021","personal-033","breach-047","patching-052","university-061","ai-073"]){await open(id);await records();
    if(id==="nd-014"){await app("Identity desk");await click("Accounts");await click("Reset credentials");await click("Recovery");await change("Recovery channel","backup");await click("Sessions");await click("Revoke · Tablet browser");await capture("identity");}
    else if(id==="network-021"){await app("Network map");await click("Inspect Guest access point");await app("Firewall console");await change("Guest access port","Guest VLAN");await change("Guest → inventory","Deny")}
    else if(id==="personal-033"){await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await change("Recovery channel","backup");await app("Application grants");await change("Mailbox authentication","Passkey");await change("DocSort Demo","Revoked")}
