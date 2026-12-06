@@ -71,3 +71,5 @@
 
 /* The tool is a size-query container inside the fieldset; ensure its inline size is not intrinsic/shrink-to-fit. */
 .ns-topology{width:100%;min-width:0;box-sizing:border-box}
+
+.ns-local-jumps{display:flex;flex-wrap:wrap;gap:4px}.ns-inspector,.ns-traffic{scroll-margin-top:8px}.ns-inspector p,.ns-traffic p,.ns-probe-result p{max-width:none;width:auto}.ns-topology :is(.ns-map-region,.ns-inspector,.ns-secondary){max-width:100%;min-width:0}.ns-topology .ns-traffic-buttons{grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr))}

@@ -37,3 +37,5 @@
 .nw-reference dl{display:grid;gap:8px;margin:4px 0 12px}.nw-reference dt{font-weight:650;color:#a4d3ed;font-size:.85rem}.nw-reference dd{margin:3px 0;font-size:.8rem;line-height:1.5}
 .nw-reference p{font-size:.76rem}.nw-reference summary:focus-visible{outline:3px solid #ffd88b}
 @container (max-width:580px){.nwa-table-wrap{overflow:visible;border:0}.nwa-table{display:block;min-width:0}.nwa-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.nwa-table tbody{display:grid;gap:8px}.nwa-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border:1px solid #45606e;border-radius:6px;padding:5px}.nwa-table td{display:grid;gap:4px;align-content:start;border:0;min-width:0;overflow-wrap:anywhere}.nwa-table td:before{content:attr(data-label);font-size:.69rem;color:#b4cad7}.nwa-table select{width:100%;min-width:0}.nwa-table td:first-child button{width:fit-content}.nwa .nwa-probe{flex-wrap:wrap}}
+
+.nwa-result{scroll-margin-top:8px;max-width:100%;min-width:0}.nwa p,.nwa-result p{width:auto;max-width:none}.nwa .nwa-diagnostic{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}

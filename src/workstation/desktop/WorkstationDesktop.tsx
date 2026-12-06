@@ -1,4 +1,4 @@
-import { useId, useEffect, useRef, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode } from 'react';
 import './workstation-desktop.css';
 
 export interface DesktopApplication {
@@ -36,6 +36,8 @@ export interface WorkstationDesktopProps {
   completion?: ReactNode;
   /** Optional controlled ticket context and assistant entry supplied by owners. */
   assistance?: ReactNode;
+  /** Optional validated attempt/scenario scope for transient per-application scroll. */
+  readingScope?: string;
   /** Opt in only for operations that do not already supply primary guidance. */
   showGeneralDirection?: boolean;
 }
@@ -66,11 +68,38 @@ function ApplicationIcon({ application }: { application?: DesktopApplication }) 
 /** Pure presentation: parent owns route, job and tool progress. */
 export function WorkstationDesktop({
   applications, activeApplicationId, onApplicationChange, job, homeContent, children,
-  verification, hints, documentation, completion, assistance, showGeneralDirection=false
+  verification, hints, documentation, completion, assistance, readingScope, showGeneralDirection=false
 }: WorkstationDesktopProps) {
   const lockPrefix=useId();
   const workspace=useRef<HTMLElement>(null);
-  useEffect(()=>{if(workspace.current){workspace.current.scrollTop=0;workspace.current.scrollLeft=0;}},[activeApplicationId]);
+  type ScrollPosition={element:HTMLElement;top:number;left:number};
+  const positions=useRef(new Map<string,ScrollPosition[]>());
+  const lastScope=useRef(readingScope);
+  const scrollKey=activeApplicationId??"Desktop";
+  // The actual scroll surface may be the monitor, workspace, or document.
+  // Only ancestors of the workspace are tracked, never another application's internal state.
+  const scrollSurfaces=()=>{
+    const elements:HTMLElement[]=[];
+    for(let el:HTMLElement|null=workspace.current;el;el=el.parentElement){
+      if(el===document.scrollingElement||el===workspace.current||/(auto|scroll)/.test(getComputedStyle(el).overflowY))elements.push(el);
+    }
+    return elements;
+  };
+  const remember=()=>{
+    if(readingScope)positions.current.set(scrollKey,scrollSurfaces().map(element=>({element,top:element.scrollTop,left:element.scrollLeft})));
+  };
+  useLayoutEffect(()=>{
+    const el=workspace.current;if(!el)return;
+    if(lastScope.current!==readingScope){positions.current.clear();lastScope.current=readingScope;}
+    const previous=readingScope?positions.current.get(scrollKey):undefined;
+    el.scrollTop=0;el.scrollLeft=0;
+    const surfaces=scrollSurfaces();
+    if(previous)for(const pos of previous)if(surfaces.includes(pos.element)){pos.element.scrollTop=pos.top;pos.element.scrollLeft=pos.left;}
+    // Capture the real containing monitor/document scroll, including narrow-screen layouts.
+    for(const surface of surfaces)surface.addEventListener("scroll",remember,{passive:true});
+    window.addEventListener("scroll",remember,{passive:true});
+    return ()=>{for(const surface of surfaces)surface.removeEventListener("scroll",remember);window.removeEventListener("scroll",remember);};
+  },[activeApplicationId,readingScope]);
   const active = availableApplication(applications, activeApplicationId);
   const achieved = job?.objectives.filter(objective => objective.verificationStatus ? objective.verificationStatus === 'verified' : objective.achieved).length ?? 0;
   const records = applications.filter(app=>app.title.toLowerCase()==="client records");
@@ -78,7 +107,10 @@ export function WorkstationDesktop({
   const finalTools = applications.filter(app=>!records.includes(app)&&!tools.includes(app));
   const concernCount=job?.objectives.filter(o=>o.verificationStatus==="attention"||o.verificationStatus==="invalidated").length??0;
   const direction=!active||records.includes(active)?"Read the ticket and client records before changing anything.":finalTools.includes(active)&&active.title==="Verify & file"?"Check the current configuration and review the results before filing.":"Inspect the available evidence; preserve legitimate services and verify your changes.";
-  const choose = (id: string | null) => requestDesktopApplication(applications, id, onApplicationChange);
+  const choose = (id: string | null) => {
+    remember();
+    return requestDesktopApplication(applications,id,onApplicationChange);
+  };
   return <div className="ws-desktop">
     <header className="wsd-header">
       <div><small>SECURITY OPERATIONS</small><strong>{active?.title ?? 'Workstation home'}</strong></div>

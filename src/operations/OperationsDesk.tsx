@@ -14,6 +14,7 @@ import {SystemAdminWorkspace} from "../simulations/system-admin/SystemAdminWorks
 import {AutomationPolicyConsole} from "../simulations/system-admin/AutomationPolicyConsole";
 import {WorkstationDesktop} from "../workstation/desktop/WorkstationDesktop";
 import {TicketDocumentation} from "../education/TicketDocumentation";
+import {ReadingSession} from "../education/reading-session";
 import {DesktopInformation} from "../education/DesktopInformation";
 import {originalRecordsFor,ownerNotesFor} from "../education/desktop-records";
 import {KnowledgeProvider,useKnowledge} from "../education/Education";
@@ -24,7 +25,7 @@ import {applicationDescriptions} from "./clientBriefings";
 import {policyFor,priceOfHint} from "../economy/policy";
 import {filingPreview} from "./orientation";
 
-export function OperationsDesk({state,act,readCurrent,activeApplicationId,onApplicationChange,practice=false,interactiveTutorial=true}:{interactiveTutorial?:boolean;practice?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
+function OperationsDeskContent({state,act,readCurrent,activeApplicationId,onApplicationChange,practice=false,interactiveTutorial=true}:{interactiveTutorial?:boolean;practice?:boolean;state:State;act:(a:Action)=>Promise<boolean>;readCurrent:()=>{campaignId:string;state:State}|null;activeApplicationId:string|null;onApplicationChange:(id:string|null)=>void}) {
   const session=state.operations!, id=session.jobId, version=session.scenarioVersion??1,c=scenarioFor(id,version), job=findCampaignJob(id,state.rulesVersion)!,side=sideJobFor(id,version);
   const app=activeApplicationId==="Client records"?null:activeApplicationId,open=onApplicationChange;
   const [notice,say]=useState("");
@@ -76,7 +77,10 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   const incident=id==="breach-047"||id==="university-061";
   const records=evidenceFor(id,version);
   const identity=s.identity?identityConfig(id,version):undefined;
-  const information=<DesktopInformation jobId={id} title={job.title} scenarioVersion={version} scope={id+"/"+state.attempt+"/"+version} records={originalRecordsFor(records,identity)} ownerNotes={ownerNotesFor(id,identity)}/>;
+  const previousTool=useRef<string|null>(null);
+  useEffect(()=>{if(app&&c.tools.includes(app))previousTool.current=app;},[app,c]);
+  const returnTool=previousTool.current&&c.tools.includes(previousTool.current)?previousTool.current:null;
+  const information=<DesktopInformation jobId={id} title={job.title} scenarioVersion={version} scope={id+"/"+state.attempt+"/"+version} records={originalRecordsFor(records,identity)} ownerNotes={ownerNotesFor(id,identity)} resumeReading={!focusRecords.current} returnTool={returnTool?{label:returnTool,onReturn:()=>open(returnTool)}:undefined}/>;
   const inheritedKnowledge=useKnowledge();
   const networkId=isNetworkJob(id)?id:null;
   const topology=networkId?topologyFor(networkId,version):null;
@@ -88,7 +92,7 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
   const practiceAssessment=practice&&s.verified?inspect(session):null;
   const hints=c.hints,price=state.mode==="developer"||state.puzzle?.mode==="recovery"?0:state.hints<hints.length?priceOfHint(policy,id,state.hints,true):0;
   const apps=[...c.tools,"Verify & file",...(practice?[]:["Supervisor hints"])].map(title=>({id:title,title,available:true,description:title==="Verify & file"?(practice?"Check the configuration and file a practice report without campaign settlement.":"Verify for free. Unchanged successes stay visible; filing requires a current final check."):applicationDescriptions[title]}));
-  return <KnowledgeProvider view={knowledgeFor(state.puzzle,id,inheritedKnowledge.developer?"developer":"campaign",version)}><WorkstationDesktop applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
+  return <KnowledgeProvider view={knowledgeFor(state.puzzle,id,inheritedKnowledge.developer?"developer":"campaign",version)}><WorkstationDesktop readingScope={id+"/"+state.attempt+"/"+version} applications={apps} activeApplicationId={app} onApplicationChange={x=>{open(x);say("")}}
     job={{title:job.title,status:"active",objectives:verification.map(o=>({id:o.id,title:o.title,achieved:o.status==="verified",verificationStatus:o.status}))}}
     documentation={<TicketDocumentation application={app} jobId={id} scenarioVersion={version} onClientRecords={readClientRecords} context={!app||app==="Client records"?"record":app==="Verify & file"?(s.verified&&verification.every(o=>o.status==="verified")?"submit":"verify"):app==="Evidence vault"?"interpret":"investigate"} checks={{verified:verification.filter(o=>o.status==="verified").length,total:verification.length,current:s.verified}}/>}
     homeContent={<><div className="hd-desktop-actions">{id==="nd-014"&&!practice&&interactiveTutorial&&state.mode!=="developer"?<FirstJobGuide extraAction={<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}/>:<button type="button" className="hd-launch" onClick={()=>open(c.tools[0])}>Launch tools</button>}</div>{information}</>}>
@@ -128,4 +132,10 @@ export function OperationsDesk({state,act,readCurrent,activeApplicationId,onAppl
     {notice&&<p role="status">{notice}</p>}
     </fieldset>
   </WorkstationDesktop></KnowledgeProvider>;
+}
+
+/** Transient presentation cache survives switching applications, not attempts or campaigns. */
+export function OperationsDesk(props:Parameters<typeof OperationsDeskContent>[0]){
+ const s=props.state,scope=[props.readCurrent()?.campaignId??"",s.mode??"campaign",s.activeJobId,s.attempt,s.scenarioVersion??1].join("/");
+ return <ReadingSession scope={scope}><OperationsDeskContent {...props}/></ReadingSession>;
 }

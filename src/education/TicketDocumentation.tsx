@@ -1,4 +1,5 @@
-import {useId,useRef,useState,type ReactNode} from "react";
+import {useId,useRef,type ReactNode} from "react";
+import {useReadingState} from "./reading-session";
 import {introductions,type ToolId} from "./content";
 import {clientRecordFor,type ClientRecord} from "./clientRecords";
 import {TicketGuidance,type TicketGuidanceProps} from "../simulations/beginner/TicketGuidance";
@@ -21,14 +22,17 @@ export function ClientRecordPanel({jobId,title,record,children}:{jobId:string;ti
  </section>
 }
 export function TicketDocumentation({application,onClientRecords,showLibrary=true,context="investigate",checks,jobId,feedback,scenarioVersion=1}:{application?:string|null;onClientRecords?:()=>void;showLibrary?:boolean;context?:TicketGuidanceProps["context"];checks?:TicketGuidanceProps["checks"];jobId?:string;scenarioVersion?:1|2;feedback?:TicketGuidanceProps["feedback"]}){
- const [library,setLibrary]=useState(false);
+ const [library,setLibrary]=useReadingState("ticket-library-open",false);
+ const [toolSections,setToolSections]=useReadingState<Record<string,boolean>>("ticket-tool-sections",{});
+ const toolKey=application??"desktop",toolOpen=!!toolSections[toolKey];
+ const setToolOpen=(open:boolean)=>setToolSections(old=>old[toolKey]===open?old:{...old,[toolKey]:open});
  const {preferences}=useEducation();
  const opener=useRef<HTMLButtonElement>(null);
  const tools=application?toolMap[application]??[]:[];
  return <section className="edu-ticket-doc" aria-label="Ticket documentation">
  <TicketGuidance context={context} enabled={preferences.enabled} checks={checks} jobId={jobId} scenarioVersion={scenarioVersion} feedback={feedback}/>{onClientRecords&&<button type="button" onClick={onClientRecords}>Read Client Records</button>}
- {tools.length>0&&<details><summary>Documentation for this tool</summary>{tools.map(id=>{const t=introductions[id];return <section key={id}><h3>{t.title}</h3><p>{t.purpose} {t.information}</p><p><strong>Controls:</strong> {t.controls}</p><p><strong>Consequences:</strong> {t.consequences}</p></section>})}</details>}
+ {tools.length>0&&<details open={toolOpen} onToggle={e=>setToolOpen(e.currentTarget.open)}><summary>Documentation for this tool</summary>{tools.map(id=>{const t=introductions[id];return <section key={id}><h3>{t.title}</h3><p>{t.purpose} {t.information}</p><p><strong>Controls:</strong> {t.controls}</p><p><strong>Consequences:</strong> {t.consequences}</p></section>})}</details>}
  {application==="Configuration console"&&<details><summary>Documentation for this tool</summary><h3>Configuration console</h3><p>Read the current setting and its description. Compare it with the client record, select a justified change and review the feedback. Choices can affect access or service operation; verify again after changing settings.</p></details>}
- {showLibrary&&<><button ref={opener} type="button" aria-expanded={library} onClick={()=>setLibrary(v=>!v)}>{library?"Close reference":"Browse relevant documentation"}</button>{library&&<KnowledgeLibrary startRelevant onClose={()=>{setLibrary(false);opener.current?.focus()}}/>}</>}
+ {showLibrary&&<><button ref={opener} type="button" aria-expanded={library} onClick={()=>setLibrary(v=>!v)}>{library?"Close reference":"Browse relevant documentation"}</button>{library&&<KnowledgeLibrary readingKey="ticket" startRelevant onClose={()=>{setLibrary(false);opener.current?.focus()}}/>}</>}
  </section>
 }

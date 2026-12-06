@@ -1,5 +1,6 @@
+import {useReadingState} from "../../education/reading-session";
 import {ToolEducation} from "../../education/Education";
-import {useId,useState,type ReactNode} from "react";
+import {useId,useRef,type ReactNode} from "react";
 import {connectedLinks,type NetworkTopology,type TopologyState,type TopologyAction,type DeviceKind} from "./topology";
 import {outcomeLabel,type Probe} from "./connectivity";
 import {NetworkReference} from "./NetworkReference";
@@ -25,8 +26,12 @@ export interface NetworkTopologyProps {
 }
 export function NetworkTopologyView({topology,state,onAction,deviceStatus,effectiveZones,isolatedDevices=[],inspectorActions,traffic=[]}:NetworkTopologyProps){
   const heading=useId();
-  const [probeKey,setProbeKey]=useState<string|null>(null);
-  const [view,setView]=useState<"diagram"|"inventory">("diagram");
+  const [probeKey,setProbeKey]=useReadingState<string|null>("network/"+topology.id+"/probe",null);
+  const [view,setView]=useReadingState<"diagram"|"inventory">("network/"+topology.id+"/view","diagram");
+  const [linksOpen,setLinksOpen]=useReadingState("network/"+topology.id+"/connections",false);
+  const inspectorRef=useRef<HTMLElement>(null);
+  const trafficRef=useRef<HTMLElement>(null);
+  const jump=(target:HTMLElement|null)=>{target?.focus({preventScroll:true});target?.scrollIntoView({block:"nearest"});};
   const probe=traffic.find(p=>p.key===probeKey);
   const devices=new Map(topology.devices.map(d=>[d.id,d]));
   const selectedDevice=state.selection?.kind==="device"?devices.get(state.selection.id):undefined;
@@ -45,7 +50,7 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
     <ToolEducation tool="topology"/>
     <div className="ns-layout">
       <section aria-label="Network map" className="ns-map-region">
-        <div className="ns-toolbar"><div role="group" aria-label="Network view"><button type="button" aria-pressed={view==="diagram"} onClick={()=>setView("diagram")}>Diagram</button><button type="button" aria-pressed={view==="inventory"} onClick={()=>setView("inventory")}>Device list</button></div><span className="ns-note">{topology.devices.length} devices · {isolatedDevices.length} isolated</span></div>
+        <div className="ns-toolbar"><div role="group" aria-label="Network view"><button type="button" aria-pressed={view==="diagram"} onClick={()=>setView("diagram")}>Diagram</button><button type="button" aria-pressed={view==="inventory"} onClick={()=>setView("inventory")}>Device list</button></div><div className="ns-local-jumps"><button type="button" onClick={()=>jump(inspectorRef.current)}>Inspector</button>{traffic.length>0&&<button type="button" onClick={()=>jump(trafficRef.current)}>Service paths</button>}</div><span className="ns-note">{topology.devices.length} devices · {isolatedDevices.length} isolated</span></div>
         <p className="ns-note">Select equipment to inspect it. Use Device list on smaller monitors to access every device without scrolling sideways.</p>
         {view==="diagram"?<div className="ns-map-scroll" tabIndex={0} aria-label="Scrollable graphical network topology">
           <div className="ns-map" data-campus={topology.id==="campus"}>
@@ -66,7 +71,7 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
           </div>
         </div>:<ul className="ns-device-list" aria-label="Device inventory">{topology.devices.map(d=><li key={d.id}><button type="button" aria-label={"Inspect "+d.label} aria-pressed={selectedDevice?.id===d.id} onClick={()=>selectDevice(d.id)}><span className="ns-symbol" aria-hidden="true"><DeviceIcon kind={d.kind}/></span><span><strong>{d.label}</strong><small>{kinds[d.kind]} · {zoneFor(actualZone(d))}</small><small>{deviceStatus?.[d.id]??"Inventory entry"}{state.inspectedDevices.includes(d.id)?" · Inspected":""}</small></span></button></li>)}</ul>}
       </section>
-      <section className="ns-inspector" aria-label="Network inspector">
+      <section ref={inspectorRef} tabIndex={-1} className="ns-inspector" aria-label="Network inspector">
         <h3>Inspector {selectedDevice&&<small>· Selected device</small>}</h3>
         {!selectedDevice&&!selectedLink&&<p>Select equipment or a connection to inspect its details.</p>}
         {selectedDevice&&<>
@@ -91,14 +96,14 @@ export function NetworkTopologyView({topology,state,onAction,deviceStatus,effect
         </>}
         {state.selection&&<button type="button" onClick={()=>onAction({type:"clear-selection"})}>Clear selection</button>}
       </section>
-      <div className="ns-secondary">        {traffic.length>0&&<section className="ns-traffic" aria-label="Traffic path overlay"><h3>Service paths</h3><ToolEducation tool="diagnostics"/><p className="ns-note">Choose a fictional probe to highlight its physical route. A blocked route is not proof of a delivered packet.</p><div className="ns-traffic-buttons">{traffic.map(p=><button key={p.key} type="button" aria-pressed={probeKey===p.key} onClick={()=>setProbeKey(k=>k===p.key?null:p.key)}>{p.service} · {p.source}<small className="nw-outcome" data-outcome={p.outcome}>{outcomeLabel(p.outcome)}</small></button>)}</div>{probe&&<div className="ns-probe-result" role="status"><strong className="nw-outcome" data-outcome={probe.outcome}>{outcomeLabel(probe.outcome)}</strong><p>{probe.source} → {probe.destination}: {probe.reason}</p><p>Physical route: {probe.path?probe.path.devices.map(id=>devices.get(id)?.label??id).join(" → "):"Unavailable"}</p><small>Diagnostic only · no objective verification or settlement.</small></div>}</section>}
+      <div className="ns-secondary">        {traffic.length>0&&<section ref={trafficRef} tabIndex={-1} className="ns-traffic" aria-label="Traffic path overlay"><h3>Service paths</h3><ToolEducation tool="diagnostics"/><p className="ns-note">Choose a fictional probe to highlight its physical route. A blocked route is not proof of a delivered packet.</p><div className="ns-traffic-buttons">{traffic.map(p=><button key={p.key} type="button" aria-pressed={probeKey===p.key} onClick={()=>setProbeKey(k=>k===p.key?null:p.key)}>{p.service} · {p.source}<small className="nw-outcome" data-outcome={p.outcome}>{outcomeLabel(p.outcome)}</small></button>)}</div>{probe&&<div className="ns-probe-result" role="status"><strong className="nw-outcome" data-outcome={probe.outcome}>{outcomeLabel(probe.outcome)}</strong><p>{probe.source} → {probe.destination}: {probe.reason}</p><p>Physical route: {probe.path?probe.path.devices.map(id=>devices.get(id)?.label??id).join(" → "):"Unavailable"}</p><small>Diagnostic only · no objective verification or settlement.</small></div>}</section>}
         <p className="ns-note ns-legend"><span>━ Connected link</span><span>┄ Isolated link</span>{probe&&<span>{probe.outcome==="permitted"?"Green · permitted route":probe.outcome==="policy-denied"?"Orange dashed · policy denied":"Gray dashed · unavailable service; red dashed · isolated link"}</span>}<span>Effective segment shown on each device; positions represent physical wiring.</span></p>
         <section className="ns-zones" aria-label="Network zones">
           {topology.zones.map(z=><div key={z.id}><strong>{z.label}</strong><small>{z.description}</small></div>)}
         </section>
 </div>
     </div>
-    <details className="ns-connection-inventory"><summary>Connection inventory ({topology.links.length})</summary><section aria-label="Connection inventory"><h3>Connections</h3>
+    <details className="ns-connection-inventory" open={linksOpen} onToggle={e=>setLinksOpen(e.currentTarget.open)}><summary>Connection inventory ({topology.links.length})</summary><section aria-label="Connection inventory"><h3>Connections</h3>
       <ul className="ns-connections">{topology.links.map(l=><li key={l.id}><button type="button" aria-pressed={selectedLink?.id===l.id} onClick={()=>selectLink(l.id)}>
         <strong>{l.label}</strong><small>{devices.get(l.from)?.label} ↔ {devices.get(l.to)?.label}</small><small>{linkIsolated(l.from,l.to)?"Disconnected by isolation":"Connected"}</small>
         {state.inspectedLinks.includes(l.id)&&<small className="ns-seen">Inspected</small>}
