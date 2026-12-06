@@ -57,6 +57,13 @@ jobs:
           npm run build
       - name: Actual one-click preview
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" RD5_CONFIRMED=1 node src/puzzle/final-assistant-browser.mjs
+      - name: Adapt existing full campaign regression to confirmed control in disposable checkout
+        run: |
+          node --input-type=module -e 'import fs from "node:fs";const p="scripts/puzzle-campaign-browser.mjs";const s=fs.readFileSync(p,"utf8");const old="await click(\"Assign: \"+grantLabel);await click(\"Complete: \"+grantLabel);";if(s.split(old).length!==2)throw Error("Unexpected existing assistant regression");fs.writeFileSync(p,s.replace(old,"await click(\"Assign and perform: \"+grantLabel);"));'
+      - name: Full normal v5 side route and actual paid assistant hire
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/puzzle-campaign-browser.mjs side
+      - name: Full normal v5 main route
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/office-browser/node_modules/playwright/index.mjs" node scripts/puzzle-campaign-browser.mjs main
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -64,4 +71,6 @@ jobs:
           path: |
             frozen-reference/rd5-baseline-evidence/
             rd5-final-flow-evidence/
+            puzzle-integrated-side/
+            puzzle-integrated-main/
           if-no-files-found: ignore
