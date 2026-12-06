@@ -69,10 +69,11 @@ try{
  assert.equal((await state()).operations.state.verified,true);
  await seed("network");await openStaff(2);
  const netBefore=await state();
- const task=kit().locator(".ns-delegate-tasks article").filter({hasText:"Inspect Guest access point"});
  // Use the stable rendered capability and label from the catalog rather than guessing a device ID.
  const networkTask=await page.evaluate(async key=>{const {restore}=await import("/src/save.ts");const {availableAssistantTasks}=await import("/src/puzzle/delegation.ts");return availableAssistantTasks(restore(JSON.parse(localStorage.getItem(key))),"kit").find(t=>t.id==="inspect-guest-ap").label},key);
  await kit().getByRole("button",{name:"Assign: "+networkTask,exact:true}).click();
+ await show(kit().getByRole("button",{name:"Complete: "+networkTask,exact:true}));
+ await dev().getByRole("button",{name:"Assign: "+networkTask,exact:true}).waitFor({state:"detached"});
  assert.equal(await dev().getByRole("button",{name:"Assign: "+networkTask,exact:true}).count(),0);
  await kit().getByRole("button",{name:"Complete: "+networkTask,exact:true}).click();
  await show(kit().getByText("in the simulated network inventory.",{exact:false}));
