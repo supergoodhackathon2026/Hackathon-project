@@ -6,10 +6,10 @@ import "./desktop-information.css";
 export type DesktopInformationProps={
  jobId:string;title?:string;record?:ClientRecord;scenarioVersion?:1|2;records:readonly OriginalRecord[];ownerNotes?:readonly OwnerNote[];
  /** Use validated assignment/attempt identity from the parent, not navigation state. */
- scope:string;expansion?:RecordExpansion;onExpansionChange?:(next:RecordExpansion)=>void;children?:ReactNode;
+ scope:string;returnTool?:{label:string;onReturn:()=>void};expansion?:RecordExpansion;onExpansionChange?:(next:RecordExpansion)=>void;children?:ReactNode;
 };
 /** No operation or dispatch prop: reading cannot collect evidence, verify or award credit. */
-export function DesktopInformation({jobId,title,record,scenarioVersion=1,records,ownerNotes=[],scope,expansion,onExpansionChange,children}:DesktopInformationProps){
+export function DesktopInformation({jobId,title,record,scenarioVersion=1,records,ownerNotes=[],scope,returnTool,expansion,onExpansionChange,children}:DesktopInformationProps){
  const data=record??clientRecordFor(jobId,{},scenarioVersion);
  const [local,setLocal]=useReadingState<RecordExpansion>("desktop-expansion/"+scope,{scope,ids:[]});
  const state=expansion??local,openIds=expandedFor(state,scope,records);
@@ -36,7 +36,7 @@ export function DesktopInformation({jobId,title,record,scenarioVersion=1,records
   </section>
   <section id="original-records" tabIndex={-1} aria-labelledby="original-records-heading"><h2 id="original-records-heading">Original Records and Evidence</h2>
    <p>Read-only source records. To collect or preserve evidence, use the Evidence vault when available. Reading records does not complete investigation checks.</p>
-   {records.length>0?<><div className="hd-record-actions"><button type="button" aria-controls={listId} disabled={openIds.length===records.length} onClick={()=>change({type:"all"})}>Expand All</button><button type="button" aria-controls={listId} disabled={!openIds.length} onClick={()=>change({type:"none"})}>Collapse All</button><span role="status">{openIds.length} of {records.length} records expanded</span></div>
+   {records.length>0?<><div className="hd-record-actions"><button type="button" aria-controls={listId} disabled={openIds.length===records.length} onClick={()=>change({type:"all"})}>Expand All</button><button type="button" aria-controls={listId} disabled={!openIds.length} onClick={()=>change({type:"none"})}>Collapse All</button>{returnTool&&<button type="button" onClick={returnTool.onReturn}>Return to {returnTool.label}</button>}<span role="status">{openIds.length} of {records.length} records expanded</span></div>
    <div id={listId} className="hd-record-list">{records.map((r,i)=><section className="hd-original" key={r.id}>
     <h3><button type="button" aria-expanded={openIds.includes(r.id)} aria-controls={listId+"-"+i} onClick={()=>change({type:"toggle",id:r.id,open:!openIds.includes(r.id)})}>{r.time?r.time+" · ":""}{r.title}<small>{r.source} · {r.kind}</small></button></h3>
     <div id={listId+"-"+i} hidden={!openIds.includes(r.id)} className="hd-original-body">{r.path&&<p><strong>File path:</strong> {r.path}</p>}{r.metadata&&<dl>{Object.entries(r.metadata).map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>}<p>{r.detail}</p></div>
