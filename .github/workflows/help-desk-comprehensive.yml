@@ -1,7 +1,7 @@
 name: Help Desk comprehensive campaign browser
 on:
   push:
-    branches: [integration/help-desk-refinement]
+    branches: [integration/help-desk-refinement, integration/help-desk-final-polish]
 permissions:
   contents: read
 jobs:

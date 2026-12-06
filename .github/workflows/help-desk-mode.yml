@@ -1,7 +1,7 @@
 name: Help Desk mode and foreground-time browser
 on:
   push:
-    branches: [integration/help-desk-refinement]
+    branches: [integration/help-desk-refinement, integration/help-desk-final-polish]
 permissions:
   contents: read
 jobs:

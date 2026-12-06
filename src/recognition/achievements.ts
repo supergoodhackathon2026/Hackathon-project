@@ -39,6 +39,11 @@ export function deriveAchievements(state:Evidence): readonly Achievement[] {
   item("career-complete","Career Complete",state.puzzle?"Earn all seven advancement credits.":"Complete all seven campaign assignments.","Career","complete",state.puzzle?Object.keys(state.puzzle.credits).length:completed.length,jobs.length),
  ];
 }
+/** Display projection only; never feed sandbox items into ordinary recognition notifications. */
+export function projectAchievements(state:State):readonly Achievement[]{
+ const earned=deriveAchievements(state);
+ return state.mode==="developer"?earned.map(a=>({...a,current:a.target,unlocked:true})):earned;
+}
 export type RecognitionCursor=Readonly<{campaignId:string|null;seen:readonly string[]}>;
 /** Seed historical campaigns quietly, including when the active campaign changes.
  * Retain seen IDs for the lifetime of this mounted session, even after state rollback. */

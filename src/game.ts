@@ -36,6 +36,7 @@ export type Action = (
 export type ConsequenceReceipt = Readonly<{jobId:string;attempt:number;scope:string;operation:string;affected:readonly string[];effect:string;normalPenalty:number;chargedAmount:number;hypothetical:boolean}>;
 export type Transaction = { id: string; label: string; amount: number; consequence?:ConsequenceReceipt };
 export type Result = { score: number; tier: string; delta: number; reputation: number; contract?: AcceptedContract; serviceReport?:AutomaticReport; attemptMode?:AttemptMode; attemptId?:number; hypotheticalPenalty?:number; scenarioVersion?:1|2 };
+export const MAX_REPUTATION=100;
 export type State = {
   /** Missing denotes the immutable historical economy. */
   economyVersion?: EconomyVersion;
@@ -74,7 +75,7 @@ export function initial(economyVersion:EconomyVersion=1,mode:CampaignMode="campa
     ...(economyVersion!==1?{economyVersion}:{}),
     ...(economyVersion>=3?{rulesVersion:2 as const,puzzle:emptyPuzzle()}:{}),
     ...(economyVersion===4?{mode,scenarioVersion}:{}),
-    contracts: initialContracts(), office: mode==="developer"?awardCompletedPlaques(initialOffice(),jobs.map(j=>j.id),"Developer Mode"):initialOffice(), assistants: [], workTime: 0, career: mode==="developer"?"Senior Analyst":"Intern", balance: policy.startingBalance, reputation: 0, completed: [],
+    contracts: initialContracts(), office: mode==="developer"?awardCompletedPlaques(initialOffice(),jobs.map(j=>j.id),"Developer Mode"):initialOffice(), assistants: [], workTime: 0, career: mode==="developer"?"Senior Analyst":"Intern", balance: policy.startingBalance, reputation: mode==="developer"?MAX_REPUTATION:0, completed: [],
     activeJobId: null, status: "available", attempt: 0, hints: 0,
     answers: {}, pins: [], ledger: [{ id: "opening", label: "Starting balance", amount: policy.startingBalance }],
     result: null, reports: {},
@@ -219,7 +220,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
       return {...next,puzzle:progress,status:"result",result,completed,career:developer?"Senior Analyst":puzzleCareer(progress),
         office:awardCompletedPlaques(current.office,creditedMainIds(progress),definition!.date),
         reports:mode==="paid"?{...current.reports,[id]:result}:current.reports,
-        reputation:Math.max(0,Math.min(100,current.reputation+result.reputation)),
+        reputation:developer?MAX_REPUTATION:Math.max(0,Math.min(MAX_REPUTATION,current.reputation+result.reputation)),
         contracts:{...current.contracts,accepted:null,declined:current.contracts.declined.filter(offer=>!offer.startsWith(encodeURIComponent(id)+"/"))}};
     }
     const amount=Math.max(-current.balance,current.contracts.accepted ? quoted : scored.delta);
@@ -227,7 +228,7 @@ function transitionWithRankCap(s: State, a: Action, rankCap: number): State {
     if(next===current)return s;
     const result={...scored,delta:amount,...(current.contracts.accepted ? {contract:current.contracts.accepted} : {})};
     const completed=result.tier==="Failed"?current.completed:[...current.completed,id];
-    const settled: State = {...next,status:"result",result,completed,career:careerFor(completed),office:result.tier==="Failed"?current.office:awardCompletedPlaques(current.office,completed,definition!.date),reports:{...current.reports,[id]:result},reputation:Math.max(0,Math.min(100,current.reputation+result.reputation))};
+    const settled: State = {...next,status:"result",result,completed,career:careerFor(completed),office:result.tier==="Failed"?current.office:awardCompletedPlaques(current.office,completed,definition!.date),reports:{...current.reports,[id]:result},reputation:Math.max(0,Math.min(MAX_REPUTATION,current.reputation+result.reputation))};
     return assignIdle({...settled,contracts:afterReport(current.contracts,current,settled,id,current.attempt)}, rankCap);
   }
   switch (a.type) {

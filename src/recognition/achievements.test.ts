@@ -1,11 +1,18 @@
 import {describe,it,expect} from "vitest";
-import {deriveAchievements,recognitionDelta} from "./achievements";
+import {deriveAchievements,projectAchievements,recognitionDelta} from "./achievements";
 import {initial,transition,job,type Action,type State} from "../game";
 import {restore,migrate} from "../save";
 import {jobs,careerFor} from "../jobs";
 const ids=(s:State)=>deriveAchievements(s).filter(a=>a.unlocked).map(a=>a.id);
 const draft=(hint=false):Action[]=>[{type:"start"},...(hint?[{type:"hint" as const,index:0}]:[]),...job.questions.map(q=>({type:"answer" as const,id:q.id,value:q.answer})),...job.citations.map(id=>({type:"pin" as const,id,pinned:true})),{type:"submit",attempt:1}];
 describe("read-only achievements",()=>{
+ it("projects existing definitions as complete in sandbox without changing ordinary evidence",()=>{
+  const normal=initial(4),sandbox=initial(4,"developer"),before=structuredClone(sandbox);
+  const projected=projectAchievements(sandbox),ordinary=deriveAchievements(normal);
+  expect(projected).toHaveLength(13);expect(projected.every(a=>a.unlocked&&a.current===a.target)).toBe(true);
+  expect(projected.map(({id,name,description,art})=>({id,name,description,art}))).toEqual(ordinary.map(({id,name,description,art})=>({id,name,description,art})));
+  expect(projectAchievements(normal)).toEqual(ordinary);expect(sandbox).toEqual(before);expect(deriveAchievements(sandbox).some(a=>!a.unlocked)).toBe(true);
+ });
  it("starts with thirteen distinct locked achievements; default equipment isn't a purchase",()=>{
   const s=initial(2),a=deriveAchievements(s);expect(a).toHaveLength(13);expect(new Set(a.map(x=>x.id)).size).toBe(13);expect(ids(s)).toEqual([]);expect(a.every(x=>x.current===0&&x.target>0)).toBe(true);
  });

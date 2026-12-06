@@ -7,7 +7,7 @@ import {EducationProvider,KnowledgeLibrary} from "./education/Education";
 import {changeEducation,type EducationAction} from "./education/preferences";
 import {TrainingEntryContext,TrainingEntry,TrainingRoute} from "./simulations/training/TrainingRoute";
 import {PracticeCenter} from "./practice/PracticeCenter";
-import {deriveAchievements} from "./recognition/achievements";
+import {projectAchievements} from "./recognition/achievements";
 import {AchievementPage,RecognitionNotice,RecognitionAnnouncement,useRecognition,RecognitionSummary} from "./recognition/Recognition";
 import {PlayerSettings} from "./PlayerSettings";
 import { job as northline, money, findJob, campaignComplete } from "./game";
@@ -59,8 +59,8 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
   const routeScope=campaign?.id+"/"+state?.attempt;
   const selectedApplication=applicationRoute.scope===routeScope?applicationRoute.id:null;
   const menu = !state || (screen === "menu" && state.balance > 0);
-  const achievements=state?deriveAchievements(state):[];
-  const recognition=useRecognition(campaign?campaign.id+"/"+importEpoch:null,achievements,!menu&&!confirm&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!careerPage);
+  const achievements=state?projectAchievements(state):[];
+  const recognition=useRecognition(campaign?campaign.id+"/"+importEpoch:null,developer?[]:achievements,!developer&&!menu&&!confirm&&!settingsOpen&&!practiceOpen&&!training&&!libraryOpen&&!careerPage);
   const recognitionNotice=<RecognitionNotice {...recognition}/>;
   const economy=economyAdapter(policyFor(state?.economyVersion??1));
   const job = economy.findJob(state?.activeJobId ?? null) ?? economy.findJob(northline.id)!;
@@ -135,7 +135,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
         {training&&<TrainingRoute restart={training.restart} onExit={()=>setTraining(null)} careerLabel={campaign?"Continue career":"Begin career"} onBeginCareer={()=>{setTraining(null);if(campaign)setScreen(state?.status==="active"?"case":"dashboard");else restart();}} onReturnToMenu={()=>{setTraining(null);setScreen("menu");}}/>}
         {practiceOpen&&state&&campaign&&<PracticeCenter key={campaign.id+"/"+importEpoch} state={state} campaign={campaign} initialTab={state.puzzle?"statistics":"practice"} onExit={()=>setPracticeOpen(false)} onReviewReport={(id,attempt)=>{setPracticeOpen(false);openReport(id,attempt);}}/>}
         {careerPage==="map"&&map&&<CareerMapView developer={developer} entries={map} busy={mapBusy} notice={mapNotice} titleFor={id=>displayMapTitle(id,x=>economy.findJob(x)?.title)} onSelect={id=>void chooseMapJob(id)} onRecovery={id=>void recoverMapJob(id)} onResume={()=>{setScreen("case");setCareerPage(null);}} onReport={id=>{openReport(id);setCareerPage(null);}} onClose={()=>setCareerPage(null)}/>}
-        {careerPage==="achievements"&&<AchievementPage achievements={achievements} onClose={()=>setCareerPage(null)}/>}
+        {careerPage==="achievements"&&<AchievementPage achievements={achievements} developer={developer} onClose={()=>setCareerPage(null)}/>}
         <div hidden={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} inert={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} className="campaign-screen">
         {confirm ? (
           <section className="panel confirm">
@@ -202,7 +202,7 @@ function App({mode,onMode}:{mode:CampaignMode;onMode:(mode:CampaignMode)=>void})
             </aside>
           </div>
         ) : (
-          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} recognition={recognitionNotice} recognitionIds={achievements.filter(a=>a.unlocked).map(a=>a.id)} activeApplicationId={selectedApplication} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
+          <CampaignFrame key={campaign!.id+"/"+importEpoch} enabled={!!campaign?.experience && screen!=="office"} paused={settingsOpen||practiceOpen||!!training||libraryOpen||!!careerPage} recognition={recognitionNotice} recognitionIds={developer?[]:achievements.filter(a=>a.unlocked).map(a=>a.id)} activeApplicationId={selectedApplication} preferences={preferences} onPreferencesChange={changePreferences} state={state} act={a=>void update(a)}>
             {state.balance > 0 && <nav className={"topnav"+(screen==="case"&&state.status==="active"?" nsdc-active-nav":"")} aria-label="Campaign navigation">
               {!(screen==="case"&&state.status==="active")&&<button onClick={() => setScreen("menu")}>Main menu</button>}
               {screen !== "dashboard" && (
