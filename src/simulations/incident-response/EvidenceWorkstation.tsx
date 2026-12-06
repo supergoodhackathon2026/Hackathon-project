@@ -41,7 +41,7 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
   const [receipt,setReceipt]=useState("");
   const previous=useRef(state);
   useEffect(()=>{const old=previous.current;previous.current=state;if(old===state)return;const added=state.collected.filter(id=>!old.collected.includes(id)),removed=old.collected.filter(id=>!state.collected.includes(id)),saved=state.preserved.filter(p=>!old.preserved.some(o=>o.id===p.id));const changes=[...added.map(id=>"Collected "+id),...saved.map(p=>"Preserved "+p.id),...removed.map(id=>"Removed "+id+" from collection")];if(changes.length)setReceipt(changes.join(" · "));},[state]);
-  const sources = [...new Set(records.filter(r => view === "collection" ? state.collected.includes(r.id) : view === "preserved" ? state.preserved.some(p=>p.id===r.id) : view === "all" || r.kind === view).map(r => r.source))].sort();
+  const sources = [...new Set(records.filter(r => kind==="all"||r.kind===kind).filter(r => view === "collection" ? state.collected.includes(r.id) : view === "preserved" ? state.preserved.some(p=>p.id===r.id) : view === "all" || r.kind === view).map(r => r.source))].sort();
   const folders = [...new Set(records.filter(r => r.kind === "file").map(directory))].filter(Boolean).sort();
   const filtered = visibleEvidence(records,state,view,query,source,"",newest).filter(r=>(kind==="all"||r.kind===kind)&&(!folder||directory(r)===folder));
   const record = filtered.find(r => r.id === selected) ?? filtered[0];
@@ -54,7 +54,7 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
     <header><h2>Evidence Vault</h2><p>Review original records, collect relevant items, then preserve snapshots for the investigation.</p></header>
     <ToolEducation tool="evidence"/>
     <div className="ir-custody" role="group" aria-label="Evidence custody views">
-      {([["all","Original records",records.length],["collection","Evidence collection",state.collected.length],["preserved","Preserved evidence",state.preserved.length]] as const).map(([key,label,count])=><button key={key} type="button" aria-pressed={view===key} onClick={()=>changeView(key)}><strong>{count}</strong><span>{label}</span></button>)}
+      {([["all","Original records",records.length],["collection","Evidence collection",state.collected.length],["preserved","Preserved evidence",state.preserved.length]] as const).map(([key,label,count])=><button key={key} type="button" aria-label={label} aria-pressed={view===key} onClick={()=>changeView(key)}><strong>{count}</strong><span>{label}</span></button>)}
     </div>
     <div className="ir-controls ir-types" role="group" aria-label="Evidence views">
       {([["all","All records"],["log","Event logs"],["file","File explorer"]] as const).map(([key,label]) =>
@@ -84,7 +84,7 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
         <div className="ir-controls">
           <button type="button" disabled={disabled||collected} onClick={()=>onAction({type:"collect",id:record.id})}>Collect evidence</button>
           <button type="button" disabled={disabled||!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"preserve",id:record.id})}>Preserve snapshot</button>
-          <button type="button" disabled={!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"remove",id:record.id})}>Remove from collection</button>
+          <button type="button" disabled={disabled||!collected||integrity!=="not preserved"} onClick={()=>onAction({type:"remove",id:record.id})}>Remove from collection</button>
         </div>
       </article>}
     </div>
