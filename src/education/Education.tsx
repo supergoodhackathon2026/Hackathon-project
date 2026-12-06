@@ -63,7 +63,7 @@ export function ToolEducation({tool}:{tool:ToolId}){
  const view=useKnowledge();
  const intro=introductions[tool],id=useId();
  const [first,setFirst]=useState(()=>preferences.enabled&&!preferences.seen.includes(tool));
- const [expanded,setExpanded]=useState(false),[library,setLibrary]=useState(false),[initialArticle,setInitialArticle]=useState<string|undefined>();
+ const [expanded,setExpanded]=useReadingState("tool/"+tool+"/introduction",false),[library,setLibrary]=useReadingState("tool/"+tool+"/library-open",false),[initialArticle,setInitialArticle]=useReadingState<string|undefined>("tool/"+tool+"/article",undefined);
  const returnFocus=useRef<HTMLButtonElement>(null),libraryFocus=useRef<HTMLButtonElement>(null),introHeading=useRef<HTMLHeadingElement>(null);
  const visibleFirst=first&&preferences.enabled;
  useEffect(()=>{if(visibleFirst&&!preferences.seen.includes(tool))onAction({type:"seen",id:tool});},[tool,preferences,onAction,visibleFirst]);
@@ -74,6 +74,6 @@ export function ToolEducation({tool}:{tool:ToolId}){
  <div className="edu-tool-bar"><button ref={returnFocus} type="button" aria-expanded={expanded} aria-controls={expanded?id:undefined} onClick={()=>{setExpanded(v=>!v);setFirst(false)}}>{expanded?"Hide introduction":"About "+intro.title}</button><button ref={libraryFocus} type="button" aria-expanded={library} onClick={()=>library?setLibrary(false):openLibrary()}>{library?"Close knowledge library":"Open knowledge library"}</button></div>
  {visibleFirst&&!expanded&&<div className="edu-first"><strong>First use · {intro.title}</strong><p>{intro.purpose} {intro.information}</p><div className="edu-actions"><button type="button" onClick={()=>{setExpanded(true);setFirst(false)}}>Read introduction</button><button type="button" onClick={close}>Dismiss introduction</button><button type="button" onClick={()=>{onAction({type:"enabled",value:false});close()}}>Skip all guidance</button></div></div>}
  {expanded&&<div id={id} className="edu-intro"><h3 ref={introHeading} tabIndex={-1}>{intro.title}</h3><dl><div><dt>Purpose</dt><dd>{intro.purpose}</dd></div><div><dt>Information</dt><dd>{intro.information}</dd></div><div><dt>Controls</dt><dd>{intro.controls}</dd></div><div><dt>Consequences</dt><dd>{intro.consequences}</dd></div></dl><div className="edu-related">{intro.concepts.filter(id=>canRead(view,id)).map(id=><button key={id} type="button" onClick={()=>openLibrary(id)}>{articleById(id)?.title}</button>)}</div><div className="edu-actions"><button type="button" onClick={close}>Dismiss introduction</button>{preferences.enabled&&<button type="button" onClick={()=>{onAction({type:"enabled",value:false});close()}}>Skip all guidance</button>}</div></div>}
- {library&&<KnowledgeLibrary key={initialArticle??"browse"} initialArticleId={initialArticle} onClose={()=>{setLibrary(false);libraryFocus.current?.focus()}}/>}
+ {library&&<KnowledgeLibrary key={initialArticle??"browse"} readingKey={"tool/"+tool+"/"+(initialArticle??"browse")} initialArticleId={initialArticle} onClose={()=>{setLibrary(false);libraryFocus.current?.focus()}}/>}
  </section>
 }
