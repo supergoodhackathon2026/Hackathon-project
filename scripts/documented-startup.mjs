@@ -23,7 +23,7 @@ try{
    await page.getByRole("button",{name:"Authentication logs",exact:true}).waitFor();
    const journal=await page.evaluate(()=>JSON.parse(localStorage.getItem("night-shift.campaign.v1")));
    assert.deepEqual([journal.version,journal.economyVersion,journal.rulesVersion],[4,3,2]);
-   assert.equal(journal.events.find(e=>e.type==="start")?.jobId,"nd-014");
+   assert.equal(journal.events.find(e=>e.type==="acceptContract")?.jobId,"nd-014");
    assert.deepEqual(errors,[]);
    await page.close();
    console.log("PASS documented npm.cmd run "+script+" -- --host 127.0.0.1 --port "+port+" --strictPort: browser first-job access");

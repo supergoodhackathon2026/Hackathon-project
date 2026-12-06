@@ -21,7 +21,7 @@ try{
  await page.getByRole("heading",{name:"Intern dashboard",exact:true}).waitFor();
  await page.getByRole("region",{name:"Company contracts"}).locator(".contract-group").filter({has:page.getByRole("heading",{name:"After-hours access",exact:true})}).getByRole("button",{name:"Open job",exact:true}).click();
  await page.locator(".wsd-app").filter({has:page.getByText("Identity desk",{exact:true})}).waitFor();
- const active=await saved();assert.equal(active.events.find(e=>e.type==="start")?.jobId,"nd-014");
+ const active=await saved();assert.equal(active.events.find(e=>e.type==="acceptContract")?.jobId,"nd-014");
  await app("Verify & file");
  await context.setOffline(true);assert.equal(await page.evaluate(()=>navigator.onLine),false);
  await click("Verify configuration");
