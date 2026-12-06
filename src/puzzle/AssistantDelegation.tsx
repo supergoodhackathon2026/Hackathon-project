@@ -3,7 +3,7 @@ import type {State} from "../game";
 import {delegationView,type DelegationAction} from "./delegation";
 import {assistantProfile} from "./assistant-catalogue";
 import "./assistant-delegation.css";
-import {executeDelegatedTask,type ReadDelegationSnapshot,type ConfirmedDelegate} from "./delegation-flow";
+import {executeDelegatedTask,mainReceiptTitles,type ReadDelegationSnapshot,type ConfirmedDelegate} from "./delegation-flow";
 import {employeeById} from "../assistants";
 import {sideJobFor} from "../operations/side-jobs";
 
@@ -17,7 +17,7 @@ export function AssistantDelegation({state,employeeId,delegate,confirmedDelegate
  const name=employeeById(employeeId)?.name??"Assistant";
  const view=delegationView(state,employeeId),profile=assistantProfile(employeeId);
  const {receipt,scope}=view;
- const recordedLabel=receipt?sideJobFor(receipt.jobId,state.scenarioVersion)?.assistantTasks.find(t=>t.id===receipt.taskId)?.label??view.tasks.find(t=>t.id===receipt.taskId)?.label??receipt.taskId.replaceAll("-"," "):"";
+ const recordedLabel=receipt?sideJobFor(receipt.jobId,state.scenarioVersion)?.assistantTasks.find(t=>t.id===receipt.taskId)?.label??view.tasks.find(t=>t.id===receipt.taskId)?.label??mainReceiptTitles[receipt.taskId]??receipt.taskId.replaceAll("-"," "):"";
  const completed=receipt?.status==="completed";
  const assigned=receipt?.status==="assigned";
  const label=completed?"Completed":view.stale?"Needs reassignment":assigned?"Assigned":view.reason?"Unavailable":enabled?"Available":"Resume assignment";
