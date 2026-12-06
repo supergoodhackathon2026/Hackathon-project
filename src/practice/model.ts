@@ -9,11 +9,11 @@ export type PracticeReport = { score:number; outcome:string; summary:string; obj
 export type PracticeSession = { jobId:string; attempt:number; report:PracticeReport|null } & (
   {kind:'operations';session:Session} | {kind:'patching';progress:Progress}
 );
-export function eligiblePracticeJobs(state:Pick<State,'completed'|'balance'>) {
+export function eligiblePracticeJobs(state:Pick<State,'completed'|'balance'|'puzzle'>) {
   // Bankruptcy remains a terminal campaign route; victory with a positive balance is allowed.
-  return state.balance<=0?[]:jobs.filter(j=>state.completed.includes(j.id)&&(j.kind==='simulation'||Object.hasOwn(scenarios,j.id)));
+  return state.puzzle||state.balance<=0?[]:jobs.filter(j=>state.completed.includes(j.id)&&(j.kind==='simulation'||Object.hasOwn(scenarios,j.id)));
 }
-export function startPractice(state:Pick<State,'completed'|'balance'>,jobId:string,attempt:number):PracticeSession|null {
+export function startPractice(state:Pick<State,'completed'|'balance'|'puzzle'>,jobId:string,attempt:number):PracticeSession|null {
   const job=eligiblePracticeJobs(state).find(j=>j.id===jobId);
   if(!job||!Number.isSafeInteger(attempt)||attempt<1)return null;
   const base={jobId,attempt,report:null};

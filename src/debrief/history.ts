@@ -8,7 +8,7 @@ import {reportKey,servicesFromReport,type DebriefHistory,type DebriefAction,type
 
 type Concern={title:string;detail:string};
 type Tracked=Concern & {attempt:number};
-const sameResult=(a:Result,b:Result)=>a.score===b.score&&a.tier===b.tier&&a.delta===b.delta&&a.reputation===b.reputation&&
+const sameResult=(a:Result,b:Result)=>a.attemptMode===b.attemptMode&&a.attemptId===b.attemptId&&a.score===b.score&&a.tier===b.tier&&a.delta===b.delta&&a.reputation===b.reputation&&
  JSON.stringify(a.contract??null)===JSON.stringify(b.contract??null)&&JSON.stringify(a.serviceReport??null)===JSON.stringify(b.serviceReport??null);
 
 /** Observations only: never used as completion requirements or a score. */
@@ -109,7 +109,7 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
    if(after===before)return undefined;
    state=after;
    if(after.activeJobId!==jobId)continue;
-   if(before.activeJobId!==jobId||((a.type==="start"||a.type==="acceptContract")&&after.status==="active")){
+   if(before.activeJobId!==jobId||((a.type==="start"||a.type==="startRecovery"||a.type==="acceptContract")&&after.status==="active")){
     actions=[];tracked=new Map();prevented=[];
    }
    if(before.activeJobId===jobId&&before.status==="active"){
@@ -125,7 +125,7 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
    }
    if(before.status==="active"&&after.status==="result"&&after.result){
     // A later result for this same job supersedes an earlier one, even if scores coincide.
-    latest=undefined;
+    if(!after.puzzle)latest=undefined;
     if(!sameResult(after.result,result))continue;
     const finalConcerns=concerns(after);
     const finalVerification=verificationConcerns(after);
@@ -141,7 +141,7 @@ export function historyForReport(campaign:unknown,jobId:string,result:Result):De
      actions:[...actions],mistakes:[...mistakes,...prevented],
      services:servicesFromReport(jobId,result),
      hintCount:after.hints,
-     hintCharges:after.ledger.filter(t=>t.id.startsWith(jobId+"/hint/")).map(t=>({label:t.label,amount:t.amount})),
+     hintCharges:after.ledger.filter(t=>t.id.startsWith(jobId+(result.attemptMode==="recovery"?"/recovery/"+after.attempt:"")+"/hint/")).map(t=>({label:t.label,amount:t.amount})),
      patch,legacy:!after.operations&&!patch?{findings:Object.keys(after.answers).length,citations:after.pins.length}:undefined
     };
    }

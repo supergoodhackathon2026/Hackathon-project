@@ -22,7 +22,7 @@ export interface PracticeCenterProps {
 }
 /** Mount under a campaign-ID key; RD3 pauses authoritative clock and navigation outside this component. */
 export function PracticeCenter({state,campaign,onExit,onReviewReport,initialTab='practice'}:PracticeCenterProps) {
-  const [tab,setTab]=useState(initialTab);
+  const [tab,setTab]=useState(state.puzzle?'statistics':initialTab);
   const [selected,setSelected]=useState('');
   const [session,setSession]=useState<PracticeSession|null>(null);
   const current=useRef<PracticeSession|null>(null);
@@ -62,12 +62,12 @@ export function PracticeCenter({state,campaign,onExit,onReviewReport,initialTab=
     return p?{campaignId:'practice:'+campaign.id+':'+p.attempt,state:practiceDeskState(p)}:null;
   }
   return <EducationProvider preferences={preferences} onAction={a=>setPreferences(p=>changeEducation(p,a))}><section className="ns-practice-center" aria-label="Practice and campaign statistics">
-    <header className="ns-practice-header"><div><p className="ns-practice-kicker">Career workstation / read-only campaign</p><h1>{active?'Practice Mode':'Practice and statistics'}</h1>{active&&<span className="ns-practice-mode-label">TRAINING · NO CAMPAIGN SETTLEMENT</span>}</div>
-      <button type="button" onClick={()=>{closeSession();onExit();}}>Exit practice</button>
+    <header className="ns-practice-header"><div><p className="ns-practice-kicker">Career workstation / read-only campaign</p><h1>{state.puzzle?'Career history':active?'Practice Mode':'Practice and statistics'}</h1>{active&&<span className="ns-practice-mode-label">TRAINING · NO CAMPAIGN SETTLEMENT</span>}</div>
+      <button type="button" onClick={()=>{closeSession();onExit();}}>{state.puzzle?"Exit history":"Exit practice"}</button>
     </header>
-    <p className="ns-practice-notice">Practice is separate from your campaign. No money, hints, reputation, promotions, plaques, assistant work or career records are changed. Practice progress is discarded on exit or reload.</p>
+    <p className="ns-practice-notice">{state.puzzle?"Read-only career records. Completed-job replay is disabled in puzzle campaigns.":"Practice is separate from your campaign. No money, hints, reputation, promotions, plaques, assistant work or career records are changed. Practice progress is discarded on exit or reload."}</p>
     {!active&&<nav className="ns-practice-tabs" aria-label="Practice and statistics navigation">
-      <button type="button" aria-pressed={tab==='practice'} onClick={()=>setTab('practice')}>Completed-job practice</button>
+      {!state.puzzle&&<button type="button" aria-pressed={tab==='practice'} onClick={()=>setTab('practice')}>Completed-job practice</button>}
       <button type="button" aria-pressed={tab==='statistics'} onClick={()=>setTab('statistics')}>Campaign statistics</button>
     </nav>}
     {!active&&tab==='statistics'&&<CampaignStatisticsView statistics={statistics} eligibleIds={eligible.map(j=>j.id)} onPractice={launch} onReviewReport={onReviewReport}/>}
