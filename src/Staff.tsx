@@ -10,7 +10,7 @@ export function Staff({ state, hire,delegate,compact=false }: { state: State; hi
   const [pending, setPending] = useState<string | null>(null);
   return <details className={compact?"nsdc-assistance":"panel"}>
     <summary>{compact?"Request Assistance":"Assistants"} ({state.assistants.length} hired)</summary>
-    <p>{state.puzzle?"Delegate one scoped task to each hired assistant per attempt. No passive income.":"Employees repeat jobs you have completed at a lower career level. Work starts after promotion and continues while your game is visible."}</p>
+    <p>{state.puzzle?"Assign a scoped task to each hired assistant per attempt.":"Employees repeat jobs you have completed at a lower career level. Work starts after promotion and continues while your game is visible."}</p>
     {employeeCatalogue(policyFor(state.economyVersion??1)).map(employee => {
       const worker = state.assistants.find(item => item.id === employee.id);
       const task = worker?.task;
@@ -25,7 +25,7 @@ export function Staff({ state, hire,delegate,compact=false }: { state: State; hi
             <p>{task.duration - elapsed}s remaining · {money(task.reward)} on completion</p></>}
           <small>{worker.completedTasks} assignments completed</small>
         </> : <>
-          <p>{money(employee.cost)} once{!state.puzzle&&" · "+employee.seconds+"s per beginner assignment"}</p>{profile&&<><p>{profile.level} · {profile.skills.join(" · ")}</p><small>{profile.tradeoff} No passive earnings.</small></>}
+          <p>{money(employee.cost)} once{!state.puzzle&&" · "+employee.seconds+"s per beginner assignment"}</p>{profile&&<><p>{profile.level} · {profile.skills.join(" · ")}</p><small>{profile.tradeoff}</small></>}
           {pending === employee.id ? <div className="actions">
             <span>Hire {employee.name} for {money(employee.cost)}? {state.balance === employee.cost && "Spending your remaining balance ends this campaign."}</span>
             <button disabled={state.balance < employee.cost} onClick={() => { hire(employee.id); setPending(null); }}>Confirm hire</button>
