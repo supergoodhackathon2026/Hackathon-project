@@ -1,4 +1,4 @@
-import { useId, useEffect, useRef, type ReactNode } from 'react';
+import { useId, useEffect, useRef, useState, type ReactNode } from 'react';
 import './workstation-desktop.css';
 
 export interface DesktopApplication {
@@ -34,6 +34,10 @@ export interface WorkstationDesktopProps {
   hints?: ReactNode;
   documentation?: ReactNode;
   completion?: ReactNode;
+  /** Optional controlled ticket context and assistant entry supplied by owners. */
+  assistance?: ReactNode;
+  /** Opt in only for operations that do not already supply primary guidance. */
+  showGeneralDirection?: boolean;
 }
 
 export function availableApplication(applications: readonly DesktopApplication[], id: string | null) {
@@ -62,13 +66,19 @@ function ApplicationIcon({ application }: { application?: DesktopApplication }) 
 /** Pure presentation: parent owns route, job and tool progress. */
 export function WorkstationDesktop({
   applications, activeApplicationId, onApplicationChange, job, homeContent, children,
-  verification, hints, documentation, completion
+  verification, hints, documentation, completion, assistance, showGeneralDirection=false
 }: WorkstationDesktopProps) {
   const lockPrefix=useId();
   const workspace=useRef<HTMLElement>(null);
   useEffect(()=>{if(workspace.current){workspace.current.scrollTop=0;workspace.current.scrollLeft=0;}},[activeApplicationId]);
   const active = availableApplication(applications, activeApplicationId);
   const achieved = job?.objectives.filter(objective => objective.verificationStatus ? objective.verificationStatus === 'verified' : objective.achieved).length ?? 0;
+  const records = applications.filter(app=>app.title.toLowerCase()==="client records");
+  const tools = applications.filter(app=>!records.includes(app)&&!/^(verify & file|supervisor hints)$/i.test(app.title));
+  const finalTools = applications.filter(app=>!records.includes(app)&&!tools.includes(app));
+  const [checksOpen,setChecksOpen]=useState(false);
+  const concernCount=job?.objectives.filter(o=>o.verificationStatus==="attention"||o.verificationStatus==="invalidated").length??0;
+  const direction=!active||records.includes(active)?"Read the ticket and client records before changing anything.":finalTools.includes(active)&&active.title==="Verify & file"?"Check the current configuration and review the results before filing.":"Inspect the available evidence; preserve legitimate services and verify your changes.";
   const choose = (id: string | null) => requestDesktopApplication(applications, id, onApplicationChange);
   return <div className="ws-desktop">
     <header className="wsd-header">
@@ -77,22 +87,43 @@ export function WorkstationDesktop({
         {job && <span className="wsd-job-status">{job.status === 'active' ? 'Job active' : job.status === 'result' ? 'Report ready' : 'Assignments available'}</span>}
       </div>
     </header>
+    {job&&<div className="wsd-ticket-top"><div><small>Current assignment</small><strong>{job.title}</strong></div><p className="wsd-count">{achieved} / {job.objectives.length} objectives verified{concernCount>0&&<span className="wsd-concern"> · {concernCount} need attention</span>}</p></div>}
+    {documentation&&<section className="wsd-documentation" aria-label="Documentation">{showGeneralDirection&&<p className="wsd-direction"><strong>Next step:</strong> {direction}</p>}{documentation}</section>}
     <div className="wsd-layout">
       <nav className="wsd-nav" aria-label="Workstation applications">
         <button type="button" className="wsd-app" aria-current={!active ? 'page' : undefined} onClick={() => choose(null)}>
           <span className="wsd-app-icon" aria-hidden="true"><ApplicationIcon /></span><span><strong>Desktop</strong><small>Client inbox & assignments</small></span>
         </button>
-        <div className="wsd-nav-label">APPLICATIONS</div>
-        {applications.map((app, index) => <div className="wsd-nav-entry" key={app.id}>
+        {records.length>0&&<div className="wsd-nav-group wsd-records">{records.map((app) => <div className="wsd-nav-entry" key={app.id}>
           <button type="button" className="wsd-app" disabled={!app.available}
             aria-current={active?.id === app.id ? 'page' : undefined}
-            aria-describedby={!app.available ? lockPrefix + '-lock-' + index : undefined}
+            aria-describedby={!app.available ? lockPrefix + '-lock-' + applications.indexOf(app) : undefined}
             onClick={() => choose(app.id)}>
             <span className="wsd-app-icon" aria-hidden="true"><ApplicationIcon application={app} /></span>
             <span><strong>{app.title}</strong><small>{app.category ?? (app.available ? 'Security tool' : 'Unavailable')}</small></span>
           </button>
-          {!app.available && <small id={lockPrefix + '-lock-' + index} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
-        </div>)}
+          {!app.available && <small id={lockPrefix + '-lock-' + applications.indexOf(app)} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
+        </div>)}</div>}
+        {tools.length>0&&<div className="wsd-nav-group"><div className="wsd-nav-label">INVESTIGATION</div>{tools.map((app) => <div className="wsd-nav-entry" key={app.id}>
+          <button type="button" className="wsd-app" disabled={!app.available}
+            aria-current={active?.id === app.id ? 'page' : undefined}
+            aria-describedby={!app.available ? lockPrefix + '-lock-' + applications.indexOf(app) : undefined}
+            onClick={() => choose(app.id)}>
+            <span className="wsd-app-icon" aria-hidden="true"><ApplicationIcon application={app} /></span>
+            <span><strong>{app.title}</strong><small>{app.category ?? (app.available ? 'Security tool' : 'Unavailable')}</small></span>
+          </button>
+          {!app.available && <small id={lockPrefix + '-lock-' + applications.indexOf(app)} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
+        </div>)}</div>}
+        {finalTools.length>0&&<div className="wsd-nav-group"><div className="wsd-nav-label">VERIFY &amp; SUPPORT</div>{finalTools.map((app) => <div className="wsd-nav-entry" key={app.id}>
+          <button type="button" className="wsd-app" disabled={!app.available}
+            aria-current={active?.id === app.id ? 'page' : undefined}
+            aria-describedby={!app.available ? lockPrefix + '-lock-' + applications.indexOf(app) : undefined}
+            onClick={() => choose(app.id)}>
+            <span className="wsd-app-icon" aria-hidden="true"><ApplicationIcon application={app} /></span>
+            <span><strong>{app.title}</strong><small>{app.category ?? (app.available ? 'Security tool' : 'Unavailable')}</small></span>
+          </button>
+          {!app.available && <small id={lockPrefix + '-lock-' + applications.indexOf(app)} className="wsd-lock">{app.unavailableReason ?? 'Not available for this assignment'}</small>}
+        </div>)}</div>}
       </nav>
       <section ref={workspace} className="wsd-workspace" aria-label="Active application">
         {active ? <><div className="wsd-app-heading"><h2>{active.title}</h2><p>{active.description}</p></div>{children}</>
@@ -100,8 +131,7 @@ export function WorkstationDesktop({
         {job?.status === 'result' && completion && <section className="wsd-panel" aria-label="Completion summary">{completion}</section>}
       </section>
       <aside className="wsd-context" aria-label="Job context">
-        {job && <section className="wsd-panel"><h2>Current assignment</h2><strong>{job.title}</strong>
-          <p className="wsd-count">{achieved} / {job.objectives.length} objectives verified</p>
+        {job && <details className="wsd-panel wsd-checks" open={checksOpen||concernCount>0||active?.title==="Verify & file"} onToggle={e=>setChecksOpen(e.currentTarget.open)}><summary>Objective checks ({achieved}/{job.objectives.length}){concernCount>0&&<span className="wsd-concern"> · attention required</span>}</summary>
           {job.objectives.length > 0 && <progress aria-label="Verified objectives" value={achieved} max={job.objectives.length} />}
           <ul className="wsd-objectives">{job.objectives.map(objective => {
             const status=objective.verificationStatus;
@@ -112,10 +142,10 @@ export function WorkstationDesktop({
               <span aria-hidden="true" className={verified?'wsd-done':warning?'wsd-attention':'wsd-pending'}>{verified?'✓':warning?'!':'○'}</span>
               <span>{objective.title}<small>{label}{objective.feedback ? ' · ' + objective.feedback : ''}</small></span>
             </li>;
-          })}</ul></section>}
+          })}</ul></details>}
         {verification && <section className="wsd-panel" aria-label="Verification"><h2>Verification</h2>{verification}</section>}
         {hints && <section className="wsd-panel" aria-label="Hints"><h2>Hints</h2>{hints}</section>}
-        {documentation && <section className="wsd-panel" aria-label="Documentation"><h2>Documentation</h2>{documentation}</section>}
+        {assistance&&<section className="wsd-panel" aria-label="Assistant delegation">{assistance}</section>}
       </aside>
     </div>
     <footer className="wsd-footer">TRAINING ENVIRONMENT <span>Fictional data · offline workstation</span></footer>

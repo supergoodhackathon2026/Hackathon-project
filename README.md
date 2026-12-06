@@ -1,26 +1,38 @@
 # Night Shift
 
-A seven-job, local-first fictional cybersecurity career game using React, TypeScript and Vite. Work through hands-on security investigations, earn promotions, manage a simulated office and complete the campaign. No live security operations or runtime AI provider.
+Local-first fictional IT and cybersecurity career puzzle game built with React, TypeScript and Vite. Thirteen assignments in seven advancement groups; progress from Intern to Junior to Senior Analyst. All systems, clients and evidence are fictional. No external APIs, runtime AI or actual cybersecurity operations.
 
-- [Teammate setup and spoiler-free testing checklist](TEAMMATE_PROMPT.md)
-- [Local startup, production demonstration and save preservation](PLAY.md)
-- [Integration contract](REFINED-INTEGRATION.md)
-- [Economy policy and analysis](ECONOMY-BALANCING.md)
+## Manual testing candidate
+
+Use the frozen `integration/puzzle-total-testing` branch only after the cumulative review PR records its exact SHA, tree, successful checks and handoff recommendation. Do not follow the moving development branch. The testing candidate is not a public release. Main and previous frozen testing branches are unchanged.
+
+- [Teammate setup, exact commit pinning, spoiler-free checklist and bug report](TEAMMATE_PROMPT.md)
+- [Player guide and local startup](PLAY.md)
+- [Implemented economy and provisional calibration](PUZZLE-ECONOMY.md)
+- [Versioned rules and shared contract](PUZZLE-CAMPAIGN-CONTRACT.md)
 - [Educational accuracy and release audit](RELEASE-AUDIT.md)
 
-Testing branch: `integration/total-testing-2`. Clone that branch using TEAMMATE_PROMPT.md and pin the exact owner-approved commit in the cumulative total-testing review PR. Main and older frozen playtests are not automatically updated. No public deployment or judging compliance is implied.
+Node.js 22 (at least 22.12); from the repository root in Windows PowerShell:
 
-## Local save backups and preferences
-Open **Settings & saves** from the header. This pauses assistant work time without discarding the current assignment. Export Save downloads the campaign journal as JSON (format night-shift.save, wrapper version 1); no unrelated browser storage is included. Import Save accepts the wrapper and raw historical schema 1/2/3 journals, up to 2 MiB and 10,000 events. The preview shows career, balance, job progress and economy. Confirm only if you want to overwrite the current campaign; cancel, rejected files, or failed storage writes leave it untouched. Historical events replay under their original policy. Local validation is not anti-cheat or tamper-proof. Save backups are separate from preferences.
+```powershell
+npm.cmd ci
+npm.cmd test
+npm.cmd run build
+npm.cmd run dev -- --host 127.0.0.1 --port 5173 --strictPort
+```
 
-Master mute/volume, sound effects, ambient audio, reduced motion, default monitor view, tutorial offer and contextual guidance preferences are stored in a single local versioned record; restore defaults does not reset progress. Browser audio still needs a real gesture. Contextual guidance and training preferences are active. System reduced-motion preferences remain honored. Review exact-head evidence in the cumulative testing PR; automated verification is not owner acceptance.
+Open http://127.0.0.1:5173. For production preview stop dev and run `npm.cmd run preview -- --host 127.0.0.1 --port 4173 --strictPort`. Keep the local server running. The two origins have separate saves.
 
 ## Player experience
 
-- Interactive Training is a separate seven-stage fictional incident. Actual accepted actions advance the guide; incorrect choices give repair instructions. Pause, resume, skip, restart or replay, then explicitly begin or continue your career. Completing training does not create or settle a paid job.
-- Workplace inbox includes locally authored fictional client and supervisor communications. Messages are derived from actual campaign state and recorded report outcomes, not live messages or runtime AI. Read/unread flags are session-only and reset on reload or frame remount. The reference library and predefined general guidance are free; paid campaign hints remain separate.
-- Educational debriefs show filed scores, actual financial outcomes, successful and unresolved checks, service availability and recorded actions where available. Review the latest filed report for an assignment from the dashboard or career history; older attempts retain recorded details where replay supports them. Viewing reports never settles a job again.
-- Practice & statistics groups completed jobs by career. Practice is isolated, memory-only and discarded on exit/reload; it does not affect campaign finances, progression, hints, achievements or assistant work. Career history supports assignment, career and result filters; promotions and statistics derive from the authoritative journal. No fabricated human play time.
-- Thirteen campaign-derived achievements and recognition notifications, original local sound effects, and persistent settings remain available. Sound honors mute/volume and requires a browser gesture; no external audio service.
+Ordinary **New Game** creates v4 / rulesVersion 2 / economyVersion 3. Training is optional, isolated, replayable and uses actual simulated actions; Begin career explicitly creates a campaign. Existing Continue Game and imported v1–v3 journals retain historical rules, rewards, retries and assistant income. New Game/Restart replaces the current campaign only after confirmation when a save exists.
 
-No API keys, external subscriptions, runtime AI providers or paid services are needed. All content and behavior are locally authored and deterministic. Assistant work is paused in training, practice, settings, the knowledge library and historical report review. Export a backup before switching builds or origins; preferences are separate from campaign backups.
+Read Client records directly under Desktop and use Documentation at the top. Relevant stars indicate general reading, not answers. Knowledge unlocks with rank. Investigate, interpret evidence, apply a targeted change, verify security and required services, then file. The career map displays seven advancement groups, equivalent alternatives, paid reports and eligible recovery. One paid attempt per assignment; failed paid jobs cannot be retried for payment. Recovery becomes available only when all alternatives in an uncredited group fail (corporate breach has no side alternative); repeatable unpaid recovery awards advancement once, never additional money. Completed-job replay is disabled in v4; historical practice remains separate.
+
+The game uses one validated local journal and ledger. Harmful accepted changes incur fees; correction does not refund them. Harmless investigation and verification are free. Hired assistants perform real scoped deterministic supporting tasks with no passive income in v4. Dedicated career history, reports, achievements, office and victory/bankruptcy retain original local presentation. Inbox is locally authored; session read status resets. No cloud save or anti-cheat claim.
+
+## Save and preferences
+
+Export Save from Settings & saves before switching builds or browser origins. Imports accept raw v1–v4 journals and the version-1 backup wrapper (2 MiB / 10,000-event limits), validate history and preview before confirmed replacement. Existing historical versions retain their economics; v1 structural migration to historical v2 is not migration to puzzle rules. Rejected imports preserve existing progress. Preferences, audio and motion settings are stored separately. Offline gameplay after loading is supported; offline cold boot/reload without the local server is not promised.
+
+Automated successful play is not human pacing, difficulty, accessibility or event-rule acceptance. Economy and progression proposals remain for owner review. Description.md is exclusively user-owned; never modify it.

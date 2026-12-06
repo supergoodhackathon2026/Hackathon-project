@@ -5,20 +5,20 @@ import { initial, job, transition, transitionHistorical, type Action } from "./g
 // The envelope, not the historical key suffix, defines the actual schema.
 export const key = "night-shift.campaign.v1";
 type Journal = { experience?:"operations-v1"; id: string; events: Action[]; legacyWorkThrough?: number };
-export type Campaign = Journal & ({version:2;economyVersion?:1}|{version:3;economyVersion:2});
+export type Campaign = Journal & ({version:2;economyVersion?:1;rulesVersion?:never}|{version:3;economyVersion:2;rulesVersion?:never}|{version:4;economyVersion:3;rulesVersion:2});
 type LegacyCampaign = { version: 1; id: string; events: Action[] };
 export function newCampaign(economyVersion:EconomyVersion=2): Campaign {
   policyFor(economyVersion);
   const common:Journal={experience:"operations-v1",id:crypto.randomUUID(),events:[],legacyWorkThrough:0};
-  return economyVersion===2?{...common,version:3,economyVersion:2}:{...common,version:2};
+  return economyVersion===3?{...common,version:4,economyVersion:3,rulesVersion:2}:economyVersion===2?{...common,version:3,economyVersion:2}:{...common,version:2};
 }
 export function migrate(value: unknown): Campaign {
   const c = value as Campaign | LegacyCampaign;
-  if (!c || (c.version !== 1 && c.version !== 2 && c.version !== 3) ||
+  if (!c || (c.version !== 1 && c.version !== 2 && c.version !== 3 && c.version !== 4) ||
       typeof c.id !== "string" || !c.id || !Array.isArray(c.events))
     throw Error("Unsupported save");
   policyForEnvelope(c);
-  if(c.version===3){
+  if(c.version===3||c.version===4){
     if(c.experience!=="operations-v1" || c.legacyWorkThrough!==0)throw Error("Invalid revised campaign envelope");
     return c;
   }

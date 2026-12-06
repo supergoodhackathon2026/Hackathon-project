@@ -39,25 +39,30 @@ function operation(v:unknown):boolean{
  }
 }
 function validAction(v:unknown):v is Action{
+ // Historical OperationsDesk included full operation scope on hints and submissions.
+ // Accept only that exact historical shape; semantic replay still validates the journal.
+ if(object(v)&&(v.type==="submit"||v.type==="hint")&&(Object.hasOwn(v,"moduleId")||Object.hasOwn(v,"schemaVersion")))return fields(v,{type:eq(v.type),jobId:str,revision:int,attempt:int,moduleId:eq("operations"),schemaVersion:eq(1),...(v.type==="hint"?{index:int}:{})});
+ if(object(v)&&(v.type==="assignAssistantTask"||v.type==="completeAssistantTask"))return fields(v,{type:eq(v.type),jobId:str,attempt:int,employeeId:str,taskId:str},{revision:int,step:int})&&(Object.hasOwn(v,"revision")!==Object.hasOwn(v,"step"));
  return tagged(v,{
  operate:{attempt:int,revision:int,moduleId:eq("operations"),schemaVersion:eq(1),payload:operation},
  work:{from:int,to:int},acceptContract:{jobId:str,offerId:str,quotedMaxReward:int},declineContract:{jobId:str,offerId:str},
  buyCosmetic:{cosmeticId:str},equipCosmetic:{cosmeticId:str},placePlaque:{plaqueId:str,x:num,y:num},removePlaque:{plaqueId:str},
- hire:{employeeId:str},start:{},retry:{},answer:{id:str,value:str},pin:{id:str,pinned:bool},hint:{index:int},submit:{attempt:int},
+ hire:{employeeId:str},start:{},retry:{},startRecovery:{},answer:{id:str,value:str},pin:{id:str,pinned:bool},hint:{index:int},submit:{attempt:int},
  simulation:{attempt:int,step:int,action:patch}
  },{jobId:str,experience:eq("operations-v1"),revision:int});
 }
-export type ValidatedSave={campaign:Campaign;state:State;sourceVersion:1|2|3};
+export type ValidatedSave={campaign:Campaign;state:State;sourceVersion:1|2|3|4};
 function validate(value:unknown):ValidatedSave{
- if(!object(value)||![1,2,3].includes(value.version as number))throw Error("Unsupported campaign save version.");
- const version=value.version as 1|2|3;
+ if(!object(value)||![1,2,3,4].includes(value.version as number))throw Error("Unsupported campaign save version.");
+ const version=value.version as 1|2|3|4;
  const required={version:eq(version),id:str,events:(v:unknown)=>Array.isArray(v)&&v.length<=MAX_SAVE_EVENTS};
- const optional:Record<string,Check>=version===1?{}:{experience:eq("operations-v1"),legacyWorkThrough:int,economyVersion:eq(version===3?2:1)};
+ const optional:Record<string,Check>=version===1?{}:version===4?{experience:eq("operations-v1"),legacyWorkThrough:eq(0),economyVersion:eq(3),rulesVersion:eq(2)}:{experience:eq("operations-v1"),legacyWorkThrough:int,economyVersion:eq(version===3?2:1)};
  if(!fields(value,required,optional))throw Error("Invalid campaign fields or too many events (limit "+MAX_SAVE_EVENTS+").");
  const events=value.events as unknown[];
  for(let i=0;i<events.length;i++){
   if(!validAction(events[i])||(version===1&&Object.hasOwn(events[i] as object,"jobId")))throw Error("Malformed campaign event "+(i+1)+".");
  }
+ if(version===4&&(value.economyVersion!==3||value.rulesVersion!==2||value.experience!=="operations-v1"||value.legacyWorkThrough!==0))throw Error("Puzzle campaign requires rules version 2 and economy version 3.");
  if(version===3&&value.economyVersion!==2)throw Error("Revised campaign requires economy version 2.");
  try{const campaign=migrate(value);const state=restore(campaign);return {campaign,state,sourceVersion:version};}
  catch{throw Error("Campaign history contains an invalid or unsupported action. No progress was replaced.");}

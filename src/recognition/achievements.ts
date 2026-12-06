@@ -1,14 +1,15 @@
 import type { State } from "../game";
-import { careerRank, jobs, careers } from "../jobs";
+import { careerRank, jobs,puzzleJobs, careers } from "../jobs";
 import { COSMETIC_CATALOGUE } from "../office";
+import {requirements} from "../puzzle/rules";
 import { employees } from "../assistants";
 
 export type Achievement = Readonly<{id:string;name:string;description:string;group:"Practice"|"Career"|"Specialization"|"Workspace";art:"report"|"independent"|"precision"|"rank"|"network"|"incident"|"patch"|"campus"|"admin"|"hire"|"office"|"complete";current:number;target:number;unlocked:boolean}>;
-type Evidence = Pick<State,"completed"|"reports"|"ledger"|"career"|"assistants"|"office">;
+type Evidence = Pick<State,"completed"|"reports"|"ledger"|"career"|"assistants"|"office"|"puzzle">;
 /** Recognition is a read-only projection of a validated restored campaign.
  * No achievement IDs, unlock timestamps, rewards, or notification events are saved. */
 export function deriveAchievements(state:Evidence): readonly Achievement[] {
- const completed=jobs.filter(j=>state.completed.includes(j.id));
+ const completed=(state.puzzle?puzzleJobs:jobs).filter(j=>state.completed.includes(j.id));
  const accepted=completed.filter(j=>state.reports[j.id] && state.reports[j.id].tier!=="Failed");
  const paid=accepted.filter(j=>state.reports[j.id].delta>0 && state.ledger.some(t=>t.id.startsWith(j.id+"/attempt/")&&t.amount>0));
  // The existing ledger retains purchased hints for the whole job, across retries.
@@ -18,8 +19,8 @@ export function deriveAchievements(state:Evidence): readonly Achievement[] {
  const hires=employees.some(e=>state.assistants.some(a=>a.id===e.id)&&state.ledger.some(t=>t.id==="assistant/hire/"+e.id&&t.amount<0));
  const upgrade=COSMETIC_CATALOGUE.some(c=>state.office.ownedCosmeticIds.includes(c.id)&&state.ledger.some(t=>t.id==="cosmetic/"+c.id&&t.amount<0));
  const bool=(b:boolean)=>Number(b);
- const has=(id:string)=>bool(completed.some(j=>j.id===id));
- const levelCount=(career:State["career"])=>completed.filter(j=>j.career===career).length;
+ const has=(id:string)=>bool(completed.some(j=>j.id===id)||!!state.puzzle&&Object.values(state.puzzle.recoveries).some(r=>r?.jobId===id&&r.result.tier!=="Failed"));
+ const levelCount=(career:State["career"])=>state.puzzle?requirements.filter(g=>g.career===career&&state.puzzle?.credits[g.id]).length:completed.filter(j=>j.career===career).length;
  const juniorTarget=careers[0].completedRequired,seniorTarget=careers[1].completedRequired;
  const item=(id:Achievement["id"],name:string,description:string,group:Achievement["group"],art:Achievement["art"],current:number,target=1):Achievement=>({id,name,description,group,art,current:Math.min(target,Math.max(0,current)),target,unlocked:current>=target});
  return [
@@ -35,7 +36,7 @@ export function deriveAchievements(state:Evidence): readonly Achievement[] {
   item("security-administrator","Security Administrator","Complete Rogue automation incident.","Specialization","admin",has("ai-073")),
   item("first-hire","First Hire","Hire your first assistant through the existing staff system.","Workspace","hire",bool(hires)),
   item("office-upgrade","Office Upgrade","Purchase one office cosmetic through the existing catalogue.","Workspace","office",bool(upgrade)),
-  item("career-complete","Career Complete","Complete all seven campaign assignments.","Career","complete",completed.length,jobs.length),
+  item("career-complete","Career Complete",state.puzzle?"Earn all seven advancement credits.":"Complete all seven campaign assignments.","Career","complete",state.puzzle?Object.keys(state.puzzle.credits).length:completed.length,jobs.length),
  ];
 }
 export type RecognitionCursor=Readonly<{campaignId:string|null;seen:readonly string[]}>;

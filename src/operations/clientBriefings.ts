@@ -1,6 +1,8 @@
+import {sideJobs} from "./side-jobs";
 // Presentation-only ticket copy. Keep distinct from evaluator predicates and hint answers.
 export type ClientBriefing = { briefing: string; requirements: readonly string[]; constraints: readonly string[]; objectives: readonly string[] };
 export const clientBriefings: Record<string, ClientBriefing> = {
+  ...Object.fromEntries(sideJobs.map(job=>[job.id,job.ticket])),
   "nd-014": {
     briefing: "Northline Dispatch reports an unrecognized after-hours sign-in to a route planning account.",
     requirements: ["Contain the unauthorized access and return the account to secure operation."],
@@ -47,6 +49,8 @@ export const applicationDescriptions: Record<string,string> = {
   "Response console": "Manage containment, service controls and incident chronology.",
   "Process manager": "Inspect running processes and service dependencies.",
   "Policy console": "Review permissions, approval policy and queued activity.",
+  "Configuration console": "Inspect and adjust the simulated service configuration.",
+  "Documentation": "Review general concepts and troubleshooting procedures.",
   "Client records": "Read the original client evidence and event records.",
   "Verify & file": "Run free checks. Filing incomplete work may incur a penalty.",
   "Supervisor hints": "Review purchased guidance or buy the next hint."

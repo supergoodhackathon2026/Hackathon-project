@@ -43,13 +43,13 @@ function assign(state: State, worker: Assistant, at: number, rankCap: number): A
 }
 
 export function assignIdle(state: State, rankCap = Infinity): State {
-  if (state.balance <= 0 || !state.assistants.some(worker => !worker.task)) return state;
+  if (state.rulesVersion===2 || state.balance <= 0 || !state.assistants.some(worker => !worker.task)) return state;
   return { ...state, assistants: state.assistants.map(worker =>
     worker.task ? worker : assign(state, worker, state.workTime, rankCap)) };
 }
 
 export function advance(state: State, action: WorkTime, rankCap = Infinity): State {
-  if (state.balance <= 0 || action.from !== state.workTime || !Number.isSafeInteger(action.to) ||
+  if (state.rulesVersion===2 || state.balance <= 0 || action.from !== state.workTime || !Number.isSafeInteger(action.to) ||
       action.to <= action.from || action.to - action.from > maxClockStep ||
       !state.assistants.some(worker => worker.task)) return state;
   let next = state;
