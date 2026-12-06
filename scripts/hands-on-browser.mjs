@@ -232,7 +232,9 @@ try{
        // Each reorder can commit several operations and temporarily remove/reappend rows.
        // Wait for the actual current row and an unlocked controller, not a transient DOM order.
        await waitOrder(rows);
-       const row=page.locator(chronology).filter({has:page.getByRole("button",{name:"Move "+ids[target]+" earlier",exact:true,includeHidden:true})});
+       const panel=page.getByRole("region",{name:"Incident timeline",exact:true});
+       const row=panel.locator('.ir-chronology > li[data-record-id="'+ids[target]+'"]');
+       await visible(panel);
        await row.scrollIntoViewIfNeeded();
        const move=row.getByRole("button",{name:"Move "+ids[target]+" earlier",exact:true});
        await visible(move);assert.equal(await move.isEnabled(),true);
@@ -246,6 +248,13 @@ try{
    const actions=(await saved()).events.slice(before).filter(e=>e.type==="operate");
    assert.ok(actions.length>=2&&actions.every(e=>e.payload.tool==="timeline"));
    for(let i=1;i<actions.length;i++)assert.equal(actions[i].revision,actions[i-1].revision+1);
+   await verify();await assertStatus("Chronology matches the linked incident","verified");
+   // Verify invalidation using actual keyboard reordering, then restore the verified chronology.
+   await app("Response console");
+   const last=page.getByRole("region",{name:"Incident timeline",exact:true}).getByRole("button",{name:"Move "+ids.at(-1)+" earlier",exact:true});
+   await last.scrollIntoViewIfNeeded();await last.focus();assert.equal(await last.evaluate(el=>document.activeElement===el),true);await page.keyboard.press("Enter");
+   const wrong=[...ids];[wrong[wrong.length-2],wrong[wrong.length-1]]=[wrong.at(-1),wrong.at(-2)];await waitOrder(wrong);await assertStatus("Chronology matches the linked incident","invalidated");
+   const repair=page.getByRole("region",{name:"Incident timeline",exact:true}).getByRole("button",{name:"Move "+ids.at(-1)+" later",exact:true});await repair.scrollIntoViewIfNeeded();await repair.focus();assert.equal(await repair.evaluate(el=>document.activeElement===el),true);await page.keyboard.press("Enter");await waitOrder(ids);
    await verify();await assertStatus("Chronology matches the linked incident","verified");
    await page.reload();await click("Continue Game");await assertStatus("Chronology matches the linked incident","verified");await app("Response console");await waitOrder(ids);assert.deepEqual(await order(),ids);
    console.log("PASS "+f+" reversed chronology, sequential accepted revisions, verification and reload");
@@ -279,4 +288,4 @@ try{
  await app("Supervisor hints");await visible(page.getByText(/^Hint 1 ·/));await visible(btn("Buy hint · $40"));await app("Verify & file");await visible(page.getByText("Filing now deducts $120.",{exact:false}));assert.deepEqual(progress(await saved()),progress(historical));
  console.log("PASS active historical operations-v1 save, original hint prices and verified failure preview");assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
  console.log("PASS bankruptcy, terminal reload and restart; no external runtime requests or page errors");
-}catch(error){console.error((await page?.locator("body").innerText())?.slice(-3400));throw error;}finally{await browser?.close();server.kill();}
+}catch(error){console.error((await page?.locator("body").innerText())?.slice(-3400));if(page){console.error("TIMELINE GEOMETRY",JSON.stringify(await page.locator(".ir-timeline,.ir-chronology,.ir-chronology > li").evaluateAll(els=>els.map(el=>({tag:el.tagName,id:el.getAttribute("data-record-id"),rect:el.getBoundingClientRect().toJSON(),display:getComputedStyle(el).display,visibility:getComputedStyle(el).visibility,container:getComputedStyle(el).containerType}))).catch(()=>[])));await page.screenshot({path:dir+"/failure.png",fullPage:true}).catch(()=>{});}throw error;}finally{await browser?.close();server.kill();}
