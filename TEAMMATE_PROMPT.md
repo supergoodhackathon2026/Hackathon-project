@@ -1,8 +1,10 @@
 # Help Desk — teammate manual testing guide
 
+> **Independent verification candidate:** `integration/help-desk-final-testing` is intended for the separate Work verification session, not a fully verified release. Pin the exact commit and tree from the RD9 handoff; do not merge or deploy. The previous verified #136 branch remains immutable. Hosted minutes are exhausted; execute local checks in [FINAL-POLISH-VERIFICATION.md](FINAL-POLISH-VERIFICATION.md).
+
 Repository: https://github.com/supergoodhackathon2026/Hackathon-project
 
-Testing only. The owner will provide the cumulative review PR with the exact accepted commit SHA and tree. Use `integration/help-desk-total-testing` only when it exists and the PR identifies it as the frozen manual candidate. Do not modify or merge any branch, schedule tasks, or edit, move, rename or delete Description.md.
+Testing only. The owner will provide the cumulative review PR with the exact accepted commit SHA and tree. Use `integration/help-desk-final-testing` only when it exists and the PR identifies it as the frozen manual candidate. Do not modify or merge any branch, schedule tasks, or edit, move, rename or delete Description.md.
 
 ## Setup and pinning (Windows PowerShell)
 
@@ -11,7 +13,7 @@ Install Git and Node.js 22 LTS, at least 22.12 in the 22 series. Verify private 
 First installation:
 
 ```powershell
-git clone --branch integration/help-desk-total-testing --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
+git clone --branch integration/help-desk-final-testing --single-branch https://github.com/supergoodhackathon2026/Hackathon-project.git
 Set-Location Hackathon-project
 git rev-parse HEAD
 node --version
@@ -26,7 +28,7 @@ Existing installation: stop the server (Ctrl+C). Back up valuable saves through 
 
 ```powershell
 git status
-git fetch origin integration/help-desk-total-testing
+git fetch origin integration/help-desk-final-testing
 git switch --detach FETCH_HEAD
 git rev-parse HEAD
 npm.cmd ci

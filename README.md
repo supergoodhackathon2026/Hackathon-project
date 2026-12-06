@@ -1,10 +1,12 @@
 # Help Desk
 
+> **Independent verification candidate:** `integration/help-desk-final-testing` is intended for the separate Work verification session, not a fully verified release. Pin the exact commit and tree from the RD9 handoff; do not merge or deploy. The previous verified #136 branch remains immutable. Hosted minutes are exhausted; execute local checks in [FINAL-POLISH-VERIFICATION.md](FINAL-POLISH-VERIFICATION.md).
+
 Local-first fictional IT and cybersecurity career puzzle game built with React, TypeScript and Vite. Thirteen assignments in seven advancement groups; progress from Intern to Junior to Senior Analyst. All systems, clients and evidence are fictional. No external APIs, runtime AI or actual cybersecurity operations.
 
 ## Manual testing candidate
 
-The previous frozen `integration/puzzle-total-testing` branch remains unchanged. Help Desk refinement is under verification on `integration/help-desk-refinement`; no replacement frozen handoff is authorized yet. Use `integration/help-desk-total-testing` only after a cumulative review PR records its exact SHA, tree, successful checks and handoff recommendation. Do not follow the moving development branch. The testing candidate is not a public release. Main and previous frozen testing branches are unchanged.
+The previous frozen `integration/puzzle-total-testing` branch remains unchanged. Help Desk refinement is under verification on `integration/help-desk-refinement`; no replacement frozen handoff is authorized yet. Use `integration/help-desk-final-testing` only at its pinned Work-verification SHA; all combined checks must be independently completed before acceptance. Do not follow the moving development branch. The testing candidate is not a public release. Main and previous frozen testing branches are unchanged.
 
 - [Teammate setup, exact commit pinning, spoiler-free checklist and bug report](TEAMMATE_PROMPT.md)
 - [Player guide and local startup](PLAY.md)
@@ -29,7 +31,7 @@ Ordinary **New Game** creates v5 / rulesVersion 2 / economyVersion 4 / scenarioV
 
 Read Client records directly under Desktop and use Documentation at the top. Relevant stars indicate general reading, not answers. Knowledge unlocks with rank. Investigate, interpret evidence, apply a targeted change, verify security and required services, then file. The career map displays seven advancement groups, equivalent alternatives, paid reports and eligible recovery. One paid attempt per assignment; failed paid jobs cannot be retried for payment. Recovery becomes available only when all alternatives in an uncredited group fail (corporate breach has no side alternative); repeatable unpaid recovery awards advancement once, never additional money. Completed-job replay is disabled in normal v4/v5; historical practice remains separate.
 
-The game uses one validated local journal and ledger. Harmful accepted changes incur fees; correction does not refund them. Harmless investigation and verification are free. Hired assistants perform real scoped deterministic supporting tasks with no passive income in v4/v5. Choose a hired assistant, select an eligible task, assign it and explicitly complete it. Developer Mode is a separate opt-in sandbox with all thirteen jobs, free purchases, hypothetical penalties and no normal campaign writes. Dedicated career history, reports, achievements, office and victory/bankruptcy retain original local presentation. Inbox is locally authored; session read status resets. No cloud save or anti-cheat claim.
+The game uses one validated local journal and ledger. Harmful accepted changes incur fees; correction does not refund them. Harmless investigation and verification are free. Hired assistants perform real scoped deterministic supporting tasks with no passive income in v4/v5. Choose a hired assistant, select an eligible task, assign and perform it; v4 historical reservations retain explicit completion. Developer Mode is a separate opt-in sandbox with all thirteen jobs, free purchases, hypothetical penalties and no normal campaign writes. Dedicated career history, reports, achievements, office and victory/bankruptcy retain original local presentation. Inbox is locally authored; session read status resets. No cloud save or anti-cheat claim.
 
 ## Save and preferences
 
