@@ -192,7 +192,7 @@
 
 /* Match tabletop front corners to fascia. The old negative horizontal inset
    extended the top trapezoid beyond the body at both corners. */
-.office-scene .office-desk::before{inset:-20px 0 40%;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+.office-scene .office-desk::before{inset:-20px 0 60%;clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
 .office-scene .office-desk::after{inset:40% 0 0;border-radius:0 0 2px 2px}
 .office-scene .office-plaque{display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:2px;padding:2px 3px;box-sizing:border-box;border:2px solid #b49b6e;box-shadow:inset 0 0 0 1px #e4c98b55,1px 4px 5px #12191b80}
 .office-scene .office-plaque .office-medallion{display:none}
