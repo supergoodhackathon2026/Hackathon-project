@@ -14,7 +14,7 @@ try{
  const failures=[];
  for(const id of ids){
   const page=await browser.newPage({viewport:{width:1366,height:900}});page.setDefaultTimeout(7000);
-  const errors=[];page.on("pageerror",e=>errors.push(e.message));
+  const errors=[],external=[];page.on("pageerror",e=>errors.push(e.message));page.on("request",request=>{if(!request.url().startsWith(origin+"/")&&!request.url().startsWith("data:"))external.push(request.url());});
   const button=name=>page.getByRole("button",{name,exact:true});
   const click=async name=>button(name).click();
   const app=async name=>page.getByRole("navigation",{name:"Applications"}).getByRole("button",{name,exact:true}).click();
@@ -30,9 +30,9 @@ try{
   const verify=async()=>{await app("Verify & file");await click("Verify configuration");};
   try{
   await page.goto(origin+"/src/operations/side-jobs/verification/index.html?job="+id);
-  await page.getByRole("heading",{level:1}).waitFor();assert.ok(await score()<100);
-  await app("Documentation");await page.getByRole("heading",{name:"Relevant documentation"}).waitFor();
-  await app("Client records");const task=page.getByRole("heading",{name:"Assistant task fixture"}).locator("..").getByRole("button").first();await task.click();assert.equal(await harms(),0);
+  await page.getByRole("heading",{level:1}).waitFor();const initialScore=await score();assert.ok(initialScore<100);await capture("initial-ticket");
+  await app("Documentation");await page.getByRole("heading",{name:"Relevant documentation"}).waitFor();await page.locator(".side-tool details summary").first().click();await capture("documentation");
+  await app("Client records");const task=page.getByRole("heading",{name:"Assistant task fixture"}).locator("..").getByRole("button").first();const assistantRevision=Number(await page.getByLabel("Fixture revision").innerText());await task.click();assert.equal(Number(await page.getByLabel("Fixture revision").innerText()),assistantRevision+1);assert.equal(await harms(),0);
   if(id==="side-account-recovery"){
    await record("OR2");await app("Identity desk");await click("Inspect event OA1");await click("Inspect linked account");await click("Enable account");await click("Recovery");await change("Recovery channel","verified");await click("Sessions");await page.locator('[data-session-id="clerk-terminal"]').getByRole("button",{name:/Restore/}).click();
   }else if(id==="side-basic-connectivity"){
@@ -63,9 +63,10 @@ try{
   else if(id==="side-service-configuration")await process("Audit collector","Restore");
   else if(id==="side-network-outage")await configure("Diagnostics → scheduling","Allow");
   else await process("Credential broker","Restore");
-  assert.equal(await harms(),before+1);await verify();assert.equal(await score(),100);await click("Review verified report");await page.getByText("All filed checks passed.",{exact:true}).waitFor();await capture("success-report");
+  assert.equal(await harms(),before+1);await verify();assert.equal(await score(),100);await click("Review verified report");await page.getByText("All filed checks passed.",{exact:true}).waitFor();await page.getByText(/^Recovered before filing:/).first().waitFor();await capture("success-report");
   const revision=await page.getByLabel("Fixture revision").innerText();await page.reload();await app("Verify & file");assert.equal(await score(),100);assert.equal(await page.getByLabel("Fixture revision").innerText(),revision);assert.equal(await harms(),before+1);
-  await click("Review verified report");await page.setViewportSize({width:390,height:844});await capture("mobile-report");assert.deepEqual(errors,[]);
+  await click("Review verified report");await page.setViewportSize({width:390,height:844});await capture("mobile-report");assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),"Mobile report overflow");
+  await page.goto(origin+"/src/operations/side-jobs/verification/index.html?job="+id+"&attempt=99");await page.getByRole("heading",{level:1}).waitFor();assert.equal(await score(),initialScore);assert.equal(await page.getByLabel("Fixture revision").innerText(),"0");assert.equal(await page.getByLabel("Fixture attempt").innerText(),"99");assert.equal(await harms(),0);await app("Verify & file");assert.ok(await button("Verify configuration").isEnabled());assert.ok(await button("Review verified report").isDisabled());assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
   console.log("PASS "+id+" actual tools, assistant action, remediation, harm, recovery, report, reload");
   }catch(e){failures.push(id+": "+String(e));console.error("FAIL "+id,e);await capture("failure").catch(()=>{});console.error((await page.locator("body").innerText().catch(()=>"")).slice(0,4000));}finally{await page.close();}
  }
