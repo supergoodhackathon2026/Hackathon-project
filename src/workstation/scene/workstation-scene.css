@@ -321,3 +321,6 @@
 .ws-scene{--hd-wall-visible-fraction:.85;--hd-wall-camera-top:calc((var(--hd-desk-contact) - var(--hd-wide-desk-fraction)*100%*var(--hd-seated-zoom))/var(--hd-wall-visible-fraction));--hd-wall-camera-height:calc(var(--hd-wide-wall-fraction)*100%*var(--hd-seated-zoom)/var(--hd-wall-visible-fraction))}
 .ws-scene .ws-wall-placements{left:calc((1 - var(--hd-seated-zoom))*50%);right:auto;top:var(--hd-wall-camera-top);bottom:auto;width:calc(var(--hd-seated-zoom)*100%);height:var(--hd-wall-camera-height)}
 .ws-scene .ws-shelf{top:calc(var(--hd-wall-camera-top) + var(--hd-wall-camera-height)*(1 - .07));bottom:auto}
+
+/* The room is a clipped camera, never a scroll container. Only .ws-screen scrolls. */
+.ws-scene{overflow:clip;}

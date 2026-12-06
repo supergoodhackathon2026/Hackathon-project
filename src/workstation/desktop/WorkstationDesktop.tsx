@@ -72,7 +72,17 @@ export function WorkstationDesktop({
   const workspace=useRef<HTMLElement>(null);
   const objectivePanel=useRef<HTMLElement>(null);
   const fromLauncher=useRef(false);
-  function reveal(target:HTMLElement|null){if(!target)return;target.focus({preventScroll:true});target.scrollIntoView({block:"start",inline:"nearest"});}
+  function reveal(target:HTMLElement|null){
+    if(!target)return;
+    target.focus({preventScroll:true});
+    // Scroll only the interactive screen; the surrounding room is a fixed camera,
+    // not another scroll container. scrollIntoView can move every ancestor.
+    const screen=target.closest<HTMLElement>(".ws-screen");
+    if(screen){
+      const top=screen.scrollTop+target.getBoundingClientRect().top-screen.getBoundingClientRect().top-screen.clientTop;
+      screen.scrollTo({top,behavior:"instant"});
+    }else target.scrollIntoView({block:"nearest",inline:"nearest"});
+  }
   useEffect(()=>{if(workspace.current){workspace.current.scrollTop=0;workspace.current.scrollLeft=0;if(fromLauncher.current&&activeApplicationId!==null)reveal(workspace.current);}fromLauncher.current=false;},[activeApplicationId]);
   const active = availableApplication(applications, activeApplicationId);
   const achieved = job?.objectives.filter(objective => objective.verificationStatus ? objective.verificationStatus === 'verified' : objective.achieved).length ?? 0;
