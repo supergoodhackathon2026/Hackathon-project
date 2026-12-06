@@ -1,3 +1,4 @@
+import {canStartPaid,type PuzzleProgress} from "../puzzle/rules";
 import { careerRank, jobs, type Career, type JobDefinition } from "../jobs";
 
 // Use only shared campaign fields; never hold another wallet or job completion list.
@@ -5,7 +6,7 @@ export type ContractJob = Pick<JobDefinition, "id" | "title" | "company" | "brie
 export type ContractContext = {
   career: Career; reputation: number; balance: number; completed: readonly string[];
   status: "available" | "active" | "result"; result: { tier: string } | null;
-  activeJobId: string | null; attempt: number;
+  activeJobId: string | null; attempt: number; puzzle?:PuzzleProgress;
 };
 export type Company = {
   id: string; name: string; description: string; minimumCareer: Career;
@@ -56,6 +57,7 @@ export function validateCompanies(config: readonly Company[]): readonly Company[
 validateCompanies(companies);
 
 export function canSelectJob(context: ContractContext, jobId: string, catalog: readonly ContractJob[] = jobs): boolean {
+  if(context.puzzle){const job=catalog.find(j=>j.id===jobId);return !!job&&validRep(context.reputation)&&validAmount(job.maxReward)&&Number.isSafeInteger(context.attempt)&&context.attempt>=0&&canStartPaid({...context,puzzle:context.puzzle},jobId);}
   if (!validRep(context.reputation) || !Number.isSafeInteger(context.balance) || context.balance <= 0 ||
     !Number.isSafeInteger(context.attempt) || context.attempt < 0 || rank(context.career) < 0 ||
     context.status === "active" || (context.status === "result" && (!context.result || context.result.tier === "Failed")) ||
