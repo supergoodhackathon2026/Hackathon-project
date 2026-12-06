@@ -66,7 +66,7 @@ export function campaignStatistics(state:State,journal?:Campaign|null) {
     spending:-sum(ledger.filter(t=>t.amount<0)),
     cosmeticPurchases:ledger.filter(t=>t.id.startsWith('cosmetic/')).length,
     balance:state.balance,career:state.career,careerProgress:promotionProgress(state),
-    activeCampaignTime:null as number|null,assistantWorkTime:state.workTime,
+    activeCampaignTime:state.mode==="developer"||journal?.activeTimeMs===undefined?null:Math.floor(journal.activeTimeMs/1000),assistantWorkTime:state.workTime,
     history,replayAvailable,promotions,
   };
 }

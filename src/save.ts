@@ -6,15 +6,17 @@ import { initial, job, transition, transitionHistorical, type Action } from "./g
 export const key = "night-shift.campaign.v1";
 export const developerKey = "night-shift.developer.v1";
 export const storageKey=(mode:CampaignMode)=>mode==="developer"?developerKey:key;
-type Journal = { experience?:"operations-v1"; id: string; events: Action[]; legacyWorkThrough?: number };
+type Journal = { experience?:"operations-v1"; id: string; events: Action[]; legacyWorkThrough?: number; activeTimeMs?:number };
 export type Campaign = Journal & ({version:2;economyVersion?:1;rulesVersion?:never}|{version:3;economyVersion:2;rulesVersion?:never}|{version:4;economyVersion:3;rulesVersion:2}|{version:5;economyVersion:4;rulesVersion:2;scenarioVersion:1;mode:CampaignMode});
 export const campaignMode=(c:Campaign):CampaignMode=>c.version===5?c.mode:"campaign";
+export const validActiveTime=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
+export function sameProgress(a:Campaign|null,b:Campaign|null){if(!a||!b)return a===b;const {activeTimeMs:_a,...x}=a,{activeTimeMs:_b,...y}=b;return JSON.stringify(x)===JSON.stringify(y);}
 type LegacyCampaign = { version: 1; id: string; events: Action[] };
 export function newCampaign(economyVersion:EconomyVersion=2,mode:CampaignMode="campaign"): Campaign {
   policyFor(economyVersion);
   if(mode==="developer"&&economyVersion!==4)throw Error("Developer mode requires economy v4");
   const common:Journal={experience:"operations-v1",id:crypto.randomUUID(),events:[],legacyWorkThrough:0};
-  return economyVersion===4?{...common,version:5,economyVersion:4,rulesVersion:2,scenarioVersion:1,mode}:economyVersion===3?{...common,version:4,economyVersion:3,rulesVersion:2}:economyVersion===2?{...common,version:3,economyVersion:2}:{...common,version:2};
+  return economyVersion===4?{...common,version:5,economyVersion:4,rulesVersion:2,scenarioVersion:1,mode,...(mode==="campaign"?{activeTimeMs:0}:{})}:economyVersion===3?{...common,version:4,economyVersion:3,rulesVersion:2}:economyVersion===2?{...common,version:3,economyVersion:2}:{...common,version:2};
 }
 export function migrate(value: unknown): Campaign {
   const c = value as Campaign | LegacyCampaign;
@@ -22,6 +24,7 @@ export function migrate(value: unknown): Campaign {
       typeof c.id !== "string" || !c.id || !Array.isArray(c.events))
     throw Error("Unsupported save");
   policyForEnvelope(c);
+  if("activeTimeMs" in c&&(!validActiveTime(c.activeTimeMs)||c.version===1||(c.version===5&&c.mode==="developer")))throw Error("Invalid active campaign time");
   if(c.version===3||c.version===4||c.version===5){
     if(c.experience!=="operations-v1" || c.legacyWorkThrough!==0)throw Error("Invalid revised campaign envelope");
     return c;

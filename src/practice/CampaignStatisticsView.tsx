@@ -20,7 +20,7 @@ export function CampaignStatisticsView({statistics:s,eligibleIds,onPractice,onRe
     ['Job income',money(s.jobIncome)],['Assistant income',money(s.assistantIncome)],
     ['Total spending and penalties',money(s.spending)],['Job penalties (included above)',money(s.jobPenalties)],
     ['Cosmetic purchases',number(s.cosmeticPurchases)],['Current balance',money(s.balance)],
-    ['Active campaign time','Unavailable'],['Recorded assistant work time',s.assistantWorkTime+' seconds'],
+    ['Recorded active campaign time',s.activeCampaignTime===null?'Not recorded':Math.floor(s.activeCampaignTime/60)+'m '+s.activeCampaignTime%60+'s (since tracking began)'],['Recorded assistant work time',s.assistantWorkTime+' seconds'],
   ];
   return <section className="ns-practice-panel" aria-label="Campaign statistics">
     <h2>Campaign statistics</h2><p>Player submissions and financial activity recorded in this campaign. Practice activity is excluded.</p>

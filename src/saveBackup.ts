@@ -1,5 +1,5 @@
 import type {CampaignMode} from "./economy/policy";
-import {campaignMode,migrate,restore,type Campaign} from "./save";
+import {campaignMode,migrate,restore,validActiveTime,type Campaign} from "./save";
 import {type Action,type State} from "./game";
 export const MAX_SAVE_BYTES=2*1024*1024;
 export const MAX_SAVE_EVENTS=10000;
@@ -58,6 +58,7 @@ function validate(value:unknown):ValidatedSave{
  const version=value.version as 1|2|3|4|5;
  const required={version:eq(version),id:str,events:(v:unknown)=>Array.isArray(v)&&v.length<=MAX_SAVE_EVENTS};
  const optional:Record<string,Check>=version===1?{}:version===5?{experience:eq("operations-v1"),legacyWorkThrough:eq(0),economyVersion:eq(4),rulesVersion:eq(2),scenarioVersion:eq(1),mode:v=>v==="campaign"||v==="developer"}:version===4?{experience:eq("operations-v1"),legacyWorkThrough:eq(0),economyVersion:eq(3),rulesVersion:eq(2)}:{experience:eq("operations-v1"),legacyWorkThrough:int,economyVersion:eq(version===3?2:1)};
+ if(version!==1&&value.mode!=="developer")optional.activeTimeMs=validActiveTime;
  if(!fields(value,required,optional))throw Error("Invalid campaign fields or too many events (limit "+MAX_SAVE_EVENTS+").");
  const events=value.events as unknown[];
  for(let i=0;i<events.length;i++){

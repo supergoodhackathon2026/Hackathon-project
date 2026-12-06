@@ -1,12 +1,13 @@
 import type {CampaignMode} from "./economy/policy";
 import { useEffect, useRef, useState } from "react";
 import { type Action } from "./game";
-import { storageKey, newCampaign, readCampaign, restore, recordAction, type Campaign } from "./save";
+import { storageKey, newCampaign, readCampaign, restore, recordAction, sameProgress, type Campaign } from "./save";
 
 import {parseBackup,serializeBackup,type ValidatedSave} from "./saveBackup";
+import {startActiveClock} from "./activeClock";
 import { startWorkClock } from "./workClock";
 
-export function useCampaign(playing: boolean,mode:CampaignMode="campaign") {
+export function useCampaign(playing: boolean,mode:CampaignMode="campaign",active=false) {
   const key=storageKey(mode);
   const [loaded] = useState(()=>readCampaign(mode));
   const [campaign, setCampaign] = useState(loaded.campaign);
@@ -22,8 +23,8 @@ export function useCampaign(playing: boolean,mode:CampaignMode="campaign") {
   useEffect(() => {
     function sync(event: StorageEvent) {
       if (event.key !== key && event.key !== null) return;
-      generation.current++;
       const saved = readCampaign(mode);
+      if(!sameProgress(current.current,saved.campaign))generation.current++;
       volatile.current = false;
       show(saved.campaign);
       warn(saved.warning);
@@ -76,11 +77,15 @@ export function useCampaign(playing: boolean,mode:CampaignMode="campaign") {
     try{return {raw:localStorage.getItem(key),journal:JSON.stringify(current.current),generation:generation.current};}
     catch{throw Error("Local storage is unavailable. Import cannot safely replace progress.");}
   }
+  function matchingToken(a:ReturnType<typeof backupToken>,b:ReturnType<typeof backupToken>){
+    if(a.generation!==b.generation)return false;
+    try{return sameProgress(JSON.parse(a.journal),JSON.parse(b.journal))&&sameProgress(a.raw===null?null:JSON.parse(a.raw),b.raw===null?null:JSON.parse(b.raw));}catch{return false;}
+  }
   async function importSave(candidate:ValidatedSave,expected:ReturnType<typeof backupToken>){
     const next=parseBackup(serializeBackup(candidate.campaign),mode).campaign;
     function apply(){
       const now=backupToken();
-      if(now.raw!==expected.raw||now.journal!==expected.journal||now.generation!==expected.generation)throw Error("Campaign changed after preview. Select the file again before replacing progress.");
+      if(!matchingToken(now,expected))throw Error("Campaign changed after preview. Select the file again before replacing progress.");
       try{localStorage.setItem(key,JSON.stringify(next));}catch{throw Error("Could not save imported progress. Your current campaign was preserved.");}
       generation.current++;volatile.current=false;show(next);warn("");
     }
@@ -106,6 +111,22 @@ export function useCampaign(playing: boolean,mode:CampaignMode="campaign") {
     document.addEventListener("visibilitychange", visibility);
     return () => { stop?.(); document.removeEventListener("visibilitychange", visibility); };
   }, [running, campaign?.id]);
+  useEffect(()=>{
+    if(mode!=="campaign"||!active||!campaign||!state||state.balance<=0||!navigator.locks)return;
+    const id=campaign.id;let alive=true;
+    const stop=startActiveClock(key+"/active-time",delta=>{
+      void navigator.locks.request(key,()=>{
+        if(!alive)return;
+        const previous=volatile.current?current.current:readCampaign(mode).campaign;
+        if(!previous||previous.id!==id||restore(previous).balance<=0)return;
+        const total=(previous.activeTimeMs??0)+delta;
+        if(!Number.isSafeInteger(total))return;
+        const next={...previous,activeTimeMs:total};
+        try{localStorage.setItem(key,JSON.stringify(next));volatile.current=false;show(next);}catch{/* Timing is best effort; do not overwrite progress on failure. */}
+      });
+    });
+    return ()=>{alive=false;stop();};
+  },[mode,active,campaign?.id,state?.balance===0]);
   return {
     campaign,
     state,
