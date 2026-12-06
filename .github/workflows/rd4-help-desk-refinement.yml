@@ -1,0 +1,48 @@
+name: RD4 Help Desk evidence and variety
+on:
+  push:
+    branches: [development/help-desk-evidence-and-puzzle-variety]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm install --prefix "$RUNNER_TEMP/rd4-browser" --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - run: node "$RUNNER_TEMP/rd4-browser/node_modules/playwright/cli.js" install --with-deps chromium
+      - name: Checkout exact original baseline
+        uses: actions/checkout@v4
+        with:
+          ref: 92717e60a530bc8011c118197f97f61c7509777e
+          path: rd4-before
+      - run: npm ci
+        working-directory: rd4-before
+      - name: Actual original vault before
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd4-browser/node_modules/playwright/index.mjs" node scripts/rd4-vault-browser.mjs rd4-before before
+      - name: Actual refined vault after
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd4-browser/node_modules/playwright/index.mjs" node scripts/rd4-vault-browser.mjs . after
+      - name: All original six side scenarios
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd4-browser/node_modules/playwright/index.mjs" node src/operations/side-jobs/verification/browser.mjs
+      - name: Explicit disposable v2 preview only
+        run: |
+          node scripts/rd4-preview-v2.mjs
+          npx vitest run src/operations/side-jobs/side-jobs-v2-preview.test.ts
+          OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/rd4-browser/node_modules/playwright/index.mjs" node src/operations/side-jobs/verification/browser-v2-preview.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rd4-help-desk-before-after
+          path: |
+            rd4-vault-screenshots/
+            rd4-side-screenshots/
+            rd4-v2-preview-screenshots/
+          if-no-files-found: warn
