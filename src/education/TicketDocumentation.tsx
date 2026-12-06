@@ -23,7 +23,9 @@ export function ClientRecordPanel({jobId,title,record,children}:{jobId:string;ti
 }
 export function TicketDocumentation({application,onClientRecords,showLibrary=true,context="investigate",checks,jobId,feedback,scenarioVersion=1}:{application?:string|null;onClientRecords?:()=>void;showLibrary?:boolean;context?:TicketGuidanceProps["context"];checks?:TicketGuidanceProps["checks"];jobId?:string;scenarioVersion?:1|2;feedback?:TicketGuidanceProps["feedback"]}){
  const [library,setLibrary]=useReadingState("ticket-library-open",false);
- const [toolOpen,setToolOpen]=useReadingState("ticket-tool-open/"+(application??"desktop"),false);
+ const [toolSections,setToolSections]=useReadingState<Record<string,boolean>>("ticket-tool-sections",{});
+ const toolKey=application??"desktop",toolOpen=!!toolSections[toolKey];
+ const setToolOpen=(open:boolean)=>setToolSections(old=>old[toolKey]===open?old:{...old,[toolKey]:open});
  const {preferences}=useEducation();
  const opener=useRef<HTMLButtonElement>(null);
  const tools=application?toolMap[application]??[]:[];
