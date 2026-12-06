@@ -87,7 +87,19 @@ try {
   assert.equal(await map.getByRole("button",{name:"Inspect "+deviceName,exact:true}).getAttribute("aria-pressed"),"true");
   assert.equal(await map.locator(".ns-traffic-buttons button[aria-pressed=true]").innerText(),selected);
   assert.deepEqual(progress(await saved()),journal);
-  console.log("NETWORK CONTEXT "+id+" retained inventory, selected device and diagnostic route after two navigation transitions");
+  for(const [width,height] of [[1920,1080],[1366,768],[1280,720],[390,844]]){
+   await page.setViewportSize({width,height});
+   await map.getByRole("button",{name:"Inspector",exact:true}).focus();await page.keyboard.press("Enter");
+   assert.equal(await map.getByLabel("Network inspector").evaluate(el=>el===document.activeElement),true);
+   assert.ok(await map.evaluate(el=>el.scrollWidth<=el.clientWidth+1),id+" network layout overflow "+width);
+   await page.screenshot({path:dir+"/network-inspector-"+id+"-"+width+".png",animations:"disabled"});
+   await map.getByRole("button",{name:"Service paths",exact:true}).focus();await page.keyboard.press("Enter");
+   assert.equal(await map.getByLabel("Traffic path overlay").evaluate(el=>el===document.activeElement),true);
+   await page.screenshot({path:dir+"/network-probe-"+id+"-"+width+".png",animations:"disabled"});
+  }
+  await page.setViewportSize({width:1366,height:768});
+  assert.deepEqual(progress(await saved()),journal);
+  console.log("NETWORK CONTEXT "+id+" retained inventory, selected device and diagnostic route after two navigation transitions; keyboard jumps and four viewports");
  }
  async function incident(id){const campus=id==="university-061";if(campus){await networkContext(id,"Lab administration console")}const ids=campus?["U03","U06","U08"]:["I3","D2"];for(const evidence of ids)await record(evidence);await app("Response console");for(const evidence of ids)await click("Append "+evidence);const region=page.getByRole("region",{name:"Incident containment"});const endpoint=campus?"Lab administration console":"Remote export workstation";if(!campus)await region.locator(".ir-records button").filter({hasText:endpoint}).click();await change(endpoint,"Isolated");const session=campus?"Session C-77":"Session HV-29";await region.locator(".ir-records button").filter({hasText:session}).click();await change(session,"Revoked");if(campus){await change("Research share → external transfer","Deny");await change("Exam platform service","Running")}}
  async function solveSide(id){
@@ -108,7 +120,7 @@ try {
  }
  async function solveMain(id){
    if(id==="nd-014"){await app("Identity desk");await click("Accounts");await click("Reset credentials");await click("Recovery");await change("Recovery channel","backup");await click("Sessions");await click("Revoke · Tablet browser");await capture("identity");}
-   else if(id==="network-021"){await networkContext(id,"Guest access point");await app("Firewall console");await page.locator(".nwa-table button").first().click();await click("Inspect diagnostic route");const selected=page.locator(".nwa-probe[aria-pressed=true]");await selected.waitFor();await change("Guest access port","Guest VLAN");await change("Guest → inventory","Deny");assert.equal(await selected.count(),1);await app("Network map");await app("Firewall console");assert.equal(await selected.count(),1);await page.getByRole("region",{name:"Connectivity test result"}).or(page.getByRole("article",{name:"Connectivity test result"})).first().waitFor();console.log("NETWORK CONTEXT "+id+" retained firewall rule and recomputed diagnostic after accepted edits and navigation");}
+   else if(id==="network-021"){await networkContext(id,"Guest access point");await app("Firewall console");await page.locator(".nwa-table button").first().click();await click("Inspect diagnostic route");const selected=page.locator(".nwa-probe[aria-pressed=true]");await selected.waitFor();await change("Guest access port","Guest VLAN");await change("Guest → inventory","Deny");assert.equal(await selected.count(),1);await app("Network map");await app("Firewall console");assert.equal(await selected.count(),1);const diagnostic=page.locator(".nwa-result[aria-label=\"Connectivity test result\"]");await diagnostic.waitFor();assert.equal(await diagnostic.getAttribute("data-outcome"),"policy-denied");assert.match(await diagnostic.innerText(),/Blocked by policy/);assert.equal(await page.locator(".nwa-table tr[data-selected=true]").count(),1);await capture("retained-firewall-diagnostic");console.log("NETWORK CONTEXT "+id+" retained firewall rule and recomputed diagnostic after accepted edits and navigation");}
    else if(id==="personal-033"){await app("Identity desk");await click("Sessions");await click("Revoke · Tablet browser");await click("Recovery");await change("Recovery channel","backup");await app("Application grants");await change("Mailbox authentication","Passkey");await change("DocSort Demo","Revoked")}
    else if(id==="breach-047"||id==="university-061")await incident(id);
    else if(id==="patching-052"){await click("Inspect device");await click("Deploy 2.2");await click("Verify security");await click("Inventory server — Pending");await click("Inspect device");await click("Deploy 4.1");await click("Verify security");await click("Manager laptop — Pending");await click("Inspect device");await click("Verify security")}
