@@ -100,7 +100,7 @@ function OperationsDeskContent({state,act,readCurrent,activeApplicationId,onAppl
     {side&&app&&side.tools.includes(app)&&<SideJobTool session={session} applicationId={app} onAction={op=>void edit(op)} disabled={pending}/>}
     {!side&&<>
     {app==="Identity desk"&&s.identity&&<IdentityDesk config={identityConfig(id,version)} state={s.identity} feedback={s.message} onAction={action=>edit({tool:"Identity desk",action})}/>}
-    {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
+    {app==="Evidence vault"&&<EvidenceWorkstation records={records} state={s.evidence} disabled={pending} onAction={action=>void edit({tool:"Evidence vault",action})}/>}
     {app==="Network map"&&networkId&&map&&<NetworkTopologyView topology={map} state={s.network}
       traffic={probesFor(networkId,map,s.settings)}
       deviceStatus={statusFor(networkId,map,s.settings)}

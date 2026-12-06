@@ -1,6 +1,7 @@
 import {createContext,useContext,useRef,useState,useEffect,type ReactNode,type SetStateAction} from "react";
 type ReadingStore=Map<string,unknown>;
 const ReadingContext=createContext<ReadingStore|null>(null);
+export const useReadingStore=()=>useContext(ReadingContext);
 /** Keyed by authoritative campaign/attempt/scenario/mode identity. Never persisted, never a game action. */
 export function ReadingSession({scope,children}:{scope:string;children:ReactNode}){
  return <ReadingSessionScope key={scope}>{children}</ReadingSessionScope>;
