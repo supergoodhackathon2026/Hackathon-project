@@ -3,8 +3,8 @@ import {spawn} from "node:child_process";
 import {mkdir,readFile} from "node:fs/promises";
 import {pathToFileURL} from "node:url";
 const {chromium}=await import(process.env.OFFICE_PLAYWRIGHT_MODULE?pathToFileURL(process.env.OFFICE_PLAYWRIGHT_MODULE).href:"playwright");
-const origin="http://127.0.0.1:4199",normal="night-shift.campaign.v1",dev="night-shift.developer.v1",dir=process.env.RD5_EVIDENCE??"rd5-final-flow-evidence";
-const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4199","--strictPort"],{stdio:"ignore"});
+const port=process.env.RD5_CONFIRMED==="1"?"4201":"4199",origin="http://127.0.0.1:"+port,normal="night-shift.campaign.v1",dev="night-shift.developer.v1",dir=process.env.RD5_EVIDENCE??"rd5-final-flow-evidence";
+const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port",port,"--strictPort"],{stdio:"ignore"});
 let browser,page;
 try{
  await mkdir(dir,{recursive:true});let ready=false;
@@ -117,5 +117,5 @@ try{
  await click("Continue Game");await heading("Intern dashboard");await history();await timeMetric().getByText("Complete recorded campaign time.",{exact:true}).waitFor();
  await page.reload();await click("Continue Game");await heading("Intern dashboard");await history();await timeMetric().getByText("Complete recorded campaign time.",{exact:true}).waitFor();await capture("06-import-reload-time");
  assert.deepEqual(errors,[]);console.log("PASS actual v5 approved prices, tracked-time display/checkpoint/export/import/reload, sandbox free hiring, accepted delegation, restart scope and normal-save isolation");
-}catch(e){if(page){console.error((await page.locator("body").innerText().catch(()=>"")).slice(-4000));await captureFailure(page);}throw e}finally{await browser?.close();server.kill()}
+}catch(e){if(page){console.error((await page.locator("body").innerText().catch(()=>"")).slice(-4000));await captureFailure(page);}throw e}finally{await browser?.close();if(server.exitCode===null&&server.signalCode===null){const stopped=new Promise(resolve=>server.once("exit",resolve));server.kill();await stopped;}}
 async function captureFailure(page){await page.screenshot({path:dir+"/failure.png",fullPage:true}).catch(()=>{});}
