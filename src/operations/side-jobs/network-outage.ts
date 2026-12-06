@@ -1,8 +1,8 @@
 import {check,setting,log,preserved,inspected,type SideJob} from "./types";
 import {validateTopology} from "../../simulations/network/topology";
 import {findPath,type Probe} from "../../simulations/network/connectivity";
-const topology=validateTopology({id:"ridgeway-network",title:"Ridgeway Clinic segmented network",zones:[{id:"guest",label:"Diagnostics / visitor",description:"Separate endpoint networks."},{id:"business",label:"Clinical services",description:"Scheduling and archive service."}],devices:[
-{id:"diagnostics",label:"Diagnostics console",kind:"workstation",zoneId:"guest",description:"Approved diagnostic console on the diagnostics segment.",services:[],x:15,y:65},
+const topology=validateTopology({id:"ridgeway-network",title:"Ridgeway Clinic segmented network",zones:[{id:"guest",label:"Visitor",description:"Untrusted visitor segment."},{id:"diagnostics",label:"Diagnostics",description:"Separate authorized clinical diagnostics segment."},{id:"business",label:"Clinical services",description:"Scheduling and archive service."}],devices:[
+{id:"diagnostics",label:"Diagnostics console",kind:"workstation",zoneId:"diagnostics",description:"Approved diagnostic console on the diagnostics segment.",services:[],x:15,y:65},
 {id:"visitor",label:"Visitor terminal",kind:"workstation",zoneId:"guest",description:"Untrusted public endpoint.",services:[],x:15,y:23},
 {id:"boundary",label:"Segment firewall",kind:"firewall",zoneId:"business",description:"Routes managed diagnostic and visitor paths to clinical resources.",services:[],x:50,y:45},
 {id:"scheduler",label:"Scheduling server",kind:"server",zoneId:"business",description:"Appointment scheduling service.",services:["Scheduling"],x:83,y:22},
