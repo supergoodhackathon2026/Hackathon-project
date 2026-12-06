@@ -29,6 +29,7 @@ const method=(m:string)=>m==="off"?"Password only":m==="passkey"?"Passkey":"Auth
 
 export function IdentityDesk({config,state,onAction,feedback,disabled=false,authenticationLabel,onInspection,cues,practice=false,interactionMemory}:IdentityDeskProps) {
   const remembered=interactionMemory?.current;
+  const hadMemory=useRef(!!remembered);
   const [view,setView]=useState<View>(remembered?.view??"Authentication logs");
   const [filters,setFilters]=useState<LogFilters>(remembered?.filters??defaultLogFilters);
   const [selected,setSelected]=useState(config.accounts.some(a=>a.id===remembered?.account)?remembered!.account:config.accounts[0]?.id??"");
@@ -48,7 +49,7 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
     const workspace=root.current?.closest<HTMLElement>(".wsd-workspace"),screen=root.current?.closest<HTMLElement>(".ws-screen"),page=document.scrollingElement;
     const initial={workspace:scroll.current,screen:screenScroll.current,page:pageScroll.current};
     const clamp=(el:Element|null|undefined,y:number)=>{if(el)el.scrollTop=Math.min(y,Math.max(0,el.scrollHeight-el.clientHeight));};
-    const frame=requestAnimationFrame(()=>{clamp(workspace,initial.workspace);clamp(screen,initial.screen);clamp(page,initial.page);});
+    const frame=requestAnimationFrame(()=>{if(hadMemory.current){clamp(workspace,initial.workspace);clamp(screen,initial.screen);clamp(page,initial.page);}});
     const remember=()=>{
       scroll.current=workspace?.scrollTop??0;screenScroll.current=screen?.scrollTop??0;pageScroll.current=page?.scrollTop??0;
       if(interactionMemory.current)Object.assign(interactionMemory.current,{scroll:scroll.current,screenScroll:screenScroll.current,pageScroll:pageScroll.current});
