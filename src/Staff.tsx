@@ -4,6 +4,7 @@ import {policyFor} from "./economy/policy";
 import { employees } from "./assistants";
 import { findJob, money, transition, type State } from "./game";
 import type {DelegationAction} from "./puzzle/delegation";
+import type {ConfirmedDelegate,ReadDelegationSnapshot} from "./puzzle/delegation-flow";
 import {AssistantDelegation} from "./puzzle/AssistantDelegation";
 import {assistantProfile} from "./puzzle/assistant-catalogue";
 import "./puzzle/assistant-delegation.css";
@@ -12,8 +13,8 @@ import "./puzzle/assistant-delegation.css";
  * Absent projection is deliberately non-purchasable on these new modes.
  */
 export type AssistantHireOption = Readonly<{employeeId:string;cost:number;canHire:boolean;reason?:string}>;
-export function Staff({ state, hire,delegate,compact=false,mode:requestedMode,hireOptions }: {
- state: State; hire: (id: string) => void; delegate?:(a:DelegationAction)=>void;compact?:boolean;
+export function Staff({ state, hire,delegate,confirmedDelegate,readCurrent,compact=false,mode:requestedMode,hireOptions }: {
+ state: State; hire: (id: string) => void; delegate?:(a:DelegationAction)=>void;confirmedDelegate?:ConfirmedDelegate;readCurrent?:ReadDelegationSnapshot;compact?:boolean;
  mode?:"campaign"|"developer";hireOptions?:readonly AssistantHireOption[]
 }) {
   const [pending, setPending] = useState<string | null>(null);
@@ -35,26 +36,30 @@ export function Staff({ state, hire,delegate,compact=false,mode:requestedMode,hi
     const canHire=transition(state,{type:"hire",employeeId:id})!==state;
     return {employeeId:id,cost,canHire,reason:canHire?undefined:state.balance<cost?"Insufficient funds":"Hiring unavailable"};
   };
+  const single=!!confirmedDelegate&&!!readCurrent;
+  const canDelegate=!!delegate||single;
+  const [selectedEmployee,setSelectedEmployee]=useState<string|null>(null);
   const modern=!!state.puzzle||mode==="developer";
   const pick=(id:string)=>{
+    setSelectedEmployee(id);
     const target=selectedRef.current?.querySelector<HTMLElement>('[data-assistant="'+id+'"]');
     target?.scrollIntoView({block:"nearest"});target?.focus();
   };
   return <details ref={selectedRef} className={compact?"nsdc-assistance":"panel"}>
     <summary><span>{compact?"Request Assistance":"Assistants"} ({state.assistants.length} hired)</span>{modern&&<small className="ns-assistance-entry"> · {compact?"Assign tasks":"Manage assistants"}</small>}</summary>
-    <p>{modern?"Choose a hired assistant, select a task, assign it, then complete the work. Each assistant can complete one task per assignment attempt.":"Employees repeat jobs you have completed at a lower career level. Work starts after promotion and continues while your game is visible."}</p>
-    {modern&&state.assistants.length>0&&<nav className="ns-assistant-chooser" aria-label="Choose hired assistant">{catalogue.filter(e=>state.assistants.some(w=>w.id===e.id)).map(e=><button type="button" key={e.id} aria-controls={prefix+e.id} onClick={()=>pick(e.id)}>{e.name} · {delegate?"Assign task":"View assistant"}</button>)}</nav>}
-    {modern&&state.status==="active"&&!delegate&&<p>Resume the active job to assign or complete assistant work.</p>}
+    <p>{modern?"Choose a hired assistant and select a task. Each assistant can complete one task per assignment attempt.":"Employees repeat jobs you have completed at a lower career level. Work starts after promotion and continues while your game is visible."}</p>
+    {modern&&state.assistants.length>0&&<nav className="ns-assistant-chooser" aria-label="Choose hired assistant">{catalogue.filter(e=>state.assistants.some(w=>w.id===e.id)).map(e=><button type="button" key={e.id} aria-controls={prefix+e.id} onClick={()=>pick(e.id)}>{e.name} · {canDelegate?"Assign task":"View assistant"}</button>)}</nav>}
+    {modern&&state.status==="active"&&!canDelegate&&<p>Resume the active job to assign or complete assistant work.</p>}
     {catalogue.map(employee => {
       const worker = state.assistants.find(item => item.id === employee.id);
       const task = worker?.task;
       const elapsed = task ? state.workTime - task.startedAt : 0;
       const profile=modern?assistantProfile(employee.id):undefined;
       const quote=projected?effectiveQuote(employee.id):{cost:employee.cost,canHire:state.balance>=employee.cost,reason:state.balance<employee.cost?"Insufficient funds":undefined};
-      return <article className="review" key={employee.id} id={prefix+employee.id} data-assistant={employee.id} tabIndex={-1}>
+      return <article className="review ns-assistant-card" data-selected={selectedEmployee===employee.id} key={employee.id} id={prefix+employee.id} data-assistant={employee.id} tabIndex={-1}>
         <h3>{employee.name}</h3>
         <small>Level {employee.level} · {employee.role}</small>
-        {worker && modern ? <><AssistantDelegation state={state} employeeId={employee.id} delegate={delegate}/><small>{worker.completedTasks} tasks completed across assignments</small></> : worker ? <>
+        {worker && modern ? <><AssistantDelegation state={state} employeeId={employee.id} delegate={delegate} confirmedDelegate={confirmedDelegate} readCurrent={readCurrent}/><small>{worker.completedTasks} tasks completed across assignments</small></> : worker ? <>
           <p>{task ? "Working · " + findJob(task.jobId)?.title : "Idle · waiting for a completed lower-level job"}</p>
           {task && <><progress aria-label={employee.name + " task progress"} value={elapsed} max={task.duration} />
             <p>{task.duration - elapsed}s remaining · {money(task.reward)} on completion</p></>}
