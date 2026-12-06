@@ -24,6 +24,8 @@ jobs:
       - run: node "$RUNNER_TEMP/knowledge-browser/node_modules/playwright/cli.js" install --with-deps chromium
       - name: Actual campaign documentation and knowledge
         run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/knowledge-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=knowledge-evidence node scripts/progressive-knowledge-browser.mjs
+      - name: All thirteen client record and reference components
+        run: OFFICE_PLAYWRIGHT_MODULE="$RUNNER_TEMP/knowledge-browser/node_modules/playwright/index.mjs" SCREENSHOT_DIR=knowledge-evidence node src/education/verification/browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
