@@ -32,6 +32,7 @@ export function RecordInspector({record}: {record: EvidenceRecord}) {
 /** Controlled work surface. No campaign writes, filesystem access or network calls. */
 export function EvidenceWorkstation({ records, state, onAction, disabled=false }: EvidenceWorkstationProps) {
   const [view, setView] = useState<View>("all");
+  const [kind,setKind]=useState<"all"|"log"|"file">("all");
   const [query, setQuery] = useState("");
   const [source, setSource] = useState("");
   const [selected, setSelected] = useState("");
@@ -42,12 +43,13 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
   useEffect(()=>{const old=previous.current;previous.current=state;if(old===state)return;const added=state.collected.filter(id=>!old.collected.includes(id)),removed=old.collected.filter(id=>!state.collected.includes(id)),saved=state.preserved.filter(p=>!old.preserved.some(o=>o.id===p.id));const changes=[...added.map(id=>"Collected "+id),...saved.map(p=>"Preserved "+p.id),...removed.map(id=>"Removed "+id+" from collection")];if(changes.length)setReceipt(changes.join(" · "));},[state]);
   const sources = [...new Set(records.filter(r => view === "collection" ? state.collected.includes(r.id) : view === "preserved" ? state.preserved.some(p=>p.id===r.id) : view === "all" || r.kind === view).map(r => r.source))].sort();
   const folders = [...new Set(records.filter(r => r.kind === "file").map(directory))].filter(Boolean).sort();
-  const filtered = visibleEvidence(records,state,view,query,source,folder,newest);
+  const filtered = visibleEvidence(records,state,view,query,source,"",newest).filter(r=>(kind==="all"||r.kind===kind)&&(!folder||directory(r)===folder));
   const record = filtered.find(r => r.id === selected) ?? filtered[0];
   const collected = record ? state.collected.includes(record.id) : false;
   const integrity = record ? evidenceIntegrity(records,state,record.id) : "not preserved";
-  function changeView(next: View) { setView(next); setSource(""); setFolder(""); setSelected(""); setReceipt(""); }
-  function clear() {setQuery(""); setSource(""); setFolder("");}
+  function changeView(next: View) { setView(next); setSource(""); setFolder(""); setSelected(""); setKind("all"); setReceipt(""); }
+  function changeKind(next:"all"|"log"|"file"){setKind(next);setSource("");setFolder("");setSelected("");}
+  function clear() {setQuery(""); setSource(""); setFolder(""); setKind("all");}
   return <section className="ir-evidence ir-vault" aria-label="Evidence workstation">
     <header><h2>Evidence Vault</h2><p>Review original records, collect relevant items, then preserve snapshots for the investigation.</p></header>
     <ToolEducation tool="evidence"/>
@@ -56,12 +58,12 @@ export function EvidenceWorkstation({ records, state, onAction, disabled=false }
     </div>
     <div className="ir-controls ir-types" role="group" aria-label="Evidence views">
       {([["all","All records"],["log","Event logs"],["file","File explorer"]] as const).map(([key,label]) =>
-        <button key={key} type="button" aria-pressed={view===key} onClick={()=>changeView(key)}>{label}</button>)}
+        <button key={key} type="button" aria-pressed={kind===key} onClick={()=>changeKind(key)}>{label}</button>)}
     </div>
     <div className="ir-controls ir-filters">
       <label>Search records <input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Account, file, event…" /></label>
       <label>Source <select aria-label="Source" value={source} onChange={e=>setSource(e.target.value)}><option value="">All sources</option>{sources.map(s=><option key={s}>{s}</option>)}</select></label>
-      {view==="file" && <label>Folder <select aria-label="Folder" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">All folders</option>{folders.map(f=><option key={f}>{f}</option>)}</select></label>}
+      {kind==="file" && <label>Folder <select aria-label="Folder" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">All folders</option>{folders.map(f=><option key={f}>{f}</option>)}</select></label>}
       <label>Timestamp order <select aria-label="Timestamp order" value={newest?"newest":"oldest"} onChange={e=>setNewest(e.target.value==="newest")}><option value="oldest">Oldest first</option><option value="newest">Newest first</option></select></label>
       <button type="button" onClick={clear}>Clear filters</button>
     </div>
