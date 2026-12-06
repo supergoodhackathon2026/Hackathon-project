@@ -1,7 +1,6 @@
-import { initial, transition, transitionHistorical, type State, type Result } from '../game';
+import { transition, transitionHistorical, type State, type Result } from '../game';
 import { jobs,puzzleJobs, type Career } from '../jobs';
-import { migrate, type Campaign } from '../save';
-import { policyForEnvelope } from '../economy/policy';
+import { migrate, restore, type Campaign } from '../save';
 import { activeTimeStatistics,activeTimeFromJournal } from './active-time';
 import { promotionProgress } from '../operations/orientation';
 
@@ -29,7 +28,7 @@ export function campaignStatistics(state:State,journal?:Campaign|null) {
   let promotions:PromotionEntry[]|null=null;
   if(journal)try{
     const c=migrate(journal);
-    let current=initial(policyForEnvelope(c).version);
+    let current=restore({...c,events:[],legacyWorkThrough:0});
     const entries:HistoryEntry[]=[];
     const rankChanges:PromotionEntry[]=[];
     for(let i=0;i<c.events.length;i++){
