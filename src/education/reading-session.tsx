@@ -19,7 +19,7 @@ export function useReadingState<T>(key:string|undefined,initial:T|(()=>T)){
  if(entry.key!==key)setEntry({key,value});
  useEffect(()=>{if(key&&store)store.set(key,value)},[key,store,value]);
  function setValue(next:SetStateAction<T>){
-  setEntry(old=>{const prior=old.key===key?old.value:read();return {key,value:typeof next==="function"?(next as (v:T)=>T)(prior):next};});
+  setEntry(old=>{const prior=old.key===key?old.value:read();const value=typeof next==="function"?(next as (v:T)=>T)(prior):next;return old.key===key&&Object.is(value,old.value)?old:{key,value};});
  }
  return [value,setValue] as const;
 }
