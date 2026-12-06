@@ -2,7 +2,7 @@
 
 Repository: https://github.com/supergoodhackathon2026/Hackathon-project
 
-Testing only. The owner will provide the cumulative review PR with the exact accepted commit SHA and tree. The Help Desk branch is not frozen yet. Use `integration/help-desk-total-testing` only when it exists and the PR identifies it as the frozen manual candidate. Do not modify or merge any branch, schedule tasks, or edit, move, rename or delete Description.md.
+Testing only. The owner will provide the cumulative review PR with the exact accepted commit SHA and tree. Use `integration/help-desk-total-testing` only when it exists and the PR identifies it as the frozen manual candidate. Do not modify or merge any branch, schedule tasks, or edit, move, rename or delete Description.md.
 
 ## Setup and pinning (Windows PowerShell)
 
@@ -46,7 +46,7 @@ Open http://127.0.0.1:4173. Use npm instead of npm.cmd on Linux/macOS. Both serv
 
 ## Spoiler-free manual testing
 
-- [ ] Ordinary New Game starts a v5 career at $200; Kit costs $1,000 and Dev $2,000. Continue Game restores the active save. Confirmed restart replaces it; cancel preserves it.
+- [ ] Ordinary New Game starts a v5 career (scenarioVersion 2) at $200; Kit costs $1,000 and Dev $2,000. Continue Game restores the active save. Confirmed restart replaces it; cancel preserves it.
 - [ ] Optional training: investigate, make a mistake, repair, verify, pause/resume, skip/replay, explicit Begin career; confirm training does not change campaign finances or progress.
 - [ ] Documentation at the top, Client records directly below Desktop, six consistent steps; beginner can identify the goal without seeing solutions.
 - [ ] Relevant stars and knowledge search/filter; locked concepts remain inaccessible until their career rank; earlier reading stays available.
@@ -54,11 +54,11 @@ Open http://127.0.0.1:4173. Use npm instead of npm.cmd on Linux/macOS. Both serv
 - [ ] Inspect and read freely. Make a harmful accepted change, check the exact fee, correct it, confirm no refund. Check retained/invalidation behavior and current final verification before filing.
 - [ ] Fail one paid job and use its alternative. In a separate group exhaust both alternatives, fail recovery once, then succeed: no further fees or payout; original paid reports stay visible; only one credit.
 - [ ] Corporate breach singleton recovery behavior; no second paid attempt or completed-job replay. Check correct promotion and victory requirements.
-- [ ] Hire assistants, assign and complete a genuine supporting task, change the scoped state before completion and check stale/reassign behavior; no passive income.
+- [ ] Hire assistants, manually choose an eligible task, assign and complete a genuine supporting task, change the scoped state before completion and check stale/reassign behavior; no passive income.
 - [ ] Dedicated career map, achievement collection, actual report/ledger history, paid vs recovery distinction, filters and no extra settlement from reviewing.
 - [ ] Wider office, seated and expanded computer, cosmetic purchase, plaques, keyboard, narrow viewport and monitor usability at 1920×1080, 1366×768, 1280×720, 390×844.
 - [ ] Settings, audio, reduced motion, preference persistence; save export/import, cancellation, rejected invalid save, active reload and victory reload.
-- [ ] Historical v1–v3 backups in a separate profile retain original rules, retry, income and progress; v4 uses the new rules without silently converting old campaigns.
+- [ ] Historical v1–v3 backups in a separate profile retain original rules, retry, income and progress; v4 and v5 scenarioVersion 1 preserve their original puzzles and economy. Test v5 scenarioVersion 2 export/import without converting a historical save.
 - [ ] Offline gameplay after load, terminal bankruptcy, reload, confirmed restart.
 - [ ] Record actual elapsed human play duration (including breaks), confusing steps, hints needed, repeated controls, perceived difficulty, and financial outcomes. Automated routes know answers; they do not prove human pacing.
 

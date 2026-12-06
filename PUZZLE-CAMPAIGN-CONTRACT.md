@@ -1,4 +1,6 @@
-# Night Shift puzzle campaign — shared contract (RD7)
+# Night Shift puzzle campaign — historical shared contract (RD7)
+
+**Current authority:** RD9 permanently succeeds RD7 as sole integration developer. The following is the preserved historical v4 contract; for new Help Desk v5/scenarioVersion 2 campaigns and current ownership, use [HELP-DESK-REFINEMENT-CONTRACT.md](HELP-DESK-REFINEMENT-CONTRACT.md). No historical rules or definitions are overwritten.
 Frozen starting application: 490141e16a4860f3b609b30e3b7d08a8d484846b (all six exact-head workflows green). Work exclusively from integration/puzzle-campaign-testing or isolated developer branches based on this SHA. Description.md is user-owned: never edit, overwrite, rename, move, delete or commit changes to it. No main/frozen branch writes, force pushes, external APIs or runtime AI.
 
 ## Stable identities and progression
