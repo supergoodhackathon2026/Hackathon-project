@@ -1,10 +1,10 @@
-import {isRequiredOwnerNote} from "../../education/desktop-records";
 import {ToolEducation} from "../../education/Education";
 import { useState, useEffect, useRef } from "react";
 import type { IdentityAction, IdentityConfig, IdentityState } from "./model";
 import {IdentityHelp,FeedbackNotice,identityImpact,prepareIdentityAction,feedbackForState} from "./IdentityHelp";
 import { defaultLogFilters, deviceLabel, filterAuthenticationLogs, type LogFilters } from "./authentication";
 import "./identity.css";
+import {sessionSummary,SessionSummary} from "./SessionSummary";
 
 export type IdentityInspection={type:"inspectEvent"|"inspectSession";id:string};
 export type IdentityCue={target:string;text:string};
@@ -67,7 +67,8 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
   function tip(target:string){const cue=activeCues?.find(c=>c.target===target);return cue?<small className="practice-control-tip">{cue.text}</small>:null;}
   const deviceOptions=[...new Set(config.logs.map(l=>l.device))].sort();
   function choose(id:string,target:View,session:string|null=null) {setSelected(id);setSessionId(session);setView(target);setReceipt(null);setFocusTarget(target==="Sessions"?"session":"account");if(session&&target==="Sessions")onInspection?.({type:"inspectSession",id:session});}
-  const accountSessions=state.sessions.filter(s=>s.accountId===account?.id);
+  const accountSessions=sessionSummary(config,state,account?.id);
+  const logSessions=sessionSummary(config,state,filters.account==="all"?undefined:filters.account);
   const authentication=config.id==="personal-033"&&account?.id==="owner"?(authenticationLabel??"See Application grants"):method(account?.mfa??"off");
   function changeFilter<K extends keyof LogFilters>(key:K,value:LogFilters[K]) {setFilters(old=>({...old,[key]:value}));setEventId(null);}
   function dispatch(action:IdentityAction) {
@@ -87,7 +88,9 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
     {!practice&&<ToolEducation key={view==="Authentication logs"?"auth-logs":"identity"} tool={view==="Authentication logs"?"auth-logs":"identity"}/>}
     {view==="Authentication logs" ? <section className="identity-panel" aria-label="Authentication log viewer">
       <h3>Authentication records</h3>
-      <p>Inspect sign-in events, then compare devices and account information. A denied sign-in does not issue a session.</p>
+      <p className="identity-explanation">Inspect sign-in events, then compare devices and account information. A denied sign-in does not issue a session. An active session can be legitimate; compare it with the owner notes.</p>
+      <SessionSummary summary={logSessions} scope={filters.account==="all"?"All accounts":config.accounts.find(a=>a.id===filters.account)?.label??"Selected account"}/>
+      <p className="identity-explanation identity-muted">Session totals reflect current account state, not the number of historical log rows shown by device, outcome or search filters.</p>
       <div className="identity-controls identity-filters">
         <label>Account filter <select value={filters.account} onChange={e=>changeFilter("account",e.target.value)}>
           <option value="all">All accounts</option>{config.accounts.map(a=><option key={a.id} value={a.id}>{a.label}</option>)}
@@ -131,13 +134,13 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
       </select></label>{tip("account-select")}</div>
       {account&&definition&&<section ref={accountRef} tabIndex={-1} className="identity-panel" aria-label={"Selected account "+definition.label}>
         <h3>{definition.label}</h3><p className="identity-muted">{definition.role} · Account {account.id}</p>
-        {isRequiredOwnerNote(config.id,definition.id)?<section aria-label="Account owner notes"><h4>Account owner notes</h4><p>{definition.notes}</p></section>:<details><summary>Account owner notes</summary><p>{definition.notes}</p></details>}
+        <details open><summary>Account owner notes</summary><p className="identity-explanation">{definition.notes}</p></details>
         {view==="Accounts"&&<>
           <dl className="identity-facts"><div><dt>Account access</dt><dd>{account.enabled?"Enabled":"Disabled"}</dd></div>
             <div><dt>Credential status</dt><dd>{account.credentialExposed?"Exposure reported":"No unresolved exposure"}</dd></div>
             <div><dt>Credential revision</dt><dd>{account.credentialVersion}</dd></div>
-            <div><dt>Active sessions</dt><dd>{accountSessions.filter(s=>s.active).length} / {accountSessions.length}</dd></div>
             <div><dt>Authentication</dt><dd>{authentication}</dd></div></dl>
+          <SessionSummary summary={accountSessions} scope={definition.label}/>
           <p className="identity-advice">{account.enabled?identityImpact(state,{type:"setAccountEnabled",accountId:account.id,enabled:false}):"Enabling the account does not automatically reconnect its devices."}</p>
           <div className="identity-controls">
             <button type="button" {...guide("account-toggle:"+account.id)} disabled={disabled} onClick={()=>dispatch({type:"setAccountEnabled",accountId:account.id,enabled:!account.enabled})}>{account.enabled?"Disable account":"Enable account"}</button>{tip("account-toggle:"+account.id)}
@@ -147,12 +150,13 @@ export function IdentityDesk({config,state,onAction,feedback,disabled=false,auth
           <IdentityHelp topics={["rotation","revocation"]}/>
         </>}
         {view==="Sessions"&&<>
-          <p>Inspect current device access. Revocation ends only the selected session; restoring access requires owner confirmation and secure account settings.</p>
+          <p className="identity-explanation">Inspect current device access. Revocation ends only the selected session; restoring access requires owner confirmation and secure account settings.</p>
+          <SessionSummary summary={accountSessions} scope={definition.label}/>
           <div className="identity-session-grid">{state.sessions.filter(s=>s.accountId===account.id).map(s=>{
             const detail=config.sessions.find(d=>d.id===s.id)!;
             const label=deviceLabel(config,detail.device);
             return <article key={s.id} ref={sessionId===s.id?sessionRef:undefined} tabIndex={-1} aria-label={"Session "+s.id+" · "+label} className={"identity-session"+(sessionId===s.id?" identity-selected":"")} data-session-id={s.id}>
-              <h4>{label} {sessionId===s.id&&<small className="identity-selected-label">Selected session</small>}</h4><dl className="identity-facts"><div><dt>Location</dt><dd>{detail.location}</dd></div><div><dt>Signed in (UTC)</dt><dd>{detail.started}</dd></div><div><dt>Session</dt><dd>{s.id}</dd></div><div><dt>Current access</dt><dd>{s.active?"Active":"Revoked"}</dd></div></dl>
+              <h4>{label} {sessionId===s.id&&<small className="identity-selected-label">Selected session</small>}</h4><dl className="identity-facts"><div><dt>Location</dt><dd>{detail.location}</dd></div><div><dt>Signed in (UTC)</dt><dd>{detail.started}</dd></div><div><dt>Session</dt><dd>{s.id}</dd></div><div><dt>Current access</dt><dd>{s.active?"Active":detail.initialActive?"Revoked":"Inactive"}</dd></div></dl>
               {practice&&<><button type="button" {...guide("inspect-session:"+s.id)} aria-pressed={sessionId===s.id} onClick={()=>choose(account.id,"Sessions",s.id)}>Inspect session · {label}</button>{tip("inspect-session:"+s.id)}</>}
               {s.active&&<p className="identity-muted">{identityImpact(state,{type:"revokeSession",sessionId:s.id})}</p>}
               <button type="button" {...guide("session-action:"+s.id)} disabled={disabled} onClick={()=>dispatch(s.active?{type:"revokeSession",sessionId:s.id}:{type:"restoreSession",sessionId:s.id})}>

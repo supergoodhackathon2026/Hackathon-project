@@ -21,7 +21,7 @@ function repair(s:TrainingState,accountId:"exhibit"|"booking"):PracticeGuide{
 }
 export function practiceGuide(s:TrainingState):PracticeGuide{
  const result=(app:string|null,instruction:string,cues:IdentityCue[]=[]):PracticeGuide=>({app,instruction,cues});
- if(s.stage===1)return result(null,"Open the client record. Read its clues and business requirements.");
+ if(s.stage===1)return result(null,"Open the client record on Desktop. Read its clues and business requirements.");
  if(s.stage===2){
   const id=s.seenDenied?"G-104":"G-103";
   return result("identity",s.seenDenied?"Inspect successful sign-in G-104.":s.seenAccepted?"Inspect denied sign-in G-103.":"Open the sign-in log and inspect G-103.",[cue("event:"+id,"Inspect this sign-in."),tool("Authentication logs"),cue("clear-filters","Clear filters if the record is hidden.")]);

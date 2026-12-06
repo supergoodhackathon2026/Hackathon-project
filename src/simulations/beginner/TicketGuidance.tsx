@@ -38,6 +38,6 @@ export function TicketGuidance({context,enabled,checks,feedback,jobId}:TicketGui
   {checks&&checks.total>0&&<p className="beginner-check-count">{checks.verified} of {checks.total} checks verified{checks.current?"":" · Check again before filing"}</p>}
   {feedback&&<p className="beginner-receipt" data-feedback={feedback.kind} role="status"><strong>{outcomeLabels[feedback.kind]}: </strong>{feedback.message}</p>}
   <ol aria-label="Six ticket steps">{ticketWorkflow.map((step,index)=><li key={step.short} aria-current={index+1===direction.step?"step":undefined}>{step.title}</li>)}</ol>
-  <p className="beginner-guide-note">Read Client Records, Summary and Original Records and Evidence on Desktop. Use Documentation for concepts. This guide does not identify the solution.</p>
+  <p className="beginner-guide-note">Read Client Records, Summary and Original Records and Evidence on Desktop. Use displayed owner notes for clues and Documentation for concepts before making changes. This guide does not identify the solution.</p>
  </details>;
 }
